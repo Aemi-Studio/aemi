@@ -1,5 +1,8 @@
 import AemiCore
+import Synchronization
 import Testing
+
+@testable import AemiTestKit
 
 @Suite("Throttler")
 struct ThrottlerTests {
@@ -14,5 +17,24 @@ struct ThrottlerTests {
                 _ = await job?.value()
             }
         }
+    }
+
+    @Test func `the next operation waits out the interval on the throttler's clock, measured from the last one's end`()
+        async throws
+    {
+        let clock = TestClock()
+        let throttler = Throttler<Void, Never>(interval: .seconds(10), clock: clock)
+        let ran = Mutex(0)
+        _ = await (await throttler { ran.withLock { $0 += 1 } })?.value()
+        #expect(ran.withLock(\.self) == 1, "the first runs at once")
+        clock.advance(by: .seconds(4))
+        let second = await throttler { ran.withLock { $0 += 1 } }
+        let slept = await withDeadline(within: .seconds(10)) { try? await clock.waitForSleepers(atLeast: 1) }
+        try #require(slept != nil, "the second operation waits for the interval")
+        clock.advance(by: .seconds(5))
+        #expect(ran.withLock(\.self) == 1, "one second of the interval is left")
+        clock.advance(by: .seconds(1))
+        let ended = await withDeadline(within: .seconds(10)) { _ = await second?.value() }
+        #expect(ended != nil && ran.withLock(\.self) == 2)
     }
 }

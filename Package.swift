@@ -278,7 +278,7 @@ let package = Package(
 
         .testTarget(
             name: "AemiCoreTests",
-            dependencies: ["AemiCore"],
+            dependencies: ["AemiCore", "AemiTestKit"],
             swiftSettings: appSettings
         ),
         .testTarget(

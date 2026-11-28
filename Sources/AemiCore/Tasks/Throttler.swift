@@ -5,17 +5,32 @@
 //  Created by Gigi on 15/02/25.
 //
 
-import Foundation
-
+/// Runs operations one after another, at least `interval` apart: each waits, on the throttler's clock, until `interval`
+/// has passed since the previous one ended.
+///
+/// Elapsed time is the clock's, monotonic by default, so changing the system time neither stalls nor rushes the next
+/// operation; a test passes a test clock and advances it instead of waiting.
 public actor Throttler<S, F> where S: Sendable, F: Error {
     public typealias Job = DependantTask<S, F>
 
     private var task: Job?
-    private let interval: TimeInterval
-    private var lastExecutionEndTime: TimeInterval = Date.distantPast.timeIntervalSinceReferenceDate
+    private let interval: Duration
+    private let elapsed: @Sendable () -> Duration
+    private let sleep: @Sendable (Duration) async throws -> Void
+    /// When the previous operation ended, on ``elapsed``'s scale; nil before the first.
+    private var lastEnd: Duration?
 
-    public init(interval: TimeInterval) where S == Void, F == Never {
+    /// A throttler spacing operations `interval` apart on `clock`.
+    public init(interval: Duration, clock: some Clock<Duration> = ContinuousClock()) where S == Void, F == Never {
         self.interval = interval
+        let start = clock.now
+        elapsed = { start.duration(to: clock.now) }
+        sleep = { try await clock.sleep(for: $0) }
+    }
+
+    /// A throttler spacing operations `interval` seconds apart on a `ContinuousClock`.
+    public init(interval: Double) where S == Void, F == Never {
+        self.init(interval: .seconds(interval))
     }
 
     public func callAsFunction(_ operation: @escaping Job.Operation) async -> Job? where S == Void, F == Never {
@@ -59,16 +74,14 @@ public actor Throttler<S, F> where S: Sendable, F: Error {
 
 extension Throttler {
     private func delayIfNeeded() async {
-        let now = Date().timeIntervalSinceReferenceDate
-        let timeSinceLastExecution = now - lastExecutionEndTime
-        let timeToNextExecution = interval - timeSinceLastExecution
-
-        if timeToNextExecution > 0 {
-            try? await Task.sleep(for: .milliseconds(timeToNextExecution * 1000))
+        guard let lastEnd else { return }
+        let wait = interval - (elapsed() - lastEnd)
+        if wait > .zero {
+            try? await sleep(wait)
         }
     }
 
     private func updateLastExecutionEndTime() async {
-        lastExecutionEndTime = Date().timeIntervalSinceReferenceDate
+        lastEnd = elapsed()
     }
 }

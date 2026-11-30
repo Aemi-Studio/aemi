@@ -10,7 +10,7 @@ Format of Scripts/mutants/*.txt: mutants separated by a line `---`; `name:`, `fi
 at the copy's root; default `bash Scripts/kernels-check.sh`) take one line; the text after `old:` up to `new:`, and after `new:`
 up to the separator, is literal and may span lines. `old` must occur exactly once in the file. Exit 0 when every mutant was killed.
 """
-import pathlib, shutil, subprocess, sys, tempfile
+import os, pathlib, shlex, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 COPY = ["Package.swift", "Scripts", "Benchmarks/CKernels", "Sources/CAemiKernels", "Sources/CAemiCPU", "Sources/CAemiArgon2"]
@@ -50,7 +50,12 @@ def main():
                 print(f"[FAIL] {mutant['name']}: `old` occurs {original.count(mutant['old'])} times in {mutant['file']}")
                 return 2
             target.write_text(original.replace(mutant["old"], mutant["new"]))
-            run = subprocess.run(mutant["check"], shell=True, cwd=tree, capture_output=True, text=True)
+            tokens = shlex.split(mutant["check"])
+            env = os.environ.copy()
+            while tokens and "=" in tokens[0] and not tokens[0].startswith(("=", "/")):
+                k, _, v = tokens.pop(0).partition("=")
+                env[k] = v
+            run = subprocess.run(tokens, cwd=tree, env=env, capture_output=True, text=True)
             if run.returncode == 0:
                 survived.append(mutant["name"])
                 print(f"[SURVIVED] {mutant['name']}", flush=True)

@@ -50,10 +50,12 @@ struct DebouncerTests {
         let runs = Runs()
         let inFirst = AsyncLatch()
         let release = AsyncLatch()
+        let firstDone = AsyncLatch()
         debouncer {
             inFirst.open()
             try? await release.wait()
             runs.add(Task.isCancelled ? "first cancelled" : "first")
+            firstDone.open()
         }
         try await clock.waitForSleepers(atLeast: 1)
         clock.advance(by: .seconds(1))
@@ -62,6 +64,7 @@ struct DebouncerTests {
         debouncer { runs.add("second") }
         try await clock.waitForSleepers(1, after: mark)
         release.open()
+        try? await firstDone.wait()
         clock.advance(by: .seconds(1))
         try await spy.waitForAllTasks(timeout: .seconds(10))
         #expect(runs.all == ["first", "second"])

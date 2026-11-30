@@ -124,6 +124,7 @@ static uint64_t adf_x86_features(void) {
     ADF_CPUID("avx", ADF_CPU_AVX)
     ADF_CPUID("avx2", ADF_CPU_AVX2)
     ADF_CPUID("bmi2", ADF_CPU_BMI2)
+    ADF_CPUID("fma", ADF_CPU_FMA)
     ADF_CPUID("avx512f", ADF_CPU_AVX512F)
     ADF_CPUID("avx512bw", ADF_CPU_AVX512BW)
     ADF_CPUID("avx512vl", ADF_CPU_AVX512VL)

@@ -52,6 +52,7 @@ extern "C" {
 #define ADF_CPU_AVX512F 0x8000000000ULL
 #define ADF_CPU_AVX512BW 0x10000000000ULL
 #define ADF_CPU_AVX512VL 0x20000000000ULL
+#define ADF_CPU_FMA 0x40000000000ULL
 // The process runs translated (Rosetta 2): x86-64 code on arm64.
 #define ADF_CPU_TRANSLATED 0x8000000000000000ULL
 
@@ -132,6 +133,12 @@ static inline int adf_cpu_has(uint64_t features) {
 #endif
 
 /// 1 when this CPU has the feature `NAME` (`ADF_CPU_NAME`), folded at compile time where the target guarantees it.
+#if defined(__FMA__)
+#define ADF_CPU_GUARANTEED_FMA 1
+#else
+#define ADF_CPU_GUARANTEED_FMA 0
+#endif
+
 #define ADF_CPU_HAS(NAME) (ADF_CPU_GUARANTEED_##NAME || adf_cpu_has(ADF_CPU_##NAME))
 
 #ifdef __cplusplus

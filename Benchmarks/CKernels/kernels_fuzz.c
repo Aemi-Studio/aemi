@@ -23,7 +23,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size -= 7;
     uint8_t *buf = malloc(size ? size : 1);
     if (size) memcpy(buf, data, size);
-    switch (kind % 14) {
+    switch (kind % 15) {
         case 0: {
             const size_t r = adf_index_of_string_stop_scalar(buf, size, p1, p2);
             REQUIRE(adf_index_of_string_stop(buf, size, p1, p2) == r);
@@ -142,6 +142,52 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             for (int i = 0; i < 64; i++) table[i] = (uint8_t)(1u << ((i + p1) % 8)) & (uint8_t)(i % 3 == 0 ? p2 : p3);
             const size_t from = size ? (size_t)p4 % (size + 1) : 0;
             REQUIRE(adf_pair_set_find(table, buf, size, from) == adf_pair_set_find_scalar(table, buf, size, from));
+            break;
+        }
+        case 14: {
+            const size_t n = size / 2;
+            float *a = malloc((n + 1) * sizeof(float));
+            float *b = malloc((n + 1) * sizeof(float));
+            float *dst = malloc((n + 1) * sizeof(float));
+            float *dst_s = malloc((n + 1) * sizeof(float));
+            int8_t *q = malloc(n + 1);
+            for (size_t i = 0; i < n; i++) {
+                a[i] = (float)((int)buf[i] - 128) / 32.0f;
+                b[i] = (float)((int)buf[n + i] - 128) / 32.0f;
+                q[i] = (int8_t)buf[i];
+            }
+            const float df = adf_dot_f32(a, b, n), ds = adf_dot_f32_scalar(a, b, n);
+            const float dd = df > ds ? df - ds : ds - df;
+            REQUIRE(dd <= 1e-2f || dd <= 1e-3f * (ds < 0 ? -ds : ds));
+            const float nf = adf_l2_norm_sq_f32(a, n), ns = adf_l2_norm_sq_f32_scalar(a, n);
+            const float nd = nf > ns ? nf - ns : ns - nf;
+            REQUIRE(nd <= 1e-2f || nd <= 1e-3f * (ns < 0 ? -ns : ns));
+            const float qf = adf_dot_i8_f32(a, q, n), qs = adf_dot_i8_f32_scalar(a, q, n);
+            const float qd = qf > qs ? qf - qs : qs - qf;
+            REQUIRE(qd <= 1e-2f || qd <= 1e-3f * (qs < 0 ? -qs : qs));
+            const float scale = (float)((int)p1 - 128) / 32.0f;
+            adf_scale_f32(dst, a, n, scale);
+            adf_scale_f32_scalar(dst_s, a, n, scale);
+            REQUIRE(n == 0 || memcmp(dst, dst_s, n * sizeof(float)) == 0);
+            if (n >= 4) {
+                const size_t rows = 1 + (size_t)(p2 % 9);
+                const size_t dims = n / rows;
+                float *cf = malloc(rows * rows * sizeof(float));
+                float *cs = malloc(rows * rows * sizeof(float));
+                adf_gram_f32(a, rows, dims, cf);
+                adf_gram_f32_scalar(a, rows, dims, cs);
+                for (size_t i = 0; i < rows * rows; i++) {
+                    const float gd = cf[i] > cs[i] ? cf[i] - cs[i] : cs[i] - cf[i];
+                    REQUIRE(gd <= 1e-2f || gd <= 1e-3f * (cs[i] < 0 ? -cs[i] : cs[i]));
+                }
+                free(cf);
+                free(cs);
+            }
+            free(a);
+            free(b);
+            free(dst);
+            free(dst_s);
+            free(q);
             break;
         }
         default: {

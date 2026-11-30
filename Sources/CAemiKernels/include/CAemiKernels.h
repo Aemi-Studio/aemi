@@ -332,4 +332,32 @@ void adf_xor_mask4_scalar(uint8_t *buf, size_t len, const uint8_t mask[4]);
 void adf_xor_accumulate(uint8_t *dst, const uint8_t *src, size_t len);
 void adf_xor_accumulate_scalar(uint8_t *dst, const uint8_t *src, size_t len);
 
+
+// MARK: - Dense vector math (fp32 & int8 embeddings)
+
+/// Single-precision dot product of `a[0..<len]` and `b[0..<len]`. Runtime-dispatched (NEON on arm64,
+/// AVX2+FMA / SSE2 on x86-64, scalar fallback). Returns 0 for `len == 0`.
+float adf_dot_f32(const float *a, const float *b, size_t len);
+float adf_dot_f32_scalar(const float *a, const float *b, size_t len);
+
+/// Squared L2 norm (`Σ a[i]^2`) of `a[0..<len]`. Returns 0 for `len == 0`.
+float adf_l2_norm_sq_f32(const float *a, size_t len);
+float adf_l2_norm_sq_f32_scalar(const float *a, size_t len);
+
+/// Scales `src[0..<len]` by `scale` into `dst[0..<len]`. `dst == src` (in-place) is allowed; partial
+/// overlap is undefined.
+void adf_scale_f32(float *dst, const float *src, size_t len, float scale);
+void adf_scale_f32_scalar(float *dst, const float *src, size_t len, float scale);
+
+/// Mixed-precision dot product of full-precision `query[0..<len]` and signed `int8_t` `quantized[0..<len]`.
+/// Used for quantized embedding rescoring (`AemiSearch`). Returns 0 for `len == 0`.
+float adf_dot_i8_f32(const float *query, const int8_t *quantized, size_t len);
+float adf_dot_i8_f32_scalar(const float *query, const int8_t *quantized, size_t len);
+
+/// Symmetric Gram matrix `C = A * A^T` for row-major `A` of shape `count x dims` (`C` is `count x count`,
+/// row-major). Computes the upper triangle with a 4x4 register-blocked SIMD micro-kernel and mirrors it
+/// to the lower triangle. `count == 0` or `dims == 0` zeroes `C` (when `count > 0`).
+void adf_gram_f32(const float *a, size_t count, size_t dims, float *out);
+void adf_gram_f32_scalar(const float *a, size_t count, size_t dims, float *out);
+
 #endif /* CADFKERNELS_H */

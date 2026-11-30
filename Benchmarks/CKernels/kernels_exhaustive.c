@@ -412,6 +412,66 @@ static void positions(void) {
     }
 }
 
+static int approx_f32(float a, float b) {
+    float diff = a > b ? a - b : b - a;
+    float mag = (a < 0 ? -a : a) > (b < 0 ? -b : b) ? (a < 0 ? -a : a) : (b < 0 ? -b : b);
+    return diff <= 1e-3f || diff <= 1e-3f * mag;
+}
+
+static void vectors(void) {
+    static const size_t lens[] = {0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 129, 384};
+    for (size_t li = 0; li < sizeof lens / sizeof lens[0]; li++) {
+        const size_t n = lens[li];
+        const size_t bytes = n * sizeof(float);
+        for (int end = 0; end < 2; end++) {
+            Guarded ga = guarded(bytes, end), gb = guarded(bytes, end), gi8 = guarded(n, end);
+            float *fa = (float *)(void *)ga.bytes;
+            float *fb = (float *)(void *)gb.bytes;
+            int8_t *fi8 = (int8_t *)(void *)gi8.bytes;
+            for (size_t i = 0; i < n; i++) {
+                fa[i] = (float)((int)((i * 37 + 13) % 97) - 48) / 16.0f;
+                fb[i] = (float)((int)((i * 53 + 7) % 89) - 44) / 16.0f;
+                fi8[i] = (int8_t)(((i * 29 + 5) % 251) - 125);
+            }
+            const float df = adf_dot_f32(fa, fb, n), ds = adf_dot_f32_scalar(fa, fb, n);
+            EXPECT(approx_f32(df, ds), "dot_f32 len %zu: %f vs %f", n, (double)df, (double)ds);
+            const float nf = adf_l2_norm_sq_f32(fa, n), ns = adf_l2_norm_sq_f32_scalar(fa, n);
+            EXPECT(approx_f32(nf, ns), "l2_norm_sq len %zu: %f vs %f", n, (double)nf, (double)ns);
+            const float qf = adf_dot_i8_f32(fa, fi8, n), qs = adf_dot_i8_f32_scalar(fa, fi8, n);
+            EXPECT(approx_f32(qf, qs), "dot_i8_f32 len %zu: %f vs %f", n, (double)qf, (double)qs);
+            if (n > 0) {
+                Guarded go = guarded(bytes, end);
+                float *fo = (float *)(void *)go.bytes;
+                adf_scale_f32(fo, fa, n, 0.25f);
+                for (size_t i = 0; i < n; i++) {
+                    EXPECT(fo[i] == fa[i] * 0.25f, "scale_f32 len %zu at %zu", n, i);
+                }
+                release(go);
+            }
+            release(ga);
+            release(gb);
+            release(gi8);
+        }
+    }
+    static const size_t shapes[][2] = {{0, 0}, {1, 1}, {3, 5}, {4, 4}, {4, 17}, {5, 19}, {9, 33}, {12, 64}};
+    for (size_t si = 0; si < sizeof shapes / sizeof shapes[0]; si++) {
+        const size_t rows = shapes[si][0], dims = shapes[si][1];
+        Guarded gm = guarded(rows * dims * sizeof(float), 1);
+        Guarded gf = guarded(rows * rows * sizeof(float), 1);
+        Guarded gs = guarded(rows * rows * sizeof(float), 1);
+        float *m = (float *)(void *)gm.bytes, *cf = (float *)(void *)gf.bytes, *cs = (float *)(void *)gs.bytes;
+        for (size_t i = 0; i < rows * dims; i++) m[i] = (float)((int)((i * 19 + 3) % 71) - 35) / 16.0f;
+        adf_gram_f32(m, rows, dims, cf);
+        adf_gram_f32_scalar(m, rows, dims, cs);
+        for (size_t i = 0; i < rows * rows; i++) {
+            EXPECT(approx_f32(cf[i], cs[i]), "gram %zux%zu at %zu: %f vs %f", rows, dims, i, (double)cf[i], (double)cs[i]);
+        }
+        release(gm);
+        release(gf);
+        release(gs);
+    }
+}
+
 int main(void) {
     scanners();
     positions();
@@ -419,6 +479,7 @@ int main(void) {
     folding();
     utf8();
     numeric();
+    vectors();
     dates();
     printf("exhaustive kernels (host %s): %ld checks, %ld failures\n", adf_kernels_backend(), checks, failures);
     return failures != 0;

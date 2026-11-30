@@ -28,13 +28,7 @@
     "exclude": [
       "**/Fixtures/**",
       "**/Generated/**",
-      ".build/**",
-      "Sources/AemiCore/**",
-      "Sources/AemiUI/**",
-      "Tests/AemiCoreTests/**",
-      "Tests/AemiTestingTests/**",
-      "Tests/LoggableTests/**",
-      "Sources/AemiTesting/**"
+      ".build/**"
     ]
   },
   "commands": [

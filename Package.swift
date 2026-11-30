@@ -1,5 +1,4 @@
 // swift-tools-version: 6.3
-import CompilerPluginSupport
 import PackageDescription
 
 let strictCSettings: [CSetting] = [
@@ -39,12 +38,6 @@ let timingWarningFlags: [SwiftSetting] = [
 let testSettings: [SwiftSetting] =
     strictSettings + timingWarningFlags + [.unsafeFlags(["-enable-actor-data-race-checks"])]
 
-let appSettings: [SwiftSetting] = [
-    .strictMemorySafety(),
-    .enableExperimentalFeature("StrictConcurrency"),
-    .swiftLanguageMode(.v6)
-]
-
 let isDev = Context.environment["AEMI_DEV"] != nil
 
 let isFuzz = Context.environment["AEMI_FUZZ"] != nil
@@ -53,8 +46,7 @@ var packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0"),
     .package(url: "https://github.com/apple/swift-collections.git", from: "1.7.3"),
     .package(url: "https://github.com/apple/swift-system.git", from: "1.8.1"),
-    .package(url: "https://github.com/apple/swift-crypto.git", "5.1.2" ..< "6.0.0"),
-    .package(url: "https://github.com/apple/swift-log.git", from: "1.16.2")
+    .package(url: "https://github.com/apple/swift-crypto.git", "5.1.2" ..< "6.0.0")
 ]
 if isDev {
     packageDependencies.append(
@@ -80,12 +72,6 @@ let package = Package(
         .visionOS(.v2)
     ],
     products: [
-        .library(name: "Aemi", targets: ["Aemi"]),
-        .library(name: "AemiCore", targets: ["AemiCore"]),
-        .library(name: "AemiUI", targets: ["AemiUI"]),
-        .library(name: "AemiTesting", targets: ["AemiTesting"]),
-        .library(name: "InternedStrings", targets: ["InternedStrings"]),
-        .library(name: "Loggable", targets: ["Loggable"]),
         .library(name: "AemiFoundation", targets: ["AemiFoundation"]),
         .library(name: "AemiTestKit", targets: ["AemiTestKit", "AemiTestKitSeams"]),
         .library(name: "CAemiKernels", targets: ["CAemiKernels"]),
@@ -110,44 +96,6 @@ let package = Package(
     ],
     dependencies: packageDependencies,
     targets: [
-        .macro(
-            name: "AemiMacros",
-            dependencies: [
-                .product(name: "SwiftBasicFormat", package: "swift-syntax"),
-                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
-                .product(name: "SwiftDiagnostics", package: "swift-syntax"),
-                .product(name: "SwiftOperators", package: "swift-syntax"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
-                .product(name: "SwiftParserDiagnostics", package: "swift-syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax")
-            ]
-        ),
-        .target(
-            name: "Aemi",
-            dependencies: ["AemiCore", "AemiUI", "InternedStrings", "Loggable"],
-            swiftSettings: appSettings
-        ),
-        .target(name: "AemiCore", swiftSettings: appSettings),
-        .target(name: "AemiUI", dependencies: ["AemiCore"], swiftSettings: appSettings),
-        .target(name: "AemiTesting", dependencies: ["AemiCore"], swiftSettings: appSettings),
-        .target(name: "InternedStrings", dependencies: ["AemiMacros"], swiftSettings: appSettings),
-        .target(
-            name: "Loggable",
-            dependencies: [
-                "AemiMacros",
-                // Apple platforms log through os.Logger; everywhere else through swift-log.
-                .product(
-                    name: "Logging",
-                    package: "swift-log",
-                    condition: .when(platforms: [.linux, .windows, .android, .wasi, .openbsd])
-                )
-            ],
-            swiftSettings: appSettings
-        ),
-
         .target(
             name: "AemiKernel",
             dependencies: ["AemiKernels"],
@@ -274,33 +222,6 @@ let package = Package(
             dependencies: ["AemiKernel", "AemiTestKitSeams", "CAemiTestKitMalloc", heapModule, systemPackage],
             swiftSettings: strictSettings,
             plugins: libraryBuildPlugins
-        ),
-
-        .testTarget(
-            name: "AemiCoreTests",
-            dependencies: ["AemiCore", "AemiTestKit"],
-            swiftSettings: appSettings
-        ),
-        .testTarget(
-            name: "AemiTestingTests",
-            dependencies: ["AemiCore", "AemiTesting", "AemiTestKit"],
-            swiftSettings: appSettings
-        ),
-        .testTarget(
-            name: "InternedStringsTests",
-            dependencies: [
-                "InternedStrings", "AemiMacros",
-                .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
-            ],
-            swiftSettings: appSettings
-        ),
-        .testTarget(
-            name: "LoggableTests",
-            dependencies: [
-                "Loggable", "AemiMacros",
-                .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax")
-            ],
-            swiftSettings: appSettings
         ),
 
         .testTarget(

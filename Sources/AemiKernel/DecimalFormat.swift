@@ -7,30 +7,11 @@
 /// Parsing provides `@inlinable` exact signed/unsigned integer parsing (zero witness-table dispatch
 /// across module boundaries) with a fast `Int64`/`UInt64` core.
 public enum DecimalFormat {
-    /// Pairs of ASCII digits for `00`…`99`: `digitPairs[2 * d]` is the tens digit,
-    /// `digitPairs[2 * d + 1]` is the ones digit.
-    @usableFromInline static let digitPairs: [UInt8] = [
-        0x30, 0x30, 0x30, 0x31, 0x30, 0x32, 0x30, 0x33, 0x30, 0x34, 0x30, 0x35, 0x30, 0x36, 0x30, 0x37, 0x30, 0x38,
-        0x30, 0x39,
-        0x31, 0x30, 0x31, 0x31, 0x31, 0x32, 0x31, 0x33, 0x31, 0x34, 0x31, 0x35, 0x31, 0x36, 0x31, 0x37, 0x31, 0x38,
-        0x31, 0x39,
-        0x32, 0x30, 0x32, 0x31, 0x32, 0x32, 0x32, 0x33, 0x32, 0x34, 0x32, 0x35, 0x32, 0x36, 0x32, 0x37, 0x32, 0x38,
-        0x32, 0x39,
-        0x33, 0x30, 0x33, 0x31, 0x33, 0x32, 0x33, 0x33, 0x33, 0x34, 0x33, 0x35, 0x33, 0x36, 0x33, 0x37, 0x33, 0x38,
-        0x33, 0x39,
-        0x34, 0x30, 0x34, 0x31, 0x34, 0x32, 0x34, 0x33, 0x34, 0x34, 0x34, 0x35, 0x34, 0x36, 0x34, 0x37, 0x34, 0x38,
-        0x34, 0x39,
-        0x35, 0x30, 0x35, 0x31, 0x35, 0x32, 0x35, 0x33, 0x35, 0x34, 0x35, 0x35, 0x35, 0x36, 0x35, 0x37, 0x35, 0x38,
-        0x35, 0x39,
-        0x36, 0x30, 0x36, 0x31, 0x36, 0x32, 0x36, 0x33, 0x36, 0x34, 0x36, 0x35, 0x36, 0x36, 0x36, 0x37, 0x36, 0x38,
-        0x36, 0x39,
-        0x37, 0x30, 0x37, 0x31, 0x37, 0x32, 0x37, 0x33, 0x37, 0x34, 0x37, 0x35, 0x37, 0x36, 0x37, 0x37, 0x37, 0x38,
-        0x37, 0x39,
-        0x38, 0x30, 0x38, 0x31, 0x38, 0x32, 0x38, 0x33, 0x38, 0x34, 0x38, 0x35, 0x38, 0x36, 0x38, 0x37, 0x38, 0x38,
-        0x38, 0x39,
-        0x39, 0x30, 0x39, 0x31, 0x39, 0x32, 0x39, 0x33, 0x39, 0x34, 0x39, 0x35, 0x39, 0x36, 0x39, 0x37, 0x39, 0x38,
-        0x39, 0x39  // swiftlint:disable:this trailing_comma
-    ]
+    /// Pairs of ASCII digits for `00`…`99` as a compile-time constant `StaticString` (zero global
+    /// initializer / `unsafeMutableAddressor`, zero heap allocation, zero bounds check).
+    // swiftlint:disable:next line_length
+    @usableFromInline static let digitPairs: StaticString =
+        "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899"
 
     /// Writes `value` (unsigned 64-bit) as ASCII decimal digits into `out`, returning the byte count (1…20).
     /// - Precondition: `out` has room for at least 20 writable bytes.
@@ -44,8 +25,8 @@ public enum DecimalFormat {
         }
         if value < 100 {
             let idx = Int(value) &* 2
-            unsafe out[0] = digitPairs[idx]
-            unsafe out[1] = digitPairs[idx &+ 1]
+            unsafe out[0] = digitPairs.utf8Start[idx]
+            unsafe out[1] = digitPairs.utf8Start[idx &+ 1]
             return 2
         }
         if value < 10_000 {
@@ -54,15 +35,15 @@ public enum DecimalFormat {
             let loIdx = lo &* 2
             guard hi < 10 else {
                 let hiIdx = hi &* 2
-                unsafe out[0] = digitPairs[hiIdx]
-                unsafe out[1] = digitPairs[hiIdx &+ 1]
-                unsafe out[2] = digitPairs[loIdx]
-                unsafe out[3] = digitPairs[loIdx &+ 1]
+                unsafe out[0] = digitPairs.utf8Start[hiIdx]
+                unsafe out[1] = digitPairs.utf8Start[hiIdx &+ 1]
+                unsafe out[2] = digitPairs.utf8Start[loIdx]
+                unsafe out[3] = digitPairs.utf8Start[loIdx &+ 1]
                 return 4
             }
             unsafe out[0] = 0x30 &+ UInt8(truncatingIfNeeded: hi)
-            unsafe out[1] = digitPairs[loIdx]
-            unsafe out[2] = digitPairs[loIdx &+ 1]
+            unsafe out[1] = digitPairs.utf8Start[loIdx]
+            unsafe out[2] = digitPairs.utf8Start[loIdx &+ 1]
             return 3
         }
         // Write backwards into `out[0..<20]`, then shift left in place: zero extra stack allocation.
@@ -73,14 +54,14 @@ public enum DecimalFormat {
             let r = Int(n &- q &* 100) &* 2
             n = q
             pos &-= 2
-            unsafe out[pos] = digitPairs[r]
-            unsafe out[pos &+ 1] = digitPairs[r &+ 1]
+            unsafe out[pos] = digitPairs.utf8Start[r]
+            unsafe out[pos &+ 1] = digitPairs.utf8Start[r &+ 1]
         }
         if n >= 10 {
             let r = Int(n) &* 2
             pos &-= 2
-            unsafe out[pos] = digitPairs[r]
-            unsafe out[pos &+ 1] = digitPairs[r &+ 1]
+            unsafe out[pos] = digitPairs.utf8Start[r]
+            unsafe out[pos &+ 1] = digitPairs.utf8Start[r &+ 1]
         } else {
             pos &-= 1
             unsafe out[pos] = 0x30 &+ UInt8(truncatingIfNeeded: n)

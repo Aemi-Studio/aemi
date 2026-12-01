@@ -4,6 +4,7 @@ extension DecimalFormat {
     @inline(__always)
     @unsafe
     static func writeJSONExponent(_ sciExp: Int, to out: UnsafeMutablePointer<UInt8>) -> Int {
+        let pairs = unsafe digitPairs.utf8Start
         unsafe out[0] = 0x65  // 'e'
         unsafe out[1] = sciExp >= 0 ? 0x2B : 0x2D
         let absExp = sciExp < 0 ? -sciExp : sciExp
@@ -14,19 +15,20 @@ extension DecimalFormat {
         }
         if absExp < 100 {
             let idx = absExp &* 2
-            unsafe out[2] = digitPairs[idx]
-            unsafe out[3] = digitPairs[idx &+ 1]
+            unsafe out[2] = pairs[idx]
+            unsafe out[3] = pairs[idx &+ 1]
             return 4
         }
         let hi = absExp / 100
         let lo = (absExp &- hi &* 100) &* 2
         unsafe out[2] = 0x30 &+ UInt8(truncatingIfNeeded: hi)
-        unsafe out[3] = digitPairs[lo]
-        unsafe out[4] = digitPairs[lo &+ 1]
+        unsafe out[3] = pairs[lo]
+        unsafe out[4] = pairs[lo &+ 1]
         return 5
     }
 
     /// Writes `d[0..<k]` with decimal point at `pointPos` (fixed notation) into `out`.
+    /// Safe when `d` points at `out + 12` (since every write targets an index `< 12 + x`).
     @inlinable
     @inline(__always)
     @unsafe
@@ -37,11 +39,10 @@ extension DecimalFormat {
         requireFraction: Bool,
         to out: UnsafeMutablePointer<UInt8>
     ) -> Int {
-        var w = 0
         if pointPos <= 0 {
             unsafe out[0] = 0x30
             unsafe out[1] = 0x2E
-            w = 2
+            var w = 2
             let zeros = -pointPos
             for z in 0 ..< zeros { unsafe out[w &+ z] = 0x30 }
             w &+= zeros
@@ -50,7 +51,7 @@ extension DecimalFormat {
         }
         if pointPos >= k {
             for x in 0 ..< k { unsafe out[x] = d[x] }
-            w = k
+            var w = k
             let zeros = pointPos &- k
             for z in 0 ..< zeros { unsafe out[w &+ z] = 0x30 }
             w &+= zeros
@@ -71,7 +72,7 @@ extension DecimalFormat {
     /// Formats a finite `Double`'s shortest round-trip decimal (`DecimalFloat.shortestDouble`) directly
     /// into `out` using the canonical JSON rule (fixed when scientific exponent is in `-4 ... 15`,
     /// always keeping a `.0` or exponent so a `Double` never reads as a bare integer). Returns bytes
-    /// written (<= 32).
+    /// written (<= 32). Zero temporary allocation: stages digits at `out + 12` (12 + 20 == 32).
     /// - Precondition: `v.isFinite`; `out` has room for at least 32 writable bytes.
     @inlinable
     @unsafe
@@ -88,30 +89,30 @@ extension DecimalFormat {
             unsafe out[w &+ 2] = 0x30
             return w &+ 3
         }
-        return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 20) { digits in
-            guard let d = digits.baseAddress else { return w }
-            let k = unsafe writeUInt64(significand, to: d)
-            let pointPos = exponent &+ k
-            let sciExp = pointPos &- 1
-            if sciExp >= -4 && sciExp <= 15 {
-                let n = unsafe writeFixedDigits(d, count: k, pointPos: pointPos, requireFraction: true, to: out + w)
-                return w &+ n
-            }
-            unsafe out[w] = d[0]
-            w &+= 1
-            if k > 1 {
-                unsafe out[w] = 0x2E
-                w &+= 1
-                for x in 1 ..< k { unsafe out[w &+ x &- 1] = d[x] }
-                w &+= k &- 1
-            }
-            let e = unsafe writeJSONExponent(sciExp, to: out + w)
-            return w &+ e
+        // Stage up to 17 significant digits at `out + 12` (uses `out[12 ..< 32]`).
+        // Every destination write below is at offset <= 6 + x < 12 + x, so forward copy never clobbers unread digits.
+        let d = unsafe out + 12
+        let k = unsafe writeUInt64(significand, to: d)
+        let pointPos = exponent &+ k
+        let sciExp = pointPos &- 1
+        if sciExp >= -4 && sciExp <= 15 {
+            let n = unsafe writeFixedDigits(d, count: k, pointPos: pointPos, requireFraction: true, to: out + w)
+            return w &+ n
         }
+        unsafe out[w] = d[0]
+        w &+= 1
+        if k > 1 {
+            unsafe out[w] = 0x2E
+            w &+= 1
+            for x in 1 ..< k { unsafe out[w &+ x &- 1] = d[x] }
+            w &+= k &- 1
+        }
+        let e = unsafe writeJSONExponent(sciExp, to: out + w)
+        return w &+ e
     }
 
     /// Formats a finite `Double` per ECMA-262 6.1.6.1.20 `Number::toString` straight into `out`
-    /// (<= 32 bytes). Returns bytes written.
+    /// (<= 32 bytes). Returns bytes written. Zero temporary allocation: stages digits at `out + 12`.
     /// - Precondition: `v.isFinite`; `out` has room for at least 32 writable bytes.
     @inlinable
     @unsafe
@@ -123,33 +124,32 @@ extension DecimalFormat {
         }
         var w = 0
         if negative {
-            unsafe out[0] = 0x2D
+            unsafe out[w] = 0x2D
             w = 1
         }
-        return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 20) { digits in
-            guard let d = digits.baseAddress else { return w }
-            let k = unsafe writeUInt64(significand, to: d)
-            let pointPos = exponent &+ k
-            if pointPos > -6 && pointPos <= 21 {
-                let n = unsafe writeFixedDigits(d, count: k, pointPos: pointPos, requireFraction: false, to: out + w)
-                return w &+ n
-            }
-            unsafe out[w] = d[0]
-            w &+= 1
-            if k > 1 {
-                unsafe out[w] = 0x2E
-                w &+= 1
-                for x in 1 ..< k { unsafe out[w &+ x &- 1] = d[x] }
-                w &+= k &- 1
-            }
-            let sciExp = pointPos &- 1
-            unsafe out[w] = 0x65
-            unsafe out[w &+ 1] = sciExp >= 0 ? 0x2B : 0x2D
-            w &+= 2
-            let absExp = sciExp < 0 ? -sciExp : sciExp
-            let expLen = unsafe writeUInt64(UInt64(absExp), to: out + w)
-            return w &+ expLen
+        // Stage digits at `out + 12` (uses `out[12 ..< 32]`); max prefix `-0.00000` is 8 bytes < 12.
+        let d = unsafe out + 12
+        let k = unsafe writeUInt64(significand, to: d)
+        let pointPos = exponent &+ k
+        if pointPos > -6 && pointPos <= 21 {
+            let n = unsafe writeFixedDigits(d, count: k, pointPos: pointPos, requireFraction: false, to: out + w)
+            return w &+ n
         }
+        unsafe out[w] = d[0]
+        w &+= 1
+        if k > 1 {
+            unsafe out[w] = 0x2E
+            w &+= 1
+            for x in 1 ..< k { unsafe out[w &+ x &- 1] = d[x] }
+            w &+= k &- 1
+        }
+        let sciExp = pointPos &- 1
+        unsafe out[w] = 0x65
+        unsafe out[w &+ 1] = sciExp >= 0 ? 0x2B : 0x2D
+        w &+= 2
+        let absExp = sciExp < 0 ? -sciExp : sciExp
+        let expLen = unsafe writeUInt64(UInt64(absExp), to: out + w)
+        return w &+ expLen
     }
 
     /// Appends a finite `Double` formatted with ``writeShortestDouble(_:to:)`` into `sink`.

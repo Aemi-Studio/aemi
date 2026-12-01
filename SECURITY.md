@@ -10,7 +10,7 @@ Security fixes land on `main` and the latest tagged release (when releases are p
 
 ## Reporting a Vulnerability
 
-Report security issues privately via [GitHub Security Advisories](https://github.com/Aemi-Studio/aemi/security/advisories/new). Do not open public issues with exploit details or sensitive material. Include the commit or version, platform, and a minimal reproduction.
+Report security issues privately via [GitHub Security Advisories](https://github.com/g-cqd/Aemi/security/advisories/new). Do not open public issues with exploit details or sensitive material. Include the commit or version, platform, and a minimal reproduction.
 
 ## Response targets (best-effort, solo maintainer)
 
@@ -41,5 +41,5 @@ git tag -v <tag>
 shasum -a 256 -c <archive>.sha256
 
 # 3. Verify the GitHub SLSA build provenance attestation (requires gh CLI)
-gh attestation verify <archive> --owner Aemi-Studio
+gh attestation verify <archive> --owner g-cqd
 ```

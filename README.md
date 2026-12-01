@@ -24,7 +24,7 @@ let documentID = Identifier<Document, String>("document-42")
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Aemi-Studio/aemi.git", branch: "main")
+    .package(url: "https://github.com/g-cqd/Aemi.git", branch: "main")
 ]
 ```
 

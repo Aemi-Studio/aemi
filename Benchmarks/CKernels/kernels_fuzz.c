@@ -43,6 +43,15 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             REQUIRE(adf_index_of_control_or_any5(buf, size, p1, p2, p3, p4, p5) ==
                     adf_index_of_control_or_any5_scalar(buf, size, p1, p2, p3, p4, p5));
             if (size <= 4096) {
+                uint32_t s1_fast[4096], s1_ref[4096];
+                uint8_t st1 = 0, st2 = 0;
+                size_t c1 = 0, c2 = 0;
+                size_t n1 = adf_json_stage1(buf, size, 0, s1_fast, 4096, &st1, &c1);
+                size_t n2 = adf_json_stage1_scalar(buf, size, 0, s1_ref, 4096, &st2, &c2);
+                REQUIRE(n1 == n2 && c1 == c2 && st1 == st2);
+                if (n1 > 0) REQUIRE(memcmp(s1_fast, s1_ref, n1 * sizeof(uint32_t)) == 0);
+            }
+            if (size <= 4096) {
                 uint8_t d1[4096], d2[4096];
                 size_t c1 = adf_copy_until_control_or_any5(d1, buf, size, p1, p2, p3, p4, p5);
                 size_t c2 = adf_copy_until_control_or_any5_scalar(d2, buf, size, p1, p2, p3, p4, p5);

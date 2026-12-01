@@ -111,6 +111,18 @@ size_t adf_positions_of_either(
 size_t adf_positions_of_either_scalar(
     const uint8_t *buf, size_t len, uint8_t a, uint8_t b, uint32_t base, uint32_t *out, size_t cap, size_t *consumed);
 
+/// simdjson-style Stage-1 SIMD structural indexer for strict RFC 8259 JSON: scans `buf[0 ..< len]`
+/// 64 bytes at a time and writes the byte offsets (`base + i`) of every structural character outside
+/// strings (`{ } [ ] : ,`), every opening `"`, and the first byte of every unquoted scalar run into
+/// `out[0 ..< cap]`. `state` carries 3 bits across chunked calls (initialize to 0); `*consumed` is
+/// the number of bytes processed so callers can resume with fresh `out` space.
+size_t adf_json_stage1(
+    const uint8_t *buf, size_t len, uint32_t base, uint32_t *out, size_t cap,
+    uint8_t *state, size_t *consumed);
+size_t adf_json_stage1_scalar(
+    const uint8_t *buf, size_t len, uint32_t base, uint32_t *out, size_t cap,
+    uint8_t *state, size_t *consumed);
+
 // MARK: - First non-ASCII byte (ASCII-run skip)
 
 /// Index of the first byte in `buf[0..<len]` with the high bit set (`>= 0x80`), or `len` if every

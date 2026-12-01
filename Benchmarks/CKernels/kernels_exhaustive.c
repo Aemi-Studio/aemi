@@ -509,9 +509,79 @@ static void copy_until_scanners(void) {
     }
 }
 
+static void json_stage1_scanners(void) {
+    // 1. Real JSON shapes & nasty cross-64B-boundary backslash runs (0..67 backslashes ending right at 63, 64, 65)
+    const size_t lengths[] = {0, 1, 7, 16, 63, 64, 65, 127, 128, 129, 256, 300};
+    for (size_t li = 0; li < sizeof lengths / sizeof lengths[0]; li++) {
+        const size_t len = lengths[li];
+        for (int end = 0; end < 2; end++) {
+            Guarded g = guarded(len, end);
+            uint32_t out_fast[512], out_ref[512];
+            // Pattern A: structured JSON tokens + strings + escapes
+            const char *pat = "{\"k\":\"a\\\"b\",\"n\":[1,23,-4.5,true,false,null],\"e\":\"\\\\\"}  ";
+            const size_t plen = strlen(pat);
+            for (size_t i = 0; i < len; i++) g.bytes[i] = (uint8_t)pat[i % plen];
+            for (size_t cap_idx = 0; cap_idx < 3; cap_idx++) {
+                const size_t cap = cap_idx == 0 ? 512 : (cap_idx == 1 ? 64 : 17);
+                uint8_t st_f = 0, st_r = 0;
+                size_t cf = 0, cr = 0, pos = 0;
+                while (pos < len) {
+                    const size_t nf = adf_json_stage1(g.bytes + pos, len - pos, (uint32_t)pos, out_fast, cap, &st_f, &cf);
+                    // Feed the exact same consumed slice to scalar to verify chunk equivalence, AND verify whole-buffer equivalence below!
+                    uint8_t st_r_chunk = st_r;
+                    size_t cr_chunk = 0;
+                    const size_t nr = adf_json_stage1_scalar(g.bytes + pos, cf, (uint32_t)pos, out_ref, 512, &st_r_chunk, &cr_chunk);
+                    EXPECT(cr_chunk == cf, "stage1 chunk consumed len=%zu pos=%zu: %zu vs %zu", len, pos, cf, cr_chunk);
+                    EXPECT(nf == nr && st_f == st_r_chunk, "stage1 chunk len=%zu cap=%zu: n=%zu/%zu st=%u/%u", len, cap, nf, nr, st_f, st_r_chunk);
+                    if (nf == nr && nf > 0) {
+                        EXPECT(memcmp(out_fast, out_ref, nf * sizeof(uint32_t)) == 0, "stage1 chunk positions mismatch len=%zu", len);
+                    }
+                    st_r = st_r_chunk;
+                    if (cf == 0) break;
+                    pos += cf;
+                }
+            }
+            // Pattern B: backslash runs crossing byte 63/64 (every run length 1..66)
+            if (len >= 128) {
+                for (size_t run = 1; run <= 66; run++) {
+                    memset(g.bytes, ' ', len);
+                    g.bytes[0] = '"';
+                    size_t start = 64 >= run ? 64 - run : 0;
+                    if (start == 0) start = 1;
+                    memset(g.bytes + start, '\\', run);
+                    if (start + run < len) g.bytes[start + run] = '"';
+                    if (start + run + 1 < len) g.bytes[start + run + 1] = ':';
+                    if (start + run + 2 < len) g.bytes[start + run + 2] = '1';
+                    uint8_t sf = 0, sr = 0;
+                    size_t cf = 0, cr = 0;
+                    const size_t nf = adf_json_stage1(g.bytes, len, 0, out_fast, 512, &sf, &cf);
+                    const size_t nr = adf_json_stage1_scalar(g.bytes, len, 0, out_ref, 512, &sr, &cr);
+                    EXPECT(nf == nr && cf == cr && sf == sr, "stage1 bs run=%zu: n=%zu/%zu st=%u/%u", run, nf, nr, sf, sr);
+                    if (nf == nr && nf > 0) {
+                        EXPECT(memcmp(out_fast, out_ref, nf * sizeof(uint32_t)) == 0, "stage1 bs run=%zu positions", run);
+                    }
+                }
+            }
+            release(g);
+        }
+    }
+    // 2. All 256 single bytes at every position in a 256-byte buffer (verifies zero nibble-table false positives!)
+    Guarded all = guarded(256, 1);
+    for (size_t i = 0; i < 256; i++) all.bytes[i] = (uint8_t)i;
+    uint32_t of[256], or_[256];
+    uint8_t sf = 0, sr = 0;
+    size_t cf = 0, cr = 0;
+    const size_t nf = adf_json_stage1(all.bytes, 256, 0, of, 256, &sf, &cf);
+    const size_t nr = adf_json_stage1_scalar(all.bytes, 256, 0, or_, 256, &sr, &cr);
+    EXPECT(nf == nr && cf == 256 && cr == 256 && sf == sr, "stage1 all256: %zu vs %zu", nf, nr);
+    if (nf == nr) EXPECT(memcmp(of, or_, nf * sizeof(uint32_t)) == 0, "stage1 all256 mismatch");
+    release(all);
+}
+
 int main(void) {
     scanners();
     copy_until_scanners();
+    json_stage1_scanners();
     positions();
     printf("scanners (host %s): %ld checks\n", adf_kernels_backend(), checks);
     folding();

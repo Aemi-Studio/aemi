@@ -62,14 +62,14 @@ uint32_t adf_crc32_ieee_update_scalar(uint32_t crc, const uint8_t *buf, size_t l
     return crc;
 }
 
-// MARK: - ARMv8 CRC32
+// MARK: - ARMv8 CRC32 (8-way PMULL + 3-stream __crc32d + SHA3 eor3 hybrid, matching adf_crc32c.c)
 
 #if defined(__aarch64__)
 #include <arm_acle.h>
 #include <arm_neon.h>
 
-__attribute__((target("+crc")))
-static uint32_t crc32_ieee_arm_fold(uint32_t crc, const uint8_t *buf, size_t len) {
+__attribute__((target("+crc"), always_inline)) static inline uint32_t crc32_ieee_arm_words(
+    uint32_t crc, const uint8_t *buf, size_t len) {
     while (len >= 8) {
         uint64_t v;
         memcpy(&v, buf, 8);
@@ -94,6 +94,145 @@ static uint32_t crc32_ieee_arm_fold(uint32_t crc, const uint8_t *buf, size_t len
     }
     return crc;
 }
+
+#if defined(__ARM_FEATURE_SHA3)
+__attribute__((target("+aes+sha3"), always_inline)) static inline uint64x2_t crc32_ieee_fold(
+    uint64x2_t a, uint64x2_t next, poly64_t k0, poly64_t k1) {
+    const uint64x2_t lo = vreinterpretq_u64_p128(vmull_p64((poly64_t)vgetq_lane_u64(a, 0), k0));
+    const uint64x2_t hi = vreinterpretq_u64_p128(vmull_p64((poly64_t)vgetq_lane_u64(a, 1), k1));
+    return veor3q_u64(next, lo, hi);
+}
+#else
+__attribute__((target("+aes"), always_inline)) static inline uint64x2_t crc32_ieee_fold(
+    uint64x2_t a, uint64x2_t next, poly64_t k0, poly64_t k1) {
+    const uint64x2_t lo = vreinterpretq_u64_p128(vmull_p64((poly64_t)vgetq_lane_u64(a, 0), k0));
+    const uint64x2_t hi = vreinterpretq_u64_p128(vmull_p64((poly64_t)vgetq_lane_u64(a, 1), k1));
+    return veorq_u64(veorq_u64(next, lo), hi);
+}
+#endif
+
+// Exact IEEE 802.3 (0xEDB88320) bit-reflected GF(2) fold & shift constants:
+//   16B fold:  x^(8*16+31) = 0xae689191, x^(8*16-33) = 0xccaa009e
+//   128B fold: x^(8*128+31) = 0x33fff533, x^(8*128-33) = 0x910eeec1
+//   384B/768B/1152B/4096B shifts: 0xd31343ea, 0x1d6708a0, 0xdb3839f3, 0x68c0a2c5
+__attribute__((target("+aes"), always_inline)) static inline uint64x2_t crc32_ieee_merge8(
+    uint64x2_t a0, uint64x2_t a1, uint64x2_t a2, uint64x2_t a3,
+    uint64x2_t a4, uint64x2_t a5, uint64x2_t a6, uint64x2_t a7) {
+    const poly64_t m0 = 0xae689191u, m1 = 0xccaa009eu;
+    uint64x2_t merged = crc32_ieee_fold(a0, a1, m0, m1);
+    merged = crc32_ieee_fold(merged, a2, m0, m1);
+    merged = crc32_ieee_fold(merged, a3, m0, m1);
+    merged = crc32_ieee_fold(merged, a4, m0, m1);
+    merged = crc32_ieee_fold(merged, a5, m0, m1);
+    merged = crc32_ieee_fold(merged, a6, m0, m1);
+    return crc32_ieee_fold(merged, a7, m0, m1);
+}
+
+#define IEEE_LOAD(n) vreinterpretq_u64_u8(vld1q_u8(buf + 16 * (n)))
+
+__attribute__((target("+crc+aes"))) static uint32_t crc32_ieee_fold8(uint32_t crc, const uint8_t *buf, size_t len) {
+    const poly64_t k0 = 0x33fff533u, k1 = 0x910eeec1u;
+    uint64x2_t a0 = veorq_u64(IEEE_LOAD(0), vsetq_lane_u64((uint64_t)crc, vdupq_n_u64(0), 0));
+    uint64x2_t a1 = IEEE_LOAD(1), a2 = IEEE_LOAD(2), a3 = IEEE_LOAD(3), a4 = IEEE_LOAD(4), a5 = IEEE_LOAD(5);
+    uint64x2_t a6 = IEEE_LOAD(6), a7 = IEEE_LOAD(7);
+    buf += 128;
+    len -= 128;
+    for (; len >= 128; buf += 128, len -= 128) {
+        a0 = crc32_ieee_fold(a0, IEEE_LOAD(0), k0, k1);
+        a1 = crc32_ieee_fold(a1, IEEE_LOAD(1), k0, k1);
+        a2 = crc32_ieee_fold(a2, IEEE_LOAD(2), k0, k1);
+        a3 = crc32_ieee_fold(a3, IEEE_LOAD(3), k0, k1);
+        a4 = crc32_ieee_fold(a4, IEEE_LOAD(4), k0, k1);
+        a5 = crc32_ieee_fold(a5, IEEE_LOAD(5), k0, k1);
+        a6 = crc32_ieee_fold(a6, IEEE_LOAD(6), k0, k1);
+        a7 = crc32_ieee_fold(a7, IEEE_LOAD(7), k0, k1);
+    }
+    const uint64x2_t merged = crc32_ieee_merge8(a0, a1, a2, a3, a4, a5, a6, a7);
+    uint32_t folded = __crc32d(0, vgetq_lane_u64(merged, 0));
+    folded = __crc32d(folded, vgetq_lane_u64(merged, 1));
+    return crc32_ieee_arm_words(folded, buf, len);
+}
+
+__attribute__((target("+crc+aes"), always_inline)) static inline uint64_t crc32_ieee_clmul32(uint32_t a, uint32_t k) {
+    return vgetq_lane_u64(vreinterpretq_u64_p128(vmull_p64((poly64_t)a, (poly64_t)k)), 0);
+}
+
+#define IEEE_HYBRID_4K_ITERS 23
+#define IEEE_HYBRID_4K_EXTRA 2
+
+__attribute__((target("+crc+aes"), always_inline)) static inline uint32_t crc32_ieee_hybrid_chunk(
+    uint32_t crc, const uint8_t *buf) {
+    const size_t stream = 16 * IEEE_HYBRID_4K_ITERS + 8 * IEEE_HYBRID_4K_EXTRA;
+    const uint8_t *s0 = buf + 128 * IEEE_HYBRID_4K_ITERS, *s1 = s0 + stream, *s2 = s1 + stream;
+    const poly64_t f0 = 0x33fff533u, f1 = 0x910eeec1u;
+    uint32_t c0 = 0, c1 = 0, c2 = 0;
+    uint64x2_t a0 = veorq_u64(IEEE_LOAD(0), vsetq_lane_u64((uint64_t)crc, vdupq_n_u64(0), 0));
+    uint64x2_t a1 = IEEE_LOAD(1), a2 = IEEE_LOAD(2), a3 = IEEE_LOAD(3), a4 = IEEE_LOAD(4), a5 = IEEE_LOAD(5);
+    uint64x2_t a6 = IEEE_LOAD(6), a7 = IEEE_LOAD(7);
+    buf += 128;
+    for (size_t i = 1; i < IEEE_HYBRID_4K_ITERS; ++i, buf += 128, s0 += 16, s1 += 16, s2 += 16) {
+        uint64_t w0, w1, w2, w3, w4, w5;
+        memcpy(&w0, s0, 8); memcpy(&w1, s0 + 8, 8);
+        memcpy(&w2, s1, 8); memcpy(&w3, s1 + 8, 8);
+        memcpy(&w4, s2, 8); memcpy(&w5, s2 + 8, 8);
+        c0 = __crc32d(c0, w0);
+        c1 = __crc32d(c1, w2);
+        c2 = __crc32d(c2, w4);
+        a0 = crc32_ieee_fold(a0, IEEE_LOAD(0), f0, f1);
+        a1 = crc32_ieee_fold(a1, IEEE_LOAD(1), f0, f1);
+        a2 = crc32_ieee_fold(a2, IEEE_LOAD(2), f0, f1);
+        a3 = crc32_ieee_fold(a3, IEEE_LOAD(3), f0, f1);
+        c0 = __crc32d(c0, w1);
+        c1 = __crc32d(c1, w3);
+        c2 = __crc32d(c2, w5);
+        a4 = crc32_ieee_fold(a4, IEEE_LOAD(4), f0, f1);
+        a5 = crc32_ieee_fold(a5, IEEE_LOAD(5), f0, f1);
+        a6 = crc32_ieee_fold(a6, IEEE_LOAD(6), f0, f1);
+        a7 = crc32_ieee_fold(a7, IEEE_LOAD(7), f0, f1);
+    }
+    for (size_t i = 0; i < 2 + IEEE_HYBRID_4K_EXTRA; ++i, s0 += 8, s1 += 8, s2 += 8) {
+        uint64_t x, y, z;
+        memcpy(&x, s0, 8); memcpy(&y, s1, 8); memcpy(&z, s2, 8);
+        c0 = __crc32d(c0, x);
+        c1 = __crc32d(c1, y);
+        c2 = __crc32d(c2, z);
+    }
+    const uint64x2_t merged = crc32_ieee_merge8(a0, a1, a2, a3, a4, a5, a6, a7);
+    uint32_t v = __crc32d(0, vgetq_lane_u64(merged, 0));
+    v = __crc32d(v, vgetq_lane_u64(merged, 1));
+    return __crc32d(0, crc32_ieee_clmul32(v, 0xdb3839f3u) ^ crc32_ieee_clmul32(c0, 0x1d6708a0u) ^ crc32_ieee_clmul32(c1, 0xd31343eau)) ^ c2;
+}
+
+__attribute__((target("+crc+aes"))) static uint32_t crc32_ieee_hybrid(uint32_t crc, const uint8_t *buf, size_t len) {
+    for (; len >= 4096; buf += 4096, len -= 4096) {
+        const uint32_t chunk = crc32_ieee_hybrid_chunk(0, buf);
+        crc = __crc32d(0, crc32_ieee_clmul32(crc, 0x68c0a2c5u)) ^ chunk;
+    }
+    return len >= 256 ? crc32_ieee_fold8(crc, buf, len) : crc32_ieee_arm_words(crc, buf, len);
+}
+
+#if !(defined(__ARM_FEATURE_CRC32) && defined(__ARM_FEATURE_AES))
+__attribute__((target("+crc"))) static uint32_t crc32_ieee_arm_words_call(uint32_t crc, const uint8_t *buf, size_t len) {
+    return crc32_ieee_arm_words(crc, buf, len);
+}
+#endif
+
+static uint32_t crc32_ieee_arm_fold(uint32_t crc, const uint8_t *buf, size_t len) {
+#if defined(__ARM_FEATURE_CRC32) && defined(__ARM_FEATURE_AES)
+    if (len < 256) {
+        return crc32_ieee_arm_words(crc, buf, len);
+    }
+    return len >= 4096 ? crc32_ieee_hybrid(crc, buf, len) : crc32_ieee_fold8(crc, buf, len);
+#else
+    if (adf_kernels_has_crc32_pmull()) {
+        return len >= 4096 ? crc32_ieee_hybrid(crc, buf, len)
+            : len >= 256 ? crc32_ieee_fold8(crc, buf, len)
+            : crc32_ieee_arm_words_call(crc, buf, len);
+    }
+    return adf_crc32_ieee_update_scalar(crc, buf, len);
+#endif
+}
+#undef IEEE_LOAD
 #endif
 
 // MARK: - x86 PCLMULQDQ folding

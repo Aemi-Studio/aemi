@@ -152,4 +152,50 @@ public enum VectorMath {
         }
         return out
     }
+
+    /// Signed `int8 x int8 -> int32` dot product (ARMv8.2 `SDOT vdotq_s32` / AVX2 / scalar).
+    public static func dotInt8Int8(_ a: [Int8], _ b: [Int8]) -> Int32 {
+        precondition(a.count == b.count, "VectorMath.dotInt8Int8: dimension mismatch")
+        let n = a.count
+        guard n > 0 else { return 0 }
+        return a.withUnsafeBufferPointer { pa in
+            b.withUnsafeBufferPointer { pb in
+                guard let ba = pa.baseAddress, let bb = pb.baseAddress else { return 0 }
+                return unsafe AemiKernels.dotInt8Int8(ba, bb, count: n)
+            }
+        }
+    }
+
+    /// Orthogonal Fast Walsh-Hadamard Transform in place (`v` must have power-of-2 length >= 2).
+    /// Applies the unnormalized FWHT kernel and scales by `1 / sqrt(v.count)` so `||H v||_2 == ||v||_2`.
+    public static func orthogonalFWHTInPlace(_ v: inout [Float]) {
+        let n = v.count
+        guard n >= 2, (n & (n - 1)) == 0 else { return }
+        let invSqrt = 1.0 / Float(n).squareRoot()
+        v.withUnsafeMutableBufferPointer { pv in
+            guard let base = pv.baseAddress else { return }
+            unsafe AemiKernels.fwhtFloat(base, count: n)
+            unsafe AemiKernels.scaleFloat(into: base, from: base, count: n, by: invSqrt)
+        }
+    }
+
+    /// RaBitQ 4-bit query bit-plane x 1-bit corpus inner-product batch scan (`queryPlanes.count == 4 * width`).
+    public static func rabitqScan4(
+        queryPlanes: [UInt8],
+        corpus: [UInt8],
+        width: Int,
+        count: Int
+    ) -> [UInt32] {
+        guard count > 0, width > 0, queryPlanes.count >= 4 * width, corpus.count >= count * width else { return [] }
+        var out = [UInt32](repeating: 0, count: count)
+        queryPlanes.withUnsafeBufferPointer { qp in
+            corpus.withUnsafeBufferPointer { cp in
+                out.withUnsafeMutableBufferPointer { op in
+                    guard let qb = qp.baseAddress, let cb = cp.baseAddress, let ob = op.baseAddress else { return }
+                    unsafe AemiKernels.rabitqScan4(queryPlanes: qb, corpus: cb, width: width, count: count, into: ob)
+                }
+            }
+        }
+        return out
+    }
 }

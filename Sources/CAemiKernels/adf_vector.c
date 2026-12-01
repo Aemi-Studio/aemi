@@ -561,3 +561,251 @@ void adf_gram_f32(const float *a, size_t count, size_t dims, float *out) {
 #endif
     adf_gram_f32_scalar(a, count, dims, out);
 }
+
+// MARK: - Quantized int8 x int8 dot product (ARMv8.2 SDOT `vdotq_s32` / x86-64 AVX2 / scalar)
+
+int32_t adf_dot_i8_i8_scalar(const int8_t *a, const int8_t *b, size_t len) {
+    int32_t acc = 0;
+    for (size_t i = 0; i < len; ++i) {
+        acc += (int32_t)a[i] * (int32_t)b[i];
+    }
+    return acc;
+}
+
+#if defined(__aarch64__)
+__attribute__((target("+dotprod")))
+static int32_t adf_dot_i8_i8_sdot(const int8_t *a, const int8_t *b, size_t len) {
+    int32x4_t s0 = vdupq_n_s32(0);
+    int32x4_t s1 = vdupq_n_s32(0);
+    int32x4_t s2 = vdupq_n_s32(0);
+    int32x4_t s3 = vdupq_n_s32(0);
+    size_t i = 0;
+    for (; i + 64 <= len; i += 64) {
+        s0 = vdotq_s32(s0, vld1q_s8(a + i), vld1q_s8(b + i));
+        s1 = vdotq_s32(s1, vld1q_s8(a + i + 16), vld1q_s8(b + i + 16));
+        s2 = vdotq_s32(s2, vld1q_s8(a + i + 32), vld1q_s8(b + i + 32));
+        s3 = vdotq_s32(s3, vld1q_s8(a + i + 48), vld1q_s8(b + i + 48));
+    }
+    for (; i + 16 <= len; i += 16) {
+        s0 = vdotq_s32(s0, vld1q_s8(a + i), vld1q_s8(b + i));
+    }
+    int32_t acc = vaddvq_s32(vaddq_s32(vaddq_s32(s0, s1), vaddq_s32(s2, s3)));
+    for (; i < len; ++i) {
+        acc += (int32_t)a[i] * (int32_t)b[i];
+    }
+    return acc;
+}
+
+static int32_t adf_dot_i8_i8_neon(const int8_t *a, const int8_t *b, size_t len) {
+    int32x4_t s0 = vdupq_n_s32(0);
+    int32x4_t s1 = vdupq_n_s32(0);
+    size_t i = 0;
+    for (; i + 16 <= len; i += 16) {
+        int8x16_t va = vld1q_s8(a + i);
+        int8x16_t vb = vld1q_s8(b + i);
+        int16x8_t p_lo = vmull_s8(vget_low_s8(va), vget_low_s8(vb));
+        int16x8_t p_hi = vmull_s8(vget_high_s8(va), vget_high_s8(vb));
+        s0 = vpadalq_s16(s0, p_lo);
+        s1 = vpadalq_s16(s1, p_hi);
+    }
+    int32_t acc = vaddvq_s32(vaddq_s32(s0, s1));
+    for (; i < len; ++i) {
+        acc += (int32_t)a[i] * (int32_t)b[i];
+    }
+    return acc;
+}
+#endif
+
+#if defined(__x86_64__)
+__attribute__((target("avx2")))
+static int32_t adf_dot_i8_i8_avx2(const int8_t *a, const int8_t *b, size_t len) {
+    __m256i s0 = _mm256_setzero_si256();
+    __m256i s1 = _mm256_setzero_si256();
+    size_t i = 0;
+    for (; i + 32 <= len; i += 32) {
+        __m256i va = _mm256_loadu_si256((const __m256i *)(const void *)(a + i));
+        __m256i vb = _mm256_loadu_si256((const __m256i *)(const void *)(b + i));
+        __m256i a_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(va));
+        __m256i b_lo = _mm256_cvtepi8_epi16(_mm256_castsi256_si128(vb));
+        __m256i a_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(va, 1));
+        __m256i b_hi = _mm256_cvtepi8_epi16(_mm256_extracti128_si256(vb, 1));
+        s0 = _mm256_add_epi32(s0, _mm256_madd_epi16(a_lo, b_lo));
+        s1 = _mm256_add_epi32(s1, _mm256_madd_epi16(a_hi, b_hi));
+    }
+    __m256i sum = _mm256_add_epi32(s0, s1);
+    __m128i sum128 = _mm_add_epi32(_mm256_castsi256_si128(sum), _mm256_extracti128_si256(sum, 1));
+    sum128 = _mm_add_epi32(sum128, _mm_srli_si128(sum128, 8));
+    sum128 = _mm_add_epi32(sum128, _mm_srli_si128(sum128, 4));
+    int32_t acc = _mm_cvtsi128_si32(sum128);
+    for (; i < len; ++i) {
+        acc += (int32_t)a[i] * (int32_t)b[i];
+    }
+    return acc;
+}
+#endif
+
+int32_t adf_dot_i8_i8(const int8_t *a, const int8_t *b, size_t len) {
+    if (a == NULL || b == NULL || len == 0) {
+        return 0;
+    }
+#if defined(__aarch64__)
+    if (len >= 16) {
+        if (adf_cpu_has(ADF_CPU_DOTPROD)) {
+            return adf_dot_i8_i8_sdot(a, b, len);
+        }
+        return adf_dot_i8_i8_neon(a, b, len);
+    }
+#elif defined(__x86_64__)
+    if (len >= 32 && adf_cpu_has(ADF_CPU_AVX2)) {
+        return adf_dot_i8_i8_avx2(a, b, len);
+    }
+#endif
+    return adf_dot_i8_i8_scalar(a, b, len);
+}
+
+// MARK: - In-place Fast Walsh-Hadamard Transform (unnormalized, power-of-2 len) for RaBitQ rotation
+
+void adf_fwht_f32_scalar(float *data, size_t len) {
+    if (data == NULL || len < 2 || (len & (len - 1)) != 0) {
+        return;
+    }
+    for (size_t half = 1; half < len; half <<= 1) {
+        const size_t step = half << 1;
+        for (size_t base = 0; base < len; base += step) {
+            for (size_t j = 0; j < half; ++j) {
+                const float u = data[base + j];
+                const float v = data[base + j + half];
+                data[base + j] = u + v;
+                data[base + j + half] = u - v;
+            }
+        }
+    }
+}
+
+void adf_fwht_f32(float *data, size_t len) {
+    if (data == NULL || len < 2 || (len & (len - 1)) != 0) {
+        return;
+    }
+    // Small strides (half = 1, 2) are scalar/register butterflies; half >= 4 vectorizes cleanly.
+    for (size_t half = 1; half < len; half <<= 1) {
+        const size_t step = half << 1;
+#if defined(__aarch64__)
+        if (half >= 4) {
+            for (size_t base = 0; base < len; base += step) {
+                for (size_t j = 0; j < half; j += 4) {
+                    float32x4_t u = vld1q_f32(data + base + j);
+                    float32x4_t v = vld1q_f32(data + base + j + half);
+                    vst1q_f32(data + base + j, vaddq_f32(u, v));
+                    vst1q_f32(data + base + j + half, vsubq_f32(u, v));
+                }
+            }
+            continue;
+        }
+#elif defined(__x86_64__)
+        if (half >= 4) {
+            for (size_t base = 0; base < len; base += step) {
+                for (size_t j = 0; j < half; j += 4) {
+                    __m128 u = _mm_loadu_ps(data + base + j);
+                    __m128 v = _mm_loadu_ps(data + base + j + half);
+                    _mm_storeu_ps(data + base + j, _mm_add_ps(u, v));
+                    _mm_storeu_ps(data + base + j + half, _mm_sub_ps(u, v));
+                }
+            }
+            continue;
+        }
+#endif
+        for (size_t base = 0; base < len; base += step) {
+            for (size_t j = 0; j < half; ++j) {
+                const float u = data[base + j];
+                const float v = data[base + j + half];
+                data[base + j] = u + v;
+                data[base + j + half] = u - v;
+            }
+        }
+    }
+}
+
+// MARK: - RaBitQ 4-bit query bit-plane x 1-bit corpus inner-product batch scan (Gao & Long, SIGMOD 2024/2025)
+//
+// Given a 4-bit quantized query laid out as 4 bit-planes (`q_planes[b * width ..< (b+1) * width]` for b in 0..3)
+// and `count` 1-bit packed corpus codes of `width` bytes each, computes for every vector `v`:
+//   out[v] = sum_{b=0..3} (1 << b) * popcount(q_plane[b] & corpus[v])
+// Uses NEON `vandq_u8` + `vcntq_u8` + `vaddq_u8` / `vpadalq_u8` on arm64, hardware `POPCNT` on x86-64.
+
+void adf_rabitq_scan4_scalar(
+    const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out) {
+    if (q_planes == NULL || corpus == NULL || out == NULL || count == 0) {
+        return;
+    }
+    const uint8_t *p0 = q_planes;
+    const uint8_t *p1 = q_planes + width;
+    const uint8_t *p2 = q_planes + width * 2;
+    const uint8_t *p3 = q_planes + width * 3;
+    for (size_t v = 0; v < count; ++v) {
+        const uint8_t *c = corpus + v * width;
+        uint32_t c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+        size_t i = 0;
+        for (; i + 8 <= width; i += 8) {
+            uint64_t cv, q0, q1, q2, q3;
+            __builtin_memcpy(&cv, c + i, 8);
+            __builtin_memcpy(&q0, p0 + i, 8);
+            __builtin_memcpy(&q1, p1 + i, 8);
+            __builtin_memcpy(&q2, p2 + i, 8);
+            __builtin_memcpy(&q3, p3 + i, 8);
+            c0 += (uint32_t)__builtin_popcountll(q0 & cv);
+            c1 += (uint32_t)__builtin_popcountll(q1 & cv);
+            c2 += (uint32_t)__builtin_popcountll(q2 & cv);
+            c3 += (uint32_t)__builtin_popcountll(q3 & cv);
+        }
+        for (; i < width; ++i) {
+            uint8_t cv = c[i];
+            c0 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p0[i] & cv));
+            c1 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p1[i] & cv));
+            c2 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p2[i] & cv));
+            c3 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p3[i] & cv));
+        }
+        out[v] = c0 + (c1 << 1) + (c2 << 2) + (c3 << 3);
+    }
+}
+
+void adf_rabitq_scan4(
+    const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out) {
+    if (q_planes == NULL || corpus == NULL || out == NULL || count == 0) {
+        return;
+    }
+#if defined(__aarch64__)
+    if (width >= 16 && width <= 2048 * 16) {
+        const uint8_t *p0 = q_planes;
+        const uint8_t *p1 = q_planes + width;
+        const uint8_t *p2 = q_planes + width * 2;
+        const uint8_t *p3 = q_planes + width * 3;
+        for (size_t v = 0; v < count; ++v) {
+            const uint8_t *c = corpus + v * width;
+            uint16x8_t a0 = vdupq_n_u16(0), a1 = vdupq_n_u16(0);
+            uint16x8_t a2 = vdupq_n_u16(0), a3 = vdupq_n_u16(0);
+            size_t i = 0;
+            for (; i + 16 <= width; i += 16) {
+                uint8x16_t cv = vld1q_u8(c + i);
+                a0 = vpadalq_u8(a0, vcntq_u8(vandq_u8(vld1q_u8(p0 + i), cv)));
+                a1 = vpadalq_u8(a1, vcntq_u8(vandq_u8(vld1q_u8(p1 + i), cv)));
+                a2 = vpadalq_u8(a2, vcntq_u8(vandq_u8(vld1q_u8(p2 + i), cv)));
+                a3 = vpadalq_u8(a3, vcntq_u8(vandq_u8(vld1q_u8(p3 + i), cv)));
+            }
+            uint32_t c0 = vaddlvq_u16(a0);
+            uint32_t c1 = vaddlvq_u16(a1);
+            uint32_t c2 = vaddlvq_u16(a2);
+            uint32_t c3 = vaddlvq_u16(a3);
+            for (; i < width; ++i) {
+                uint8_t cv = c[i];
+                c0 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p0[i] & cv));
+                c1 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p1[i] & cv));
+                c2 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p2[i] & cv));
+                c3 += (uint32_t)__builtin_popcount((unsigned)(uint8_t)(p3[i] & cv));
+            }
+            out[v] = c0 + (c1 << 1) + (c2 << 2) + (c3 << 3);
+        }
+        return;
+    }
+#endif
+    adf_rabitq_scan4_scalar(q_planes, corpus, width, count, out);
+}

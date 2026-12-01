@@ -578,6 +578,118 @@ static void json_stage1_scanners(void) {
     release(all);
 }
 
+static void wave_a1_kernels(void) {
+    // 1. IEEE CRC-32 (8-way PMULL + 3-stream __crc32d hybrid): check value + every boundary around 256 & 4096.
+    EXPECT((adf_crc32_ieee_update(0xFFFFFFFFu, (const uint8_t *)"123456789", 9) ^ 0xFFFFFFFFu) == 0xCBF43926u, "crc32 ieee check value");
+    const size_t crc_lens[] = {0, 1, 7, 8, 15, 16, 63, 64, 127, 128, 255, 256, 257, 511, 512, 1024, 4095, 4096, 4097, 8192, 12345, 32771};
+    for (size_t k = 0; k < sizeof(crc_lens) / sizeof(crc_lens[0]); k++) {
+        const size_t len = crc_lens[k];
+        for (int high = 0; high < 2; high++) {
+            Guarded g = guarded(len, high);
+            for (size_t i = 0; i < len; i++) g.bytes[i] = (uint8_t)((i * 73 + 19) & 0xFF);
+            uint32_t seed = 0x12345678u ^ (uint32_t)len;
+            EXPECT(adf_crc32_ieee_update(seed, g.bytes, len) == adf_crc32_ieee_update_scalar(seed, g.bytes, len),
+                   "crc32 ieee len=%zu high=%d", len, high);
+            EXPECT(adf_adler32_update(1u, g.bytes, len) == adf_adler32_update_scalar(1u, g.bytes, len),
+                   "adler32 len=%zu high=%d", len, high);
+            // Also test all-0xFF (worst-case overflow stress around NMAX=5552)
+            memset(g.bytes, 0xFF, len);
+            EXPECT(adf_adler32_update(0xFFF0FFF0u, g.bytes, len) == adf_adler32_update_scalar(0xFFF0FFF0u, g.bytes, len),
+                   "adler32 0xFF len=%zu high=%d", len, high);
+            release(g);
+        }
+    }
+
+    // 2. CSV Stage-1 (allStructural & unquotedOnly, chunked cap, doubled quotes crossing 64B boundary)
+    const size_t csv_lens[] = {0, 1, 15, 63, 64, 65, 127, 128, 129, 255, 256, 300};
+    for (size_t k = 0; k < sizeof(csv_lens) / sizeof(csv_lens[0]); k++) {
+        const size_t len = csv_lens[k];
+        for (int high = 0; high < 2; high++) {
+            Guarded g = guarded(len, high);
+            const char *pat = "a,\"b\"\"c,d\ne\",f,123\r\n\"x,y\",z\n";
+            const size_t plen = strlen(pat);
+            for (size_t i = 0; i < len; i++) g.bytes[i] = (uint8_t)pat[i % plen];
+            for (uint32_t mode = 0; mode <= 1; mode++) {
+                uint32_t of[512], or_[512];
+                for (size_t cap_idx = 0; cap_idx < 3; cap_idx++) {
+                    const size_t cap = cap_idx == 0 ? 512 : (cap_idx == 1 ? 64 : 13);
+                    uint8_t qf = 0, qr = 0;
+                    size_t pos = 0;
+                    while (pos < len) {
+                        size_t cf = 0, cr = 0;
+                        size_t nf = adf_csv_stage1(g.bytes + pos, len - pos, ',', '"', mode, (uint32_t)pos, of, cap, &qf, &cf);
+                        uint8_t qr_c = qr;
+                        size_t nr = adf_csv_stage1_scalar(g.bytes + pos, cf, ',', '"', mode, (uint32_t)pos, or_, 512, &qr_c, &cr);
+                        EXPECT(cr == cf && nf == nr && qf == qr_c, "csv_stage1 len=%zu mode=%u cap=%zu: n=%zu/%zu q=%u/%u",
+                               len, mode, cap, nf, nr, qf, qr_c);
+                        if (nf == nr && nf > 0) {
+                            EXPECT(memcmp(of, or_, nf * sizeof(uint32_t)) == 0, "csv_stage1 pos mismatch len=%zu mode=%u", len, mode);
+                        }
+                        qr = qr_c;
+                        if (cf == 0) break;
+                        pos += cf;
+                    }
+                }
+            }
+            release(g);
+        }
+    }
+
+    // 3. dot_i8_i8 (SDOT/AVX2), fwht_f32, rabitq_scan4, swiss_match16
+    const size_t i8_lens[] = {0, 1, 7, 15, 16, 17, 31, 32, 63, 64, 65, 128, 384, 513};
+    for (size_t k = 0; k < sizeof(i8_lens) / sizeof(i8_lens[0]); k++) {
+        const size_t len = i8_lens[k];
+        Guarded a = guarded(len, 1), b = guarded(len, 0);
+        for (size_t i = 0; i < len; i++) {
+            a.bytes[i] = (uint8_t)((i * 29 + 7) & 0xFF);
+            b.bytes[i] = (uint8_t)((i * 53 + 11) & 0xFF);
+        }
+        int32_t got = adf_dot_i8_i8((const int8_t *)a.bytes, (const int8_t *)b.bytes, len);
+        int32_t ref = adf_dot_i8_i8_scalar((const int8_t *)a.bytes, (const int8_t *)b.bytes, len);
+        EXPECT(got == ref, "dot_i8_i8 len=%zu: %d vs %d", len, got, ref);
+        release(a);
+        release(b);
+    }
+
+    const size_t fwht_lens[] = {2, 4, 8, 16, 64, 256, 512};
+    for (size_t k = 0; k < sizeof(fwht_lens) / sizeof(fwht_lens[0]); k++) {
+        const size_t len = fwht_lens[k];
+        float *f1 = malloc(len * sizeof(float)), *f2 = malloc(len * sizeof(float));
+        for (size_t i = 0; i < len; i++) {
+            float v = (float)((int)(i % 17) - 8) * 0.25f;
+            f1[i] = v; f2[i] = v;
+        }
+        adf_fwht_f32(f1, len);
+        adf_fwht_f32_scalar(f2, len);
+        for (size_t i = 0; i < len; i++) {
+            float d = f1[i] - f2[i]; if (d < 0) d = -d;
+            EXPECT(d <= 1e-4f, "fwht len=%zu idx=%zu: %f vs %f", len, i, f1[i], f2[i]);
+        }
+        free(f1); free(f2);
+    }
+
+    const size_t rb_widths[] = {1, 8, 16, 31, 32, 48, 64, 65, 128};
+    for (size_t k = 0; k < sizeof(rb_widths) / sizeof(rb_widths[0]); k++) {
+        const size_t w = rb_widths[k], cnt = 7;
+        Guarded qp = guarded(4 * w, 1), cp = guarded(cnt * w, 0);
+        for (size_t i = 0; i < 4 * w; i++) qp.bytes[i] = (uint8_t)((i * 41 + 3) & 0xFF);
+        for (size_t i = 0; i < cnt * w; i++) cp.bytes[i] = (uint8_t)((i * 67 + 9) & 0xFF);
+        uint32_t og[7], ore[7];
+        adf_rabitq_scan4(qp.bytes, cp.bytes, w, cnt, og);
+        adf_rabitq_scan4_scalar(qp.bytes, cp.bytes, w, cnt, ore);
+        EXPECT(memcmp(og, ore, cnt * sizeof(uint32_t)) == 0, "rabitq_scan4 w=%zu", w);
+        release(qp); release(cp);
+    }
+
+    Guarded ctrl = guarded(16, 1);
+    for (unsigned i = 0; i < 16; i++) ctrl.bytes[i] = (uint8_t)(i * 17);
+    for (unsigned t = 0; t < 256; t++) {
+        EXPECT(adf_swiss_match16(ctrl.bytes, (uint8_t)t) == adf_swiss_match16_scalar(ctrl.bytes, (uint8_t)t),
+               "swiss_match16 tag=%u", t);
+    }
+    release(ctrl);
+}
+
 int main(void) {
     scanners();
     copy_until_scanners();
@@ -588,6 +700,7 @@ int main(void) {
     utf8();
     numeric();
     vectors();
+    wave_a1_kernels();
     dates();
     printf("exhaustive kernels (host %s): %ld checks, %ld failures\n", adf_kernels_backend(), checks, failures);
     return failures != 0;

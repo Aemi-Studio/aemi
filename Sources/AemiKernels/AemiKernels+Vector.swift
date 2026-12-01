@@ -117,4 +117,140 @@ extension AemiKernels {
             unsafe adf_gram_f32(matrix, rowCount, dimensions, out)
         }
     }
+
+    /// Signed `int8 x int8 -> int32` dot product (ARMv8.2 `SDOT vdotq_s32` / AVX2 / scalar).
+    public static func dotInt8Int8(
+        _ a: UnsafePointer<Int8>,
+        _ b: UnsafePointer<Int8>,
+        count: Int,
+        backend: Backend = .fastest
+    ) -> Int32 {
+        guard count > 0 else { return 0 }
+        if case .scalar = backend {
+            return unsafe adf_dot_i8_i8_scalar(a, b, count)
+        }
+        return unsafe adf_dot_i8_i8(a, b, count)
+    }
+
+    /// In-place unnormalized Fast Walsh-Hadamard Transform for power-of-2 `count >= 2` (NEON / SSE2 / scalar).
+    /// Scale by `1 / sqrt(Float(count))` for an orthogonal rotation (RaBitQ).
+    public static func fwhtFloat(
+        _ data: UnsafeMutablePointer<Float>,
+        count: Int,
+        backend: Backend = .fastest
+    ) {
+        guard count >= 2, (count & (count - 1)) == 0 else { return }
+        if case .scalar = backend {
+            unsafe adf_fwht_f32_scalar(data, count)
+        } else {
+            unsafe adf_fwht_f32(data, count)
+        }
+    }
+
+    /// RaBitQ 4-bit query bit-plane x 1-bit corpus inner-product batch scan (Gao & Long, SIGMOD 2024/2025).
+    /// `queryPlanes` has `4 * width` bytes; `corpus` has `count * width` bytes; writes `count` exact sums into `out`.
+    public static func rabitqScan4(
+        queryPlanes: UnsafePointer<UInt8>,
+        corpus: UnsafePointer<UInt8>,
+        width: Int,
+        count: Int,
+        into out: UnsafeMutablePointer<UInt32>,
+        backend: Backend = .fastest
+    ) {
+        guard count > 0, width > 0 else { return }
+        if case .scalar = backend {
+            unsafe adf_rabitq_scan4_scalar(queryPlanes, corpus, width, count, out)
+        } else {
+            unsafe adf_rabitq_scan4(queryPlanes, corpus, width, count, out)
+        }
+    }
+
+    /// Vectorized RFC 1950 §2.2 Adler-32 update (NEON / AVX2 / SSSE3 / scalar), seeded at 1 for empty input.
+    public static func adler32Update(
+        _ adler: UInt32,
+        base: UnsafePointer<UInt8>,
+        count: Int,
+        backend: Backend = .fastest
+    ) -> UInt32 {
+        guard count > 0 else { return adler }
+        if case .scalar = backend {
+            return unsafe adf_adler32_update_scalar(adler, base, count)
+        }
+        return unsafe adf_adler32_update(adler, base, count)
+    }
+
+    /// Mode for `csvStage1`.
+    public enum CSVStage1Mode: Sendable {
+        /// Emit all quotes, delimiters, CR, and LF (matches `SIMDScanner.scanStructural`).
+        case allStructural
+        /// Emit only delimiters, CR, and LF outside quoted fields (64-bit prefix-XOR over quotes).
+        case unquotedOnly
+
+        var rawFlags: UInt32 {
+            switch self {
+                case .allStructural: ADF_CSV_ALL_STRUCTURAL
+                case .unquotedOnly: ADF_CSV_UNQUOTED_ONLY
+            }
+        }
+    }
+
+    /// 64-byte SIMD Stage-1 structural indexer for RFC 4180 CSV (NEON / AVX2 / SSE2 / scalar).
+    /// Writes `base + i` offsets into `out[0 ..< capacity]`, updates `inQuote` (0 or 1), and returns `(written, consumed)`.
+    public static func csvStage1(
+        base: UnsafePointer<UInt8>,
+        count: Int,
+        delimiter: UInt8,
+        quote: UInt8 = 0x22,
+        mode: CSVStage1Mode = .allStructural,
+        offsetBase: UInt32 = 0,
+        into out: UnsafeMutablePointer<UInt32>,
+        capacity: Int,
+        inQuote: inout UInt8,
+        backend: Backend = .fastest
+    ) -> (written: Int, consumed: Int) {
+        guard count > 0, capacity > 0 else { return (0, 0) }
+        var consumed = 0
+        let written: Int
+        if case .scalar = backend {
+            written = unsafe adf_csv_stage1_scalar(
+                base,
+                count,
+                delimiter,
+                quote,
+                mode.rawFlags,
+                offsetBase,
+                out,
+                capacity,
+                &inQuote,
+                &consumed
+            )
+        } else {
+            written = unsafe adf_csv_stage1(
+                base,
+                count,
+                delimiter,
+                quote,
+                mode.rawFlags,
+                offsetBase,
+                out,
+                capacity,
+                &inQuote,
+                &consumed
+            )
+        }
+        return (written, consumed)
+    }
+
+    /// 16-way SwissTable SIMD control-byte match mask (NEON / SSE2 / scalar): bit `i` is 1 iff `ctrl[i] == tag`.
+    @inline(__always)
+    public static func swissMatch16(
+        _ ctrl: UnsafePointer<UInt8>,
+        tag: UInt8,
+        backend: Backend = .fastest
+    ) -> UInt16 {
+        if case .scalar = backend {
+            return unsafe adf_swiss_match16_scalar(ctrl, tag)
+        }
+        return unsafe adf_swiss_match16(ctrl, tag)
+    }
 }

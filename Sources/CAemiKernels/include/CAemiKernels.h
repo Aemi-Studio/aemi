@@ -382,4 +382,46 @@ float adf_dot_i8_f32_scalar(const float *query, const int8_t *quantized, size_t 
 void adf_gram_f32(const float *a, size_t count, size_t dims, float *out);
 void adf_gram_f32_scalar(const float *a, size_t count, size_t dims, float *out);
 
+/// Signed `int8 x int8 -> int32` dot product (`ARMv8.2 SDOT vdotq_s32` / AVX2 / scalar).
+int32_t adf_dot_i8_i8(const int8_t *a, const int8_t *b, size_t len);
+int32_t adf_dot_i8_i8_scalar(const int8_t *a, const int8_t *b, size_t len);
+
+/// In-place unnormalized Fast Walsh-Hadamard Transform for power-of-2 `len >= 2` (NEON / SSE2 / scalar).
+/// Divide by `sqrt(len)` to obtain an orthogonal transformation (used by RaBitQ rotation).
+void adf_fwht_f32(float *data, size_t len);
+void adf_fwht_f32_scalar(float *data, size_t len);
+
+/// RaBitQ 4-bit query bit-plane x 1-bit corpus inner-product batch scan (Gao & Long, SIGMOD 2024/2025).
+/// `q_planes` has `4 * width` bytes (bit-planes 0..3); `corpus` has `count * width` bytes; writes `count`
+/// exact integer sums `sum_{b=0..3} (1<<b) * popcount(q_plane[b] & corpus[v])` into `out`.
+void adf_rabitq_scan4(const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out);
+void adf_rabitq_scan4_scalar(const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out);
+
+// MARK: - Adler-32 (RFC 1950 §2.2)
+
+/// Vectorized Adler-32 raw update (NEON / AVX2 / SSSE3 / scalar), seeded at 1 for empty input.
+uint32_t adf_adler32_update(uint32_t adler, const uint8_t *buf, size_t len);
+uint32_t adf_adler32_update_scalar(uint32_t adler, const uint8_t *buf, size_t len);
+
+// MARK: - CSV Stage-1 structural indexer (RFC 4180)
+
+#define ADF_CSV_ALL_STRUCTURAL 0u
+#define ADF_CSV_UNQUOTED_ONLY 1u
+
+/// 64-byte SIMD CSV Stage-1 structural indexer (NEON / AVX2 / SSE2 / scalar): writes byte offsets
+/// (`base + i`) into `out[0 ..< cap]`, tracking cross-block `*in_quote` (0/1) and writing bytes
+/// consumed into `*consumed`.
+size_t adf_csv_stage1(
+    const uint8_t *buf, size_t len, uint8_t delimiter, uint8_t quote, uint32_t flags,
+    uint32_t base, uint32_t *out, size_t cap, uint8_t *in_quote, size_t *consumed);
+size_t adf_csv_stage1_scalar(
+    const uint8_t *buf, size_t len, uint8_t delimiter, uint8_t quote, uint32_t flags,
+    uint32_t base, uint32_t *out, size_t cap, uint8_t *in_quote, size_t *consumed);
+
+// MARK: - SwissTable 16-way SIMD control-byte match
+
+/// Returns a 16-bit bitmask where bit `i` is 1 iff `ctrl[i] == tag` (NEON / SSE2 / scalar).
+uint16_t adf_swiss_match16(const uint8_t ctrl[16], uint8_t tag);
+uint16_t adf_swiss_match16_scalar(const uint8_t ctrl[16], uint8_t tag);
+
 #endif /* CADFKERNELS_H */

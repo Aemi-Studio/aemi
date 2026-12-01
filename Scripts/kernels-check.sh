@@ -13,7 +13,7 @@ AEMI_ROOT="$root"
 . "$root/Scripts/lib/c-targets.sh"
 
 harnesses=${KERNELS:-"base64 hex percent find codec_exhaustive kernels_exhaustive"}
-codec_kernels="base64 hex percent find vector"
+codec_kernels="base64 hex percent find vector adler32 csv_stage1 hash"
 
 build() { # build ARCH_FLAGS... ; produces $out/<harness> with sanitizers unless BENCH
     local flags=(${1+"$@"}) opt=-O1 san="-g -fsanitize=address,undefined -fno-sanitize-recover=all"

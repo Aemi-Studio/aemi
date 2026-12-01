@@ -42,6 +42,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             REQUIRE(adf_index_of_any5(buf, size, p1, p2, p3, p4, p5) == adf_index_of_any5_scalar(buf, size, p1, p2, p3, p4, p5));
             REQUIRE(adf_index_of_control_or_any5(buf, size, p1, p2, p3, p4, p5) ==
                     adf_index_of_control_or_any5_scalar(buf, size, p1, p2, p3, p4, p5));
+            if (size <= 4096) {
+                uint8_t d1[4096], d2[4096];
+                size_t c1 = adf_copy_until_control_or_any5(d1, buf, size, p1, p2, p3, p4, p5);
+                size_t c2 = adf_copy_until_control_or_any5_scalar(d2, buf, size, p1, p2, p3, p4, p5);
+                REQUIRE(c1 == c2);
+                if (c1 > 0) REQUIRE(memcmp(d1, d2, c1) == 0);
+            }
             REQUIRE(adf_index_of_byte(buf, size, p1) == adf_index_of_byte_scalar(buf, size, p1));
             break;
         case 3:

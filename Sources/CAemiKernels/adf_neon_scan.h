@@ -10,11 +10,14 @@
 //  bytes holding a hit, a scalar loop for the last 0-15 bytes):
 //  - A hit is located from the compare mask: `vshrn` narrows 16 byte lanes to 4 bits each in one
 //    64-bit word, and `ctz` divides by 4 (NEON has no movemask). No rescan.
+//  - The first 16 bytes are checked with one vector load before entering the 64-byte unrolled loop:
+//    most JSON keys, CSV fields, and short tokens end within 16 bytes, so checking one vector first
+//    avoids three wasted vector loads and reductions while costing nothing on long runs.
 //  - The tail is one more vector load that ends at the last byte. It overlaps bytes already scanned,
 //    which held no hit (or the scan would have returned), so the first set lane is always a new byte.
 //  - An input of 8 to 15 bytes is two overlapping 8-byte loads combined into one vector.
 //  - Only an input of fewer than 8 bytes takes the scalar path.
-//  - 64 bytes are tested per iteration with one reduction.
+//  - After the first 16 bytes, 64 bytes are tested per iteration with one reduction.
 //
 //  Memory safety: every load lies inside [buf, buf + len). The invariant is stated at each load.
 //
@@ -46,11 +49,18 @@ __attribute__((always_inline)) static inline size_t adf_neon_first_lane(uint64_t
 
 /// The index of the first byte of `buf[0..<len]` that `classify` marks, or `len`.
 ///
-/// - Complexity: O(first hit); about len / 64 iterations with no hit.
+/// - Complexity: O(first hit); 1 vector load for hits in [0, 16), then about (hit - 16) / 64 iterations.
 /// - Precondition: `buf` is readable for `len` bytes. Nothing is read outside that range.
 __attribute__((always_inline)) static inline size_t adf_neon_scan(
     const uint8_t *buf, size_t len, adf_classify16 classify, adf_scalar_scan scalar, const void *ctx) {
     size_t i = 0;
+    // Check the first 16 bytes with one load before entering the 64-byte unrolled loop:
+    // short tokens (JSON keys, identifiers, fields) hit here without loading 48 unused bytes.
+    if (len >= 16) {  // buf[0 ..< 16] is inside the input
+        const uint64_t bits = adf_neon_lane_bits(classify(vld1q_u8(buf), ctx));
+        if (bits != 0) return adf_neon_first_lane(bits);
+        i = 16;
+    }
     // Each load below is buf[i ..< i + 64]: inside the input because i + 64 <= len.
     for (; i + 64 <= len; i += 64) {
         const uint8x16_t m0 = classify(vld1q_u8(buf + i), ctx);

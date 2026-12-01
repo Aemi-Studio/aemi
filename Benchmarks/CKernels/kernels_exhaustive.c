@@ -472,8 +472,46 @@ static void vectors(void) {
     }
 }
 
+static void copy_until_scanners(void) {
+    const size_t lengths[] = {0, 1, 2, 7, 8, 15, 16, 17, 31, 32, 33, 63, 64, 65, 129};
+    for (size_t li = 0; li < sizeof lengths / sizeof lengths[0]; li++) {
+        const size_t len = lengths[li];
+        for (int end = 0; end < 2; end++) {
+            Guarded src = guarded(len, end);
+            Guarded dst_fast = guarded(len, end);
+            Guarded dst_ref = guarded(len, end);
+            for (size_t i = 0; i < len; i++) src.bytes[i] = (uint8_t)('a' + (i % 26));
+            // Clean run
+            size_t nf = adf_copy_until_control_or_any5(dst_fast.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+            size_t nr = adf_copy_until_control_or_any5_scalar(dst_ref.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+            EXPECT(nf == nr && nf == len, "copy_ctrlany clean len=%zu: %zu vs %zu", len, nf, nr);
+            if (len > 0) EXPECT(memcmp(dst_fast.bytes, dst_ref.bytes, len) == 0, "copy_ctrlany clean bytes len=%zu", len);
+            // Every stop position with canary past stop
+            const uint8_t stops[] = {0x00, 0x1F, '"', '\\', '<', '>', '&'};
+            for (size_t si = 0; si < sizeof stops; si++) {
+                for (size_t pos = 0; pos < len; pos++) {
+                    if (len > 33 && pos > 17 && pos < len - 17 && (pos % 7 != 0)) continue;
+                    src.bytes[pos] = stops[si];
+                    memset(dst_fast.bytes, 0xCC, len);
+                    memset(dst_ref.bytes, 0xCC, len);
+                    nf = adf_copy_until_control_or_any5(dst_fast.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+                    nr = adf_copy_until_control_or_any5_scalar(dst_ref.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+                    EXPECT(nf == nr && nf == pos, "copy_ctrlany stop len=%zu pos=%zu: %zu vs %zu", len, pos, nf, nr);
+                    if (pos > 0) EXPECT(memcmp(dst_fast.bytes, dst_ref.bytes, pos) == 0, "copy_ctrlany prefix mismatch");
+                    EXPECT(dst_fast.bytes[pos] == 0xCC, "copy_ctrlany overwrote stop byte at %zu", pos);
+                    src.bytes[pos] = (uint8_t)('a' + (pos % 26));
+                }
+            }
+            release(src);
+            release(dst_fast);
+            release(dst_ref);
+        }
+    }
+}
+
 int main(void) {
     scanners();
+    copy_until_scanners();
     positions();
     printf("scanners (host %s): %ld checks\n", adf_kernels_backend(), checks);
     folding();

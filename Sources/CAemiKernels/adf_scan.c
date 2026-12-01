@@ -633,6 +633,124 @@ size_t adf_index_of_control_or_any5(
 #endif
 }
 
+// MARK: - Fused copy-until-control-or-any5 (JSON / TOML / YAML / CSV / XML escape-on-write)
+
+size_t adf_copy_until_control_or_any5_scalar(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4) {
+    for (size_t i = 0; i < len; ++i) {
+        uint8_t b = src[i];
+        if (b < 0x20 || b == n0 || b == n1 || b == n2 || b == n3 || b == n4) {
+            return i;
+        }
+        dst[i] = b;
+    }
+    return len;
+}
+
+#if defined(__aarch64__)
+static size_t copy_ctrlany_neon_impl(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4) {
+    const any5_ctx ctx = {
+        {vdupq_n_u8(n0), vdupq_n_u8(n1), vdupq_n_u8(n2), vdupq_n_u8(n3), vdupq_n_u8(n4)}, {n0, n1, n2, n3, n4}};
+    size_t i = 0;
+    for (; i + 16 <= len; i += 16) {
+        const uint8x16_t v = vld1q_u8(src + i);
+        const uint64_t bits = adf_neon_lane_bits(ctrlany_classify(v, &ctx));
+        if (bits != 0) {
+            const size_t hit = adf_neon_first_lane(bits);
+            for (size_t k = 0; k < hit; ++k) dst[i + k] = src[i + k];
+            return i + hit;
+        }
+        vst1q_u8(dst + i, v);
+    }
+    if (i < len) {
+        return i + adf_copy_until_control_or_any5_scalar(dst + i, src + i, len - i, n0, n1, n2, n3, n4);
+    }
+    return len;
+}
+#endif
+
+#if defined(__x86_64__)
+static size_t copy_ctrlany_sse2_impl(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4) {
+    const __m128i vCtrl = _mm_set1_epi8(0x1F);
+    const __m128i v0 = _mm_set1_epi8((char)n0), v1 = _mm_set1_epi8((char)n1);
+    const __m128i v2 = _mm_set1_epi8((char)n2), v3 = _mm_set1_epi8((char)n3);
+    const __m128i v4 = _mm_set1_epi8((char)n4);
+    size_t i = 0;
+    for (; i + 16 <= len; i += 16) {
+        __m128i v = _mm_loadu_si128((const __m128i *)(src + i));
+        __m128i m = _mm_cmpeq_epi8(_mm_max_epu8(v, vCtrl), vCtrl);
+        m = _mm_or_si128(m, _mm_cmpeq_epi8(v, v0));
+        m = _mm_or_si128(m, _mm_cmpeq_epi8(v, v1));
+        m = _mm_or_si128(m, _mm_cmpeq_epi8(v, v2));
+        m = _mm_or_si128(m, _mm_cmpeq_epi8(v, v3));
+        m = _mm_or_si128(m, _mm_cmpeq_epi8(v, v4));
+        int mask = _mm_movemask_epi8(m);
+        if (mask != 0) {
+            const size_t hit = (size_t)__builtin_ctz((unsigned)mask);
+            for (size_t k = 0; k < hit; ++k) dst[i + k] = src[i + k];
+            return i + hit;
+        }
+        _mm_storeu_si128((__m128i *)(dst + i), v);
+    }
+    if (i < len) {
+        return i + adf_copy_until_control_or_any5_scalar(dst + i, src + i, len - i, n0, n1, n2, n3, n4);
+    }
+    return len;
+}
+
+__attribute__((target("avx2")))
+static size_t copy_ctrlany_avx2_impl(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4) {
+    const __m256i vCtrl = _mm256_set1_epi8(0x1F);
+    const __m256i v0 = _mm256_set1_epi8((char)n0), v1 = _mm256_set1_epi8((char)n1);
+    const __m256i v2 = _mm256_set1_epi8((char)n2), v3 = _mm256_set1_epi8((char)n3);
+    const __m256i v4 = _mm256_set1_epi8((char)n4);
+    size_t i = 0;
+    for (; i + 32 <= len; i += 32) {
+        __m256i v = _mm256_loadu_si256((const __m256i *)(src + i));
+        __m256i m = _mm256_cmpeq_epi8(_mm256_max_epu8(v, vCtrl), vCtrl);
+        m = _mm256_or_si256(m, _mm256_cmpeq_epi8(v, v0));
+        m = _mm256_or_si256(m, _mm256_cmpeq_epi8(v, v1));
+        m = _mm256_or_si256(m, _mm256_cmpeq_epi8(v, v2));
+        m = _mm256_or_si256(m, _mm256_cmpeq_epi8(v, v3));
+        m = _mm256_or_si256(m, _mm256_cmpeq_epi8(v, v4));
+        int mask = _mm256_movemask_epi8(m);
+        if (mask != 0) {
+            const size_t hit = (size_t)__builtin_ctz((unsigned)mask);
+            for (size_t k = 0; k < hit; ++k) dst[i + k] = src[i + k];
+            return i + hit;
+        }
+        _mm256_storeu_si256((__m256i *)(dst + i), v);
+    }
+    if (i < len) {
+        return i + adf_copy_until_control_or_any5_scalar(dst + i, src + i, len - i, n0, n1, n2, n3, n4);
+    }
+    return len;
+}
+#endif
+
+size_t adf_copy_until_control_or_any5(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4) {
+#if defined(__aarch64__)
+    return copy_ctrlany_neon_impl(dst, src, len, n0, n1, n2, n3, n4);
+#else
+    switch (adf_kernels_isa()) {
+#if defined(__x86_64__)
+        case ADF_ISA_X86_AVX512:
+        case ADF_ISA_X86_AVX2:
+            return copy_ctrlany_avx2_impl(dst, src, len, n0, n1, n2, n3, n4);
+        case ADF_ISA_X86_SSE42:
+        case ADF_ISA_X86_SSE2:
+            return copy_ctrlany_sse2_impl(dst, src, len, n0, n1, n2, n3, n4);
+#endif
+        default:
+            return adf_copy_until_control_or_any5_scalar(dst, src, len, n0, n1, n2, n3, n4);
+    }
+#endif
+}
+
 // MARK: - Single-byte search (memchr-backed)
 
 size_t adf_index_of_byte(const uint8_t *buf, size_t len, uint8_t needle) {

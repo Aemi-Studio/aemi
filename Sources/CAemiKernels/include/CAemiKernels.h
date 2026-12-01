@@ -143,6 +143,16 @@ size_t adf_index_of_control_or_any5(
 size_t adf_index_of_control_or_any5_scalar(
     const uint8_t *buf, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4);
 
+/// Fused copy-and-scan for string escaping (JSON, TOML, YAML, CSV, XML): copies clean bytes from
+/// `src[0 ..< len]` into `dst` until the first control byte (`< 0x20`) or any of `n0..n4`, or
+/// `len`. Returns the number of clean bytes copied (equal to `adf_index_of_control_or_any5`).
+///
+/// Precondition: `dst` has at least `len` writable bytes and does not overlap `src`.
+size_t adf_copy_until_control_or_any5(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4);
+size_t adf_copy_until_control_or_any5_scalar(
+    uint8_t *dst, const uint8_t *src, size_t len, uint8_t n0, uint8_t n1, uint8_t n2, uint8_t n3, uint8_t n4);
+
 // MARK: - Full UTF-8 validation (multibyte in-vector, simdjson/Lemire)
 
 /// Byte offset of the first byte that is NOT part of well-formed UTF-8 (RFC 3629 — rejects invalid

@@ -5,12 +5,17 @@ import Testing
 /// WCAG 2 and APCA against their published values, compositing, and choosing an ink.
 struct ContrastTests {
     @Test func `WCAG ratios are the published ones`() throws {
-        #expect(abs(Contrast.ratio(.black, .white) - 21) < 1e-9)
-        #expect(abs(Contrast.ratio(.white, .white) - 1) < 1e-9)
+        let bw: Double = Contrast.ratio(.black, .white)
+        let ww: Double = Contrast.ratio(.white, .white)
+        #expect(abs(bw - 21.0) < 1e-9)
+        #expect(abs(ww - 1.0) < 1e-9)
         // #767676 on white is the darkest grey at 4.5:1 (4.54); #777777 just misses it (4.48).
-        #expect(Contrast.ratio(try #require(RGB(hex: "#767676")), .white) >= 4.5)
-        #expect(Contrast.ratio(try #require(RGB(hex: "#777777")), .white) < 4.5)
-        #expect(abs(Contrast.ratio(try #require(RGB(hex: "#777")), .white) - 4.478) < 0.001)
+        let grey76 = try #require(RGB(hex: "#767676"))
+        let grey77 = try #require(RGB(hex: "#777777"))
+        let grey77Short = try #require(RGB(hex: "#777"))
+        #expect(Contrast.ratio(grey76, .white) >= 4.5)
+        #expect(Contrast.ratio(grey77, .white) < 4.5)
+        #expect(abs(Contrast.ratio(grey77Short, .white) - 4.478) < 0.001)
     }
 
     /// APCA-W3 0.0.98G-4g's own test values (Myndex's "apca-w3" README).

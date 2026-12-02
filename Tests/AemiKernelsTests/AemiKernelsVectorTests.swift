@@ -47,13 +47,25 @@ struct AemiKernelsVectorTests {
                 guard let ba = pa.baseAddress else { return Float(0) }
                 return AemiKernels.l2NormSquaredFloat(ba, count: len, backend: .fastest)
             }
-            let normScalar = a.withUnsafeBufferPointer { pa in
-                guard let ba = pa.baseAddress else { return Float(0) }
+            let normScalar: Float = a.withUnsafeBufferPointer { pa in
+                guard let ba = pa.baseAddress else { return 0 }
                 return AemiKernels.l2NormSquaredFloat(ba, count: len, backend: .scalar)
             }
             #expect(Self.approxEqual(normFast, normScalar), "normSq len=\(len) fast=\(normFast) scalar=\(normScalar)")
+        }
+    }
 
-            let i8Fast = a.withUnsafeBufferPointer { pa in
+    @Test func `dotInt8 and scale match scalar across all lengths and tails`() {
+        var rng = SeededRNG(seed: 0x5EED_F320_9999_5678)
+        for len in Self.lengths {
+            var a = [Float](repeating: 0, count: len)
+            var q = [Int8](repeating: 0, count: len)
+            for i in 0 ..< len {
+                a[i] = Float(Int(rng.next() % 2001) - 1000) / 100.0
+                q[i] = Int8(truncatingIfNeeded: rng.next() & 0xFF)
+            }
+
+            let i8Fast: Float = a.withUnsafeBufferPointer { pa in
                 q.withUnsafeBufferPointer { pq in
                     guard let ba = pa.baseAddress, let bq = pq.baseAddress else { return Float(0) }
                     return AemiKernels.dotInt8Float(query: ba, quantized: bq, count: len, backend: .fastest)

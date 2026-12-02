@@ -55,34 +55,46 @@ struct ByteSinkAndDecimalFormatTests {
         #expect(String(decoding: bigSink.finish(), as: UTF8.self) == String(Int128.min))
     }
 
+    private static func parseS(_ s: String) -> Int64? {
+        let b = Array(s.utf8)
+        return b.withUnsafeBufferPointer { buf in
+            guard let base = buf.baseAddress else { return nil }
+            return unsafe DecimalFormat.parseExactInt64(base, offset: 0, length: buf.count)
+        }
+    }
+
+    private static func parseU(_ s: String) -> UInt64? {
+        let b = Array(s.utf8)
+        return b.withUnsafeBufferPointer { buf in
+            guard let base = buf.baseAddress else { return nil }
+            return unsafe DecimalFormat.parseExactUInt64(base, offset: 0, length: buf.count)
+        }
+    }
+
     @Test
-    func `DecimalFormat exact integer parsing handles boundaries and rejects garbage`() {
-        func parseS(_ s: String) -> Int64? {
-            let b = Array(s.utf8)
-            return b.withUnsafeBufferPointer { buf in
-                guard let base = buf.baseAddress else { return nil }
-                return unsafe DecimalFormat.parseExactInt64(base, offset: 0, length: buf.count)
-            }
-        }
-        func parseU(_ s: String) -> UInt64? {
-            let b = Array(s.utf8)
-            return b.withUnsafeBufferPointer { buf in
-                guard let base = buf.baseAddress else { return nil }
-                return unsafe DecimalFormat.parseExactUInt64(base, offset: 0, length: buf.count)
-            }
-        }
-        #expect(parseS("0") == 0)
-        #expect(parseS("-0") == 0)
-        #expect(parseS("9223372036854775807") == Int64.max)
-        #expect(parseS("-9223372036854775808") == Int64.min)
-        #expect(parseS("9223372036854775808") == nil)
-        #expect(parseS("-9223372036854775809") == nil)
-        #expect(parseS("12.3") == nil)
-        #expect(parseS("") == nil)
-        #expect(parseS("-") == nil)
-        #expect(parseU("18446744073709551615") == UInt64.max)
-        #expect(parseU("18446744073709551616") == nil)
-        #expect(parseU("-1") == nil)
+    func `DecimalFormat exact signed integer parsing handles boundaries and SWAR chunks`() {
+        #expect(Self.parseS("0") == 0)
+        #expect(Self.parseS("-0") == 0)
+        #expect(Self.parseS("12345678") == 12_345_678)
+        #expect(Self.parseS("-1740000000123") == -1_740_000_000_123)
+        #expect(Self.parseS("999999999999999999") == 999_999_999_999_999_999)
+        #expect(Self.parseS("9223372036854775807") == Int64.max)
+        #expect(Self.parseS("-9223372036854775808") == Int64.min)
+        #expect(Self.parseS("9223372036854775808") == nil)
+        #expect(Self.parseS("-9223372036854775809") == nil)
+        #expect(Self.parseS("1234567a") == nil)
+        #expect(Self.parseS("12.3") == nil)
+        #expect(Self.parseS("") == nil)
+        #expect(Self.parseS("-") == nil)
+    }
+
+    @Test
+    func `DecimalFormat exact unsigned integer parsing handles boundaries and SWAR chunks`() {
+        #expect(Self.parseU("1234567890123456789") == 1_234_567_890_123_456_789)
+        #expect(Self.parseU("18446744073709551615") == UInt64.max)
+        #expect(Self.parseU("18446744073709551616") == nil)
+        #expect(Self.parseU("12345678x") == nil)
+        #expect(Self.parseU("-1") == nil)
     }
 
     @Test

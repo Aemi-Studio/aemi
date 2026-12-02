@@ -174,7 +174,7 @@ let package = Package(
         .target(
             name: "AemiDigest",
             dependencies: [
-                "AemiKernel",
+                "AemiKernel", "AemiKernels",
                 .product(
                     name: "Crypto",
                     package: "swift-crypto",

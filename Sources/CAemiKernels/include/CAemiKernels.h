@@ -424,4 +424,14 @@ size_t adf_csv_stage1_scalar(
 uint16_t adf_swiss_match16(const uint8_t ctrl[16], uint8_t tag);
 uint16_t adf_swiss_match16_scalar(const uint8_t ctrl[16], uint8_t tag);
 
+// MARK: - Compiler-proof constant-time equality & secure zeroization
+
+/// Constant-time comparison of `len` bytes at `a` and `b`; returns 1 iff equal, 0 otherwise.
+/// Uses an inline-asm optimizer barrier so LLVM cannot lower the loop to a short-circuit branch.
+int adf_ct_memeq(const uint8_t *a, const uint8_t *b, size_t len);
+
+/// Securely zeros `len` bytes at `buf` using `memset_s` / `explicit_bzero` / volatile barrier so
+/// dead-store elimination cannot elide secret wipes before deallocation.
+void adf_secure_zero(void *buf, size_t len);
+
 #endif /* CADFKERNELS_H */

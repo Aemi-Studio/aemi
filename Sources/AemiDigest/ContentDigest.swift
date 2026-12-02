@@ -1,4 +1,5 @@
 import AemiKernel
+internal import AemiKernels
 
 #if canImport(CryptoKit)
     import CryptoKit
@@ -80,14 +81,9 @@ public enum ContentDigest {
     }
 
     /// Constant-time comparison of two equal-length byte sequences (returns `false` on length mismatch).
-    /// Prevents timing side channels when verifying MACs or digests.
+    /// Delegates to `CAemiKernels/adf_ct_memeq` to prevent compiler branch-lowering side channels.
     public static func constantTimeEqual(_ lhs: [UInt8], _ rhs: [UInt8]) -> Bool {
-        guard lhs.count == rhs.count else { return false }
-        var diff: UInt8 = 0
-        for index in 0 ..< lhs.count {
-            diff |= lhs[index] ^ rhs[index]
-        }
-        return diff == 0
+        AemiKernels.constantTimeEqual(lhs, rhs)
     }
 
     /// Verifies a lower-case hexadecimal HMAC-SHA256 tag in constant time.

@@ -15,6 +15,19 @@
 
 internal import Synchronization
 
+/// 64 bytes of inline padding; placing two around a hot lock/atomic separates adjacent shards by
+/// Apple Silicon's 128-byte L2 cache-line coherence granule (Drepper 2007 §3.3.4).
+internal struct CacheLinePad64: Sendable {
+    let w0: UInt64 = 0
+    let w1: UInt64 = 0
+    let w2: UInt64 = 0
+    let w3: UInt64 = 0
+    let w4: UInt64 = 0
+    let w5: UInt64 = 0
+    let w6: UInt64 = 0
+    let w7: UInt64 = 0
+}
+
 /// A value partitioned across a power-of-two number of independently locked shards.
 ///
 /// A caller never sees the partition: it names a key, and ``withLock(forKey:_:)`` hands it exclusive
@@ -22,16 +35,19 @@ internal import Synchronization
 /// which takes every lock in turn and is for metrics and teardown), because a compound operation that
 /// spans shards is not atomic.
 public final class ShardedMutex<Value: Sendable>: Sendable {
-    /// One shard: a class purely because `Mutex` is non-copyable and so cannot be an array element.
+    /// One shard padded to Apple Silicon's 128-byte L2 cache-line granule so adjacent shards never
+    /// share a cache line and ping-pong across cores under high contention.
     private final class Shard: Sendable {
+        private let padHead = CacheLinePad64()
         let mutex: Mutex<Value>
+        private let padTail = CacheLinePad64()
 
         init(_ value: Value) {
             mutex = Mutex(value)
         }
 
         deinit {
-            // No teardown beyond ARC; the Mutex releases with the instance.
+            _ = (padHead.w0, padTail.w0)
         }
     }
 

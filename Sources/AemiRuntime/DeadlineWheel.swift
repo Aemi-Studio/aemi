@@ -168,6 +168,27 @@ public final class DeadlineWheel: Sendable {
         waiter?.resume()
     }
 
+    /// Arms `handle` to lapse at `key`, coalescing onto an already-armed timer inside
+    /// `[key - leeway, key]` when `leeway > .zero` (Albers, CACM 2010 — timer slack reduces CPU
+    /// wakeups and extends deep-idle residency on battery-powered Apple Silicon Macs).
+    ///
+    /// Never delays past `key` (coalescing always fires at or before the requested hard deadline).
+    public func arm(_ handle: DeadlineHandle, until key: Duration, leeway: Duration) {
+        guard leeway > .zero else {
+            arm(handle, until: key)
+            return
+        }
+        let earliestAllowed = key - leeway
+        let effective = state.withLock { s -> Duration in
+            var best = key
+            for entry in s.heap where entry.target >= earliestAllowed && entry.target < best {
+                best = entry.target
+            }
+            return best
+        }
+        arm(handle, until: effective)
+    }
+
     /// Disarms `handle` after its read returned, so the processing between reads is not timed.
     ///
     /// Never wakes the watchdog: removing a timer can only push the wheel's minimum later, and a
@@ -294,10 +315,13 @@ public final class DeadlineWheel: Sendable {
         }
     }
 
+    // MARK: - Indexed 4-ary min-heap (LaMarca & Ladner, J. Algorithms 1999)
+    // Halves tree height (log4 n) and fits all 4 children in a single 64-byte cache line.
+
     private static func siftUp(_ start: Int, in s: inout State) {
         var index = start
         while index > 0 {
-            let parent = (index - 1) / 2
+            let parent = (index - 1) >> 2
             guard s.heap[index].target < s.heap[parent].target else {
                 break
             }
@@ -310,17 +334,25 @@ public final class DeadlineWheel: Sendable {
 
     private static func siftDown(_ start: Int, in s: inout State) {
         var index = start
+        let count = s.heap.count
         while true {
-            let left = 2 * index + 1
-            guard left < s.heap.count else {
+            let first = (index << 2) + 1
+            guard first < count else {
                 break
             }
-            let right = left + 1
-            var best = left
-            if right < s.heap.count, s.heap[right].target < s.heap[left].target {
-                best = right
+            let last = Swift.min(first + 4, count)
+            var best = first
+            var bestTarget = s.heap[first].target
+            var child = first + 1
+            while child < last {
+                let candidate = s.heap[child].target
+                if candidate < bestTarget {
+                    bestTarget = candidate
+                    best = child
+                }
+                child += 1
             }
-            guard s.heap[best].target < s.heap[index].target else {
+            guard bestTarget < s.heap[index].target else {
                 break
             }
             s.heap.swapAt(index, best)

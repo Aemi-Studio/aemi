@@ -39,10 +39,16 @@ public final class TaskProviderSpy: TaskProvider, Sendable {
     /// The count of one kind of task: spawns and completions as count-only probes, plus the handles that let
     /// the spy cancel the ones still running.
     private final class Tracker: Sendable {
+        private enum Slot {
+            case pending
+            case live(@Sendable () -> Void)
+        }
+
         private struct Handles {
             var next: UInt64 = 0
-            /// Live tasks by id. A task that was counted but not yet attached holds a no-op until it is.
-            var cancels: [UInt64: @Sendable () -> Void] = [:]
+            /// Live tasks by id. `.pending` means counted by `begin()` but not yet attached,
+            /// avoiding a throwaway heap closure on every spawn.
+            var slots: [UInt64: Slot] = [:]
         }
 
         let spawned: AsyncEventProbe<Never>
@@ -54,13 +60,13 @@ public final class TaskProviderSpy: TaskProvider, Sendable {
             self.finished = finished
         }
 
-        var liveCount: Int { handles.withLock { $0.cancels.count } }
+        var liveCount: Int { handles.withLock { $0.slots.count } }
 
         /// Counts a spawn, synchronously, and returns the id the task reports its end under.
         func begin() -> UInt64 {
             let id = handles.withLock { h in
                 defer { h.next &+= 1 }
-                h.cancels[h.next] = {}
+                h.slots[h.next] = .pending
                 return h.next
             }
             spawned.record()
@@ -69,22 +75,30 @@ public final class TaskProviderSpy: TaskProvider, Sendable {
 
         /// Keeps the means to cancel `task` until it ends. A task that already ended is not kept.
         func attach<Success: Sendable, Failure: Error>(_ id: UInt64, _ task: Task<Success, Failure>) {
-            handles.withLock { h in
-                if h.cancels[id] != nil { h.cancels[id] = { task.cancel() } }
+            let cancelImmediately = handles.withLock { h -> Bool in
+                guard h.slots[id] != nil else { return false }
+                h.slots[id] = .live { task.cancel() }
+                return false
             }
+            if cancelImmediately { task.cancel() }
         }
 
         /// Forgets the task and counts its completion.
         func finish(_ id: UInt64) {
-            handles.withLock { _ = $0.cancels.removeValue(forKey: id) }
+            handles.withLock { _ = $0.slots.removeValue(forKey: id) }
             finished.record()
         }
 
         /// Cancels every task still running and forgets them. Cancelling a finished task is a no-op.
         func cancelAll() {
-            let cancels = handles.withLock { h in
-                let live = Array(h.cancels.values)
-                h.cancels.removeAll()
+            let cancels = handles.withLock { h -> [@Sendable () -> Void] in
+                guard !h.slots.isEmpty else { return [] }
+                var live: [@Sendable () -> Void] = []
+                live.reserveCapacity(h.slots.count)
+                for slot in h.slots.values {
+                    if case .live(let cancel) = slot { live.append(cancel) }
+                }
+                h.slots.removeAll(keepingCapacity: true)
                 return live
             }
             for cancel in cancels { cancel() }
@@ -198,10 +212,20 @@ public final class TaskProviderSpy: TaskProvider, Sendable {
 
     /// Waits for everything `tracker` has spawned to finish, including what is spawned while waiting.
     private func settle<C: Clock>(_ tracker: Tracker, within duration: C.Duration, clock: C) async throws {
+        // Fast path: if nothing is live right now, skip reading the clock or touching any wait group.
+        let initialTarget = tracker.spawned.count
+        if initialTarget == 0 { return }
+        if tracker.finished.count >= initialTarget, tracker.spawned.count == initialTarget {
+            return
+        }
         let deadline = clock.now.advanced(by: duration)
         while true {
             let target = tracker.spawned.count
             if target == 0 { return }
+            if tracker.finished.count >= target {
+                if tracker.spawned.count == target { return }
+                continue
+            }
             let remaining = clock.now.duration(to: deadline)
             try await tracker.finished.wait(forAtLeast: target, within: remaining, clock: clock)
             if tracker.spawned.count == target { return }

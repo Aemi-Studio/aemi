@@ -40,6 +40,7 @@ extension TaskProvider {
     /// trailing closure. The unlabeled `_ operation` selector differs from the
     /// labeled `operation:` requirement, so the forward below resolves to the
     /// requirement (never to itself).
+    @inlinable
     @discardableResult
     public func task<Success: Sendable>(
         role: TaskRole = .work,
@@ -49,6 +50,7 @@ extension TaskProvider {
         task(role: role, priority: priority, operation: operation)
     }
 
+    @inlinable
     @discardableResult
     public func task<Success: Sendable>(
         role: TaskRole = .work,
@@ -65,8 +67,10 @@ extension TaskProvider {
 /// byte-for-byte like raw `Task { }` in production. `role` is irrelevant live (only
 /// the spy reads it) and is accepted-and-ignored.
 public struct LiveTaskProvider: TaskProvider {
+    @inlinable
     public init() {}
 
+    @inlinable
     @discardableResult
     public func task<Success: Sendable>(
         role: TaskRole,
@@ -76,6 +80,7 @@ public struct LiveTaskProvider: TaskProvider {
         Task(priority: priority, operation: operation)
     }
 
+    @inlinable
     @discardableResult
     public func task<Success: Sendable>(
         role: TaskRole,

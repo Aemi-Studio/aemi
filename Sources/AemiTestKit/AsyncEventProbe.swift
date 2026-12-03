@@ -201,6 +201,8 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
         let resumals = state.withLock { s -> [(CheckedContinuation<Snapshot?, any Error>, Snapshot?)] in
             append(&s)
             s.count += 1
+            // Skip ContinuationRegistry heap inspection & array allocation when nobody is parked.
+            guard s.waiters.count > 0 else { return [] }
             return s.waiters.wake(upTo: s.count, with: nil)
         }
         for (continuation, _) in resumals { continuation.resume(returning: nil) }
@@ -221,6 +223,11 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
     ) async throws -> [Event] {
         try Task.checkCancellation()
         if count <= 0 { return events }
+        // Fast path: when the threshold is already met, return synchronously with zero TaskGroup,
+        // zero child tasks, and zero dispatch-timer allocation.
+        if let already = state.withLock({ s -> [Event]? in s.count >= count ? s.events : nil }) {
+            return already
+        }
         return try await race(
             within: duration,
             clock: clock,
@@ -259,12 +266,19 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
         clock: C
     ) async throws -> [Event] {
         try Task.checkCancellation()
+        // Fast path: evaluate the initial snapshot once; if already satisfied, return without
+        // spawning a TaskGroup + timeout timer. Otherwise pass the already-checked count into
+        // `waitForCondition` so `condition` is never evaluated twice on the same prefix.
+        let initial = state.withLock { Snapshot(count: $0.count, events: $0.events) }
+        if condition(initial.events) {
+            return initial.events
+        }
         return try await race(
             within: duration,
             clock: clock,
             requested: 0,
             isPredicateWait: true,
-            work: { try await self.waitForCondition(condition) }
+            work: { try await self.waitForCondition(condition, afterCount: initial.count) }
         )
     }
 
@@ -319,14 +333,20 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
         )
     }
 
-    /// The condition half: evaluates `condition` on the events so far and then on each next prefix.
-    private func waitForCondition(_ condition: @Sendable ([Event]) -> Bool) async throws -> [Event] {
-        var snapshot = state.withLock { Snapshot(count: $0.count, events: $0.events) }
-        while !condition(snapshot.events) {
+    /// The condition half: waits for each next prefix after `afterCount` until `condition` holds.
+    private func waitForCondition(
+        _ condition: @Sendable ([Event]) -> Bool,
+        afterCount: Int
+    ) async throws -> [Event] {
+        var count = afterCount
+        while true {
             // Exactly one more event each time, even if several are recorded already, so every prefix is seen.
-            snapshot = try await waitForThreshold(snapshot.count + 1, exactPrefix: true)
+            let snapshot = try await waitForThreshold(count + 1, exactPrefix: true)
+            if condition(snapshot.events) {
+                return snapshot.events
+            }
+            count = snapshot.count
         }
-        return snapshot.events
     }
 
     /// The boundary half: parks until `count` events exist, honoring cancellation

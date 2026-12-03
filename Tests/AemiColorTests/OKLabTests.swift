@@ -34,4 +34,25 @@ struct OKLabTests {
         #expect(abs(back.lightness - 0.7) < 0.02)
         #expect(abs(back.hueDegrees - 145) < 2.0)
     }
+
+    @Test func `APCA polarity-aware contrast distinguishes dark-on-light and light-on-dark`() {
+        let bow = APCA.contrast(text: .black, background: .white)
+        let wob = APCA.contrast(text: .white, background: .black)
+        #expect(bow > 100.0 && bow < 110.0)
+        #expect(wob < -100.0 && wob > -112.0)
+        #expect(APCA.contrast(text: .white, background: .white) == 0)
+    }
+
+    @Test func `Machado CVD simulation preserves neutral greys and shifts primaries`() {
+        let grey = RGB(red: 0.5, green: 0.5, blue: 0.5)
+        for kind in CVD.Deficiency.allCases {
+            let sim = CVD.simulate(grey, kind)
+            #expect(abs(sim.red - 0.5) < 0.02)
+            #expect(abs(sim.green - 0.5) < 0.02)
+            #expect(abs(sim.blue - 0.5) < 0.02)
+        }
+        let pureRed = RGB(red: 1, green: 0, blue: 0)
+        let protanRed = CVD.simulate(pureRed, .protanopia)
+        #expect(protanRed.red < 0.6)
+    }
 }

@@ -63,8 +63,17 @@ public final class DeadlineWheel: Sendable {
         var slots: [Slot] = []
         var freeSlots: [Int32] = []
         var heap: [Entry] = []
-        /// The single parked watchdog, resumed when the wheel's minimum moves earlier.
+        /// The single parked watchdog, resumed when something is armed earlier than ``waiterBound``.
         var waiter: UnsafeContinuation<Void, Never>?
+        /// The bound the parked watchdog waits under — `nil` means any arm wakes it.
+        ///
+        /// An arm is tested against THIS, not against the minimum just before the arm. The serve loops
+        /// disarm after every read and re-arm before the next, and a disarm usually empties the heap,
+        /// so "the minimum moved earlier than before" held for every re-arm (anything is earlier than
+        /// nothing). The watchdog was woken twice per HTTP/1.1 request, each time tearing down and
+        /// rebuilding its sleep — a task group, two child tasks and a dispatch timer — for a deadline
+        /// later than the one it was already sleeping toward.
+        var waiterBound: Duration?
 
         /// The slot `handle` still owns, or `nil` if it was released (or never registered).
         ///
@@ -104,6 +113,10 @@ public final class DeadlineWheel: Sendable {
 
     /// Whether no timer is armed — every one has been disarmed, fired, or released.
     public var isEmpty: Bool { state.withLock(\.heap.isEmpty) }
+
+    /// Whether a watchdog is parked in ``waitForArm(earlierThan:)`` — the seam that lets a test
+    /// know the waiter registered before it arms, and that an arm left it parked.
+    package var hasParkedWaiter: Bool { state.withLock { $0.waiter != nil } }
 
     // MARK: - Registration
 
@@ -154,7 +167,6 @@ public final class DeadlineWheel: Sendable {
             guard let index = s.liveIndex(of: handle) else {
                 return nil
             }
-            let before = s.heap.first?.target
             let position = s.slots[index].heapIndex
             if position >= 0 {
                 s.heap[position].target = key
@@ -163,7 +175,7 @@ public final class DeadlineWheel: Sendable {
                 s.heap.append(Entry(slot: handle.slot, target: key))
                 Self.siftUp(s.heap.count - 1, in: &s)
             }
-            return Self.waiterToWake(movedEarlierThan: before, in: &s)
+            return Self.waiterToWake(in: &s)
         }
         waiter?.resume()
     }
@@ -249,6 +261,7 @@ public final class DeadlineWheel: Sendable {
                         return true
                     }
                     s.waiter = continuation
+                    s.waiterBound = bound
                     return false
                 }
                 if ready {
@@ -271,12 +284,9 @@ public final class DeadlineWheel: Sendable {
         }
     }
 
-    /// The parked watchdog to resume when the wheel's minimum has moved earlier than `before`.
-    private static func waiterToWake(
-        movedEarlierThan before: Duration?,
-        in s: inout State
-    ) -> UnsafeContinuation<Void, Never>? {
-        guard s.hasArm(earlierThan: before) else {
+    /// The parked watchdog to resume, if the wheel now holds a deadline earlier than its bound.
+    private static func waiterToWake(in s: inout State) -> UnsafeContinuation<Void, Never>? {
+        guard s.waiter != nil, s.hasArm(earlierThan: s.waiterBound) else {
             return nil
         }
         let waiter = s.waiter

@@ -27,8 +27,6 @@ public struct BinaryFuse8: Sendable, Equatable {
         }
         let unique = Array(Set(keys))
         let size = unique.count
-
-        // Graf & Lemire (2022) arity-3 segment sizing formula.
         let arity = 3
         let segLen: UInt32
         if size < 4 {
@@ -39,7 +37,6 @@ public struct BinaryFuse8: Sendable, Equatable {
             segLen = 1 << shift
         }
         let segMask = segLen - 1
-        // 1.13× overhead + 2 boundary segments per Graf & Lemire (2022) Table 1.
         let sizeFactor: Double = size < 100 ? 1.5 : (size < 1000 ? 1.25 : 1.13)
         let rawCap = Swift.max(Int(segLen) * arity, Int((Double(size) * sizeFactor).rounded(.up)))
         let segCount = Swift.max(arity, (rawCap + Int(segLen) - 1) / Int(segLen) + 2)
@@ -47,78 +44,16 @@ public struct BinaryFuse8: Sendable, Equatable {
         let segCountMinus2 = UInt32(segCount - 2)
 
         var rng = SplitMix64(seed: 0xBF08_2022_0000_0001 ^ UInt64(size))
-        var t2count = [UInt8](repeating: 0, count: arrayLength)
-        var t2hash = [UInt64](repeating: 0, count: arrayLength)
-        var alone = [UInt32](repeating: 0, count: arrayLength)
-        var reverseOrder = [UInt64](repeating: 0, count: size)
-        var reverseH = [UInt8](repeating: 0, count: size)
-
         for _ in 0 ..< 64 {
             let trialSeed = rng.next()
-            for i in 0 ..< arrayLength {
-                t2count[i] = 0
-                t2hash[i] = 0
-            }
-            var overflow = false
-            for key in unique {
-                let h = Self.mix(key, seed: trialSeed)
-                let (h0, h1, h2) = Self.slots(h, segLen: segLen, segMask: segMask, segCountMinus2: segCountMinus2)
-                let i0 = Int(h0)
-                let i1 = Int(h1)
-                let i2 = Int(h2)
-                if t2count[i0] == 255 || t2count[i1] == 255 || t2count[i2] == 255 {
-                    overflow = true
-                    break
-                }
-                t2count[i0] &+= 1
-                t2hash[i0] ^= h
-                t2count[i1] &+= 1
-                t2hash[i1] ^= h
-                t2count[i2] &+= 1
-                t2hash[i2] ^= h
-            }
-            if overflow { continue }
-
-            var aloneCount = 0
-            for i in 0 ..< arrayLength where t2count[i] == 1 {
-                alone[aloneCount] = UInt32(i)
-                aloneCount += 1
-            }
-
-            var stackSize = 0
-            while aloneCount > 0 {
-                aloneCount -= 1
-                let idx = Int(alone[aloneCount])
-                guard t2count[idx] == 1 else { continue }
-                let h = t2hash[idx]
-                let (h0, h1, h2) = Self.slots(h, segLen: segLen, segMask: segMask, segCountMinus2: segCountMinus2)
-                let found: UInt8 = idx == Int(h0) ? 0 : (idx == Int(h1) ? 1 : 2)
-                reverseOrder[stackSize] = h
-                reverseH[stackSize] = found
-                stackSize += 1
-
-                for s in [Int(h0), Int(h1), Int(h2)] {
-                    t2hash[s] ^= h
-                    t2count[s] &-= 1
-                    if t2count[s] == 1 {
-                        alone[aloneCount] = UInt32(s)
-                        aloneCount += 1
-                    }
-                }
-            }
-
-            if stackSize == size {
-                var fp = ContiguousArray<UInt8>(repeating: 0, count: arrayLength)
-                for i in stride(from: size - 1, through: 0, by: -1) {
-                    let h = reverseOrder[i]
-                    let (h0, h1, h2) = Self.slots(h, segLen: segLen, segMask: segMask, segCountMinus2: segCountMinus2)
-                    let f = Self.fingerprint(h)
-                    switch reverseH[i] {
-                        case 0: fp[Int(h0)] = f ^ fp[Int(h1)] ^ fp[Int(h2)]
-                        case 1: fp[Int(h1)] = f ^ fp[Int(h0)] ^ fp[Int(h2)]
-                        default: fp[Int(h2)] = f ^ fp[Int(h0)] ^ fp[Int(h1)]
-                    }
-                }
+            if let fp = Self.tryBuild(
+                unique: unique,
+                seed: trialSeed,
+                arrayLength: arrayLength,
+                segLen: segLen,
+                segMask: segMask,
+                segCountMinus2: segCountMinus2
+            ) {
                 self.seed = trialSeed
                 self.segmentLength = segLen
                 self.segmentLengthMask = segMask
@@ -128,6 +63,76 @@ public struct BinaryFuse8: Sendable, Equatable {
             }
         }
         return nil
+    }
+
+    private static func tryBuild(
+        unique: [UInt64],
+        seed: UInt64,
+        arrayLength: Int,
+        segLen: UInt32,
+        segMask: UInt32,
+        segCountMinus2: UInt32
+    ) -> ContiguousArray<UInt8>? {
+        let size = unique.count
+        var t2count = [UInt8](repeating: 0, count: arrayLength)
+        var t2hash = [UInt64](repeating: 0, count: arrayLength)
+        for key in unique {
+            let h = mix(key, seed: seed)
+            let (h0, h1, h2) = slots(h, segLen: segLen, segMask: segMask, segCountMinus2: segCountMinus2)
+            let i0 = Int(h0)
+            let i1 = Int(h1)
+            let i2 = Int(h2)
+            if t2count[i0] == 255 || t2count[i1] == 255 || t2count[i2] == 255 { return nil }
+            t2count[i0] &+= 1
+            t2hash[i0] ^= h
+            t2count[i1] &+= 1
+            t2hash[i1] ^= h
+            t2count[i2] &+= 1
+            t2hash[i2] ^= h
+        }
+
+        var alone = [UInt32](repeating: 0, count: arrayLength)
+        var aloneCount = 0
+        for i in 0 ..< arrayLength where t2count[i] == 1 {
+            alone[aloneCount] = UInt32(i)
+            aloneCount += 1
+        }
+
+        var reverseOrder = [UInt64](repeating: 0, count: size)
+        var reverseH = [UInt8](repeating: 0, count: size)
+        var stackSize = 0
+        while aloneCount > 0 {
+            aloneCount -= 1
+            let idx = Int(alone[aloneCount])
+            guard t2count[idx] == 1 else { continue }
+            let h = t2hash[idx]
+            let (h0, h1, h2) = slots(h, segLen: segLen, segMask: segMask, segCountMinus2: segCountMinus2)
+            reverseOrder[stackSize] = h
+            reverseH[stackSize] = idx == Int(h0) ? 0 : (idx == Int(h1) ? 1 : 2)
+            stackSize += 1
+            for s in [Int(h0), Int(h1), Int(h2)] {
+                t2hash[s] ^= h
+                t2count[s] &-= 1
+                if t2count[s] == 1 {
+                    alone[aloneCount] = UInt32(s)
+                    aloneCount += 1
+                }
+            }
+        }
+        guard stackSize == size else { return nil }
+
+        var fp = ContiguousArray<UInt8>(repeating: 0, count: arrayLength)
+        for i in stride(from: size - 1, through: 0, by: -1) {
+            let h = reverseOrder[i]
+            let (h0, h1, h2) = slots(h, segLen: segLen, segMask: segMask, segCountMinus2: segCountMinus2)
+            let f = fingerprint(h)
+            switch reverseH[i] {
+                case 0: fp[Int(h0)] = f ^ fp[Int(h1)] ^ fp[Int(h2)]
+                case 1: fp[Int(h1)] = f ^ fp[Int(h0)] ^ fp[Int(h2)]
+                default: fp[Int(h2)] = f ^ fp[Int(h0)] ^ fp[Int(h1)]
+            }
+        }
+        return fp
     }
 
     /// Returns `true` if `key` may be in the set (100% recall, ~0.39% false-positive rate).

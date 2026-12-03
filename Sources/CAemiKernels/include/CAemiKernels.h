@@ -434,4 +434,22 @@ int adf_ct_memeq(const uint8_t *a, const uint8_t *b, size_t len);
 /// dead-store elimination cannot elide secret wipes before deallocation.
 void adf_secure_zero(void *buf, size_t len);
 
+// MARK: - SIMD UTF-16LE -> UTF-8 transcoding (simdutf, Muła & Lemire, SPE 2022)
+
+/// Transcodes `unit_count` UTF-16LE code units (2 * `unit_count` bytes at `src`) into `dst[0..<dst_cap]`.
+/// Returns bytes written (>= 0), `-1` on invalid surrogate, or `-2` if `dst_cap` is too small.
+int64_t adf_utf16le_to_utf8(const uint8_t *src, size_t unit_count, uint8_t *dst, size_t dst_cap);
+int64_t adf_utf16le_to_utf8_scalar(const uint8_t *src, size_t unit_count, uint8_t *dst, size_t dst_cap);
+
+// MARK: - SIMD packed LEB128 uint32 varint batch decoding (Masked VByte, Lemire et al.)
+
+/// Decodes consecutive LEB128 uint32 varints from `src[0..<src_len]` into `out[0..<out_cap]`.
+/// Sets `*out_consumed` to bytes read and returns values decoded (>= 0), or `-1` on truncated/overflowing varint.
+int64_t adf_varint_decode_u32(
+    const uint8_t *src, size_t src_len, uint32_t *out, size_t out_cap, size_t *out_consumed
+);
+int64_t adf_varint_decode_u32_scalar(
+    const uint8_t *src, size_t src_len, uint32_t *out, size_t out_cap, size_t *out_consumed
+);
+
 #endif /* CADFKERNELS_H */

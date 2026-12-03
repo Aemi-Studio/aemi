@@ -38,9 +38,16 @@ public enum SyntaxHighlighter {
     /// - Complexity: O(UTF-8 length of `text` + tokens)
     public static func tokens(in text: String, language: Language) -> [HighlightToken] {
         guard language != .plain else { return [] }
-        let utf8 = text.utf8Span
-        var found = tokens(utf8: utf8.span, language: language)
-        if !utf8.isKnownASCII { moveToUTF16(&found, over: utf8.span) }
+        #if _pointerBitWidth(_32)
+            // 32-bit watchOS (arm64_32, armv7k) has no `String.utf8Span`: scan a copy of the UTF-8.
+            let bytes = Array(text.utf8)
+            var found = tokens(utf8: bytes.span, language: language)
+            if bytes.contains(where: { $0 >= 0x80 }) { moveToUTF16(&found, over: bytes.span) }
+        #else
+            let utf8 = text.utf8Span
+            var found = tokens(utf8: utf8.span, language: language)
+            if !utf8.isKnownASCII { moveToUTF16(&found, over: utf8.span) }
+        #endif
         return found
     }
 

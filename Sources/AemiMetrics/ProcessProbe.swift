@@ -220,13 +220,18 @@ public enum ProcessProbe {
         /// Retired instructions and CPU cycles for the process (`proc_pid_rusage`, `RUSAGE_INFO_V4`).
         /// Populated on Apple Silicon; `(0, 0)` where the hardware counters are unavailable.
         public static func instructionsAndCycles() -> (instructions: UInt64, cycles: UInt64) {
-            var info = rusage_info_v4()
-            let kr = withUnsafeMutablePointer(to: &info) { ptr in
-                ptr.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-                    proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
+            #if os(macOS)
+                var info = rusage_info_v4()
+                let kr = withUnsafeMutablePointer(to: &info) { ptr in
+                    ptr.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                        proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
+                    }
                 }
-            }
-            return kr == 0 ? (info.ri_instructions, info.ri_cycles) : (0, 0)
+                return kr == 0 ? (info.ri_instructions, info.ri_cycles) : (0, 0)
+            #else
+                // iOS, tvOS, watchOS and visionOS ship no libproc, so no counters are read there.
+                return (0, 0)
+            #endif
         }
 
     #else

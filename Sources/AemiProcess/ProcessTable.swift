@@ -211,21 +211,26 @@ public enum ProcessTable {
         }
 
         static func platformUsage(of pid: Int32) -> Usage? {
-            var info = rusage_info_v4()
-            // SAFETY: proc_pid_rusage writes one rusage_info_v4 into `info`, which outlives the call.
-            let status = withUnsafeMutablePointer(to: &info) { pointer in
-                unsafe pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-                    unsafe proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+            #if os(macOS)
+                var info = rusage_info_v4()
+                // SAFETY: proc_pid_rusage writes one rusage_info_v4 into `info`, which outlives the call.
+                let status = withUnsafeMutablePointer(to: &info) { pointer in
+                    unsafe pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                        unsafe proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+                    }
                 }
-            }
-            guard status == 0 else { return nil }
-            return Usage(
-                userNanoseconds: nanoseconds(info.ri_user_time),
-                systemNanoseconds: nanoseconds(info.ri_system_time),
-                residentBytes: info.ri_resident_size,
-                footprintBytes: info.ri_phys_footprint,
-                peakFootprintBytes: info.ri_lifetime_max_phys_footprint
-            )
+                guard status == 0 else { return nil }
+                return Usage(
+                    userNanoseconds: nanoseconds(info.ri_user_time),
+                    systemNanoseconds: nanoseconds(info.ri_system_time),
+                    residentBytes: info.ri_resident_size,
+                    footprintBytes: info.ri_phys_footprint,
+                    peakFootprintBytes: info.ri_lifetime_max_phys_footprint
+                )
+            #else
+                // iOS, tvOS, watchOS and visionOS ship no libproc: no process's usage can be read there.
+                return nil
+            #endif
         }
     }
 

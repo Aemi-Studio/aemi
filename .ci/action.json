@@ -49,6 +49,20 @@
         "budget": 3600,
         "workspace": "in-place"
       }
+    },
+    {
+      "id": "cross-compile",
+      "title": "Compatibility · Apple Platforms",
+      "os": "macOS",
+      "cadence": [
+        "push",
+        "pull-request",
+        "merge-queue",
+        "tag",
+        "dispatch",
+        "nightly"
+      ],
+      "run": "bash .ci/cross-compile.sh"
     }
   ]
 }

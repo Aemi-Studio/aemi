@@ -12,20 +12,39 @@ public struct TextLines: LineSource {
     /// Where each line starts in `text`'s UTF-8, then one past where the last line's terminator is or would be: line
     /// `i` ends at `starts[i + 1] - 1`, less a `\r` just before that.
     private let starts: [Int]
+    #if _pointerBitWidth(_32)
+        /// `text`'s UTF-8, copied once: 32-bit watchOS (arm64_32, armv7k) has no `String.utf8Span`.
+        private let utf8: [UInt8]
+    #endif
 
     /// Splits `text` into its lines.
     /// - Complexity: O(bytes of `text`), one byte search per line.
     public init(_ text: String) {
         var text = text
         text.makeContiguousUTF8()
-        starts = Self.lineStarts(of: text)
+        #if _pointerBitWidth(_32)
+            let utf8 = Array(text.utf8)
+            starts = Self.lineStarts(of: utf8.span)
+            self.utf8 = utf8
+        #else
+            let utf8 = text.utf8Span
+            starts = Self.lineStarts(of: utf8.span)
+        #endif
         self.text = text
     }
 
-    /// Where each line of `text` starts, then the end marker ``starts`` describes.
-    private static func lineStarts(of text: String) -> [Int] {
-        let utf8 = text.utf8Span
-        let bytes = utf8.span
+    /// `text`'s UTF-8 bytes, lent to `body`.
+    private func withUTF8<R, E: Error>(_ body: (Span<UInt8>) throws(E) -> R) throws(E) -> R {
+        #if _pointerBitWidth(_32)
+            return try body(utf8.span)
+        #else
+            let utf8 = text.utf8Span
+            return try body(utf8.span)
+        #endif
+    }
+
+    /// Where each line of `bytes` starts, then the end marker ``starts`` describes.
+    private static func lineStarts(of bytes: Span<UInt8>) -> [Int] {
         var starts = [0]
         starts.reserveCapacity(bytes.count / 32 + 2)
         bytes.withUnsafeBufferPointer { buffer in
@@ -66,10 +85,7 @@ public struct TextLines: LineSource {
     public func byteRange(ofLine index: Int) -> Range<Int> {
         let start = starts[index]
         var end = starts[index + 1] - 1
-        if end > start {
-            let utf8 = text.utf8Span
-            if utf8.span[end - 1] == 0x0D { end -= 1 }
-        }
+        if end > start, withUTF8({ $0[end - 1] }) == 0x0D { end -= 1 }
         return start ..< end
     }
 
@@ -80,7 +96,6 @@ public struct TextLines: LineSource {
 
     public func withLineBytes<R, E: Error>(at index: Int, _ body: (Span<UInt8>) throws(E) -> R) throws(E) -> R {
         let range = byteRange(ofLine: index)
-        let utf8 = text.utf8Span
-        return try body(utf8.span.extracting(range))
+        return try withUTF8 { (bytes) throws(E) -> R in try body(bytes.extracting(range)) }
     }
 }

@@ -62,15 +62,31 @@ public struct RFC3339DateTime: Sendable, Hashable {
     /// second's first instant would): nil for the local kinds, which name no instant.
     public var unixSeconds: Int64? {
         guard kind == .offsetDateTime, let offset = offsetMinutes else { return nil }
-        // Howard Hinnant's days_from_civil.
-        let y = Int64(month <= 2 ? year - 1 : year)
-        let era = (y >= 0 ? y : y - 399) / 400
-        let yearOfEra = y - era * 400
-        let shiftedMonth = Int64(month > 2 ? month - 3 : month + 9)
-        let dayOfYear = (153 * shiftedMonth + 2) / 5 + Int64(day) - 1
-        let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-        let days = era * 146_097 + dayOfEra - 719_468
+        let days = Int64(CivilCalendar.days(year: year, month: month, day: day))
         return days * 86400 + Int64(hour * 3600 + minute * 60 + second) - Int64(offset) * 60
+    }
+
+    /// The offset date-time of the instant `unixSeconds` after 1970-01-01T00:00:00Z plus `nanoseconds`, as read at
+    /// `offsetMinutes` east of UTC: what ``description`` writes for a timestamp, as Foundation's `ISO8601DateFormatter` does
+    /// for a `Date`. `nanoseconds` beyond a second carry into the seconds.
+    public init(unixSeconds: Int64, nanoseconds: Int = 0, offsetMinutes: Int = 0) {
+        let carried = Int64(nanoseconds).quotientAndRemainder(dividingBy: 1_000_000_000)
+        var nanosecond = Int(carried.remainder)
+        var seconds = unixSeconds + carried.quotient + Int64(offsetMinutes) * 60
+        if nanosecond < 0 {
+            nanosecond += 1_000_000_000
+            seconds -= 1
+        }
+        let (days, secondOfDay) = (
+            Int(seconds >= 0 ? seconds / 86400 : (seconds - 86399) / 86400),
+            Int(((seconds % 86400) + 86400) % 86400)
+        )
+        let date = CivilCalendar.date(days: days)
+        self.init(kind: .offsetDateTime)
+        (year, month, day) = (date.year, date.month, date.day)
+        (hour, minute, second) = (secondOfDay / 3600, secondOfDay / 60 % 60, secondOfDay % 60)
+        self.nanosecond = nanosecond
+        self.offsetMinutes = offsetMinutes
     }
 
     public static func isLeapYear(_ year: Int) -> Bool { year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) }

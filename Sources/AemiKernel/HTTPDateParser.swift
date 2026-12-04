@@ -78,18 +78,8 @@
             else {
                 return nil
             }
-            return daysFromCivil(year: year, month: month, day: day) * 86_400
+            return CivilCalendar.days(year: year, month: month, day: day) * 86_400
                 + hour * 3_600 + minute * 60 + second
-        }
-
-        /// Days since 1970-01-01 for a calendar date — Howard Hinnant's days-from-civil (proleptic Gregorian).
-        private static func daysFromCivil(year: Int, month: Int, day: Int) -> Int {
-            let shiftedYear = month <= 2 ? year - 1 : year
-            let era = (shiftedYear >= 0 ? shiftedYear : shiftedYear - 399) / 400
-            let yearOfEra = shiftedYear - era * 400
-            let dayOfYear = (153 * (month > 2 ? month - 3 : month + 9) + 2) / 5 + day - 1
-            let dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear
-            return era * 146_097 + dayOfEra - 719_468
         }
 
         /// The 1-based month number for a three-letter English month name, or `nil` if unrecognized.

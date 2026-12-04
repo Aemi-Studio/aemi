@@ -54,6 +54,13 @@ public struct LineIndex: Sendable, Hashable {
         self.starts = starts
     }
 
+    /// Bytes in the buffer.
+    public var byteCount: Int { bytes.count }
+
+    func byte(at offset: Int) -> UInt8 { bytes[offset] }
+
+    func slice(_ range: Range<Int>) -> ArraySlice<UInt8> { bytes[range] }
+
     /// Lines in the buffer; one that ends with a break has an empty last line.
     public var lineCount: Int { starts.count }
 
@@ -63,15 +70,21 @@ public struct LineIndex: Sendable, Hashable {
     /// The line and column of `offset`, clamped into the buffer (`0 ... count`).
     public func location(of offset: Int) -> Location {
         let offset = Swift.min(Swift.max(0, offset), bytes.count)
+        let low = lineIndex(containing: offset)
+        let start = Int(starts[low])
+        var scalars = 0
+        for byte in bytes[start ..< offset] where byte & 0xC0 != 0x80 { scalars += 1 }
+        return Location(offset: offset, line: low + 1, column: scalars + 1, byteColumn: offset - start + 1)
+    }
+
+    /// The 0-based line holding `offset`, which is in `0 ... count`: a binary search over the line starts.
+    func lineIndex(containing offset: Int) -> Int {
         var low = 0
         var high = starts.count - 1
         while low < high {
             let middle = (low + high + 1) / 2
             if Int(starts[middle]) <= offset { low = middle } else { high = middle - 1 }
         }
-        let start = Int(starts[low])
-        var scalars = 0
-        for byte in bytes[start ..< offset] where byte & 0xC0 != 0x80 { scalars += 1 }
-        return Location(offset: offset, line: low + 1, column: scalars + 1, byteColumn: offset - start + 1)
+        return low
     }
 }

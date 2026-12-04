@@ -81,3 +81,33 @@ struct RFC3339Tests {
         }
     }
 }
+
+/// A timestamp written from seconds since the epoch, as `ISO8601DateFormatter` writes a `Date`.
+struct RFC3339FromInstantTests {
+    @Test func `every day of 1890 to 2110 round-trips through seconds`() {
+        for days in stride(from: -29_220, through: 51_500, by: 1) {
+            let seconds = Int64(days) * 86400 + 45_296
+            let value = RFC3339DateTime(unixSeconds: seconds)
+            #expect(value.unixSeconds == seconds && value.hour == 12 && value.minute == 34 && value.second == 56)
+        }
+    }
+
+    @Test func `as the formatter writes it, at an offset, with nanoseconds carried`() {
+        #expect(RFC3339DateTime(unixSeconds: 0).description == "1970-01-01T00:00:00Z")
+        #expect(RFC3339DateTime(unixSeconds: 1_800_000_000).description == "2027-01-15T08:00:00Z")
+        #expect(RFC3339DateTime(unixSeconds: -1, nanoseconds: 500_000_000).description == "1969-12-31T23:59:59.5Z")
+        #expect(RFC3339DateTime(unixSeconds: 0, nanoseconds: -1).description == "1969-12-31T23:59:59.999999999Z")
+        #expect(
+            RFC3339DateTime(unixSeconds: 0, nanoseconds: 2_000_000_001).description == "1970-01-01T00:00:02.000000001Z"
+        )
+        let paris = RFC3339DateTime(unixSeconds: 1_800_000_000, offsetMinutes: 60)
+        #expect(paris.description == "2027-01-15T09:00:00+01:00" && paris.unixSeconds == 1_800_000_000)
+        let formatter = ISO8601DateFormatter()
+        for seconds: Int64 in [0, 951_782_400, 4_107_542_400, -2_208_988_800] {
+            #expect(
+                RFC3339DateTime(unixSeconds: seconds).description
+                    == formatter.string(from: Date(timeIntervalSince1970: TimeInterval(seconds)))
+            )
+        }
+    }
+}

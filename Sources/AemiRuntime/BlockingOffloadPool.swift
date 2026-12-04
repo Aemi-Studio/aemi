@@ -1,7 +1,14 @@
 private import AemiKernel
-import Dispatch
-public import Foundation  // Thread; QualityOfService appears in the public init signature
+public import Dispatch  // DispatchQoS.QoSClass appears in the public init signature
 private import Synchronization
+
+#if canImport(Darwin)
+    private import Darwin
+#elseif canImport(Glibc)
+    private import Glibc
+#elseif canImport(Musl)
+    private import Musl
+#endif
 
 /// A bounded pool of dedicated OS threads that run BLOCKING work off Swift's cooperative thread
 /// pool, bridging each result back to `async`.
@@ -97,15 +104,31 @@ public final class BlockingOffloadPool: Sendable {
     ///   - qualityOfService: scheduling class for the worker threads. Blocking work a caller is
     ///     awaiting wants `.userInitiated` (the default, matching `WriterThread`); a background
     ///     consumer can lower it.
-    public init(width: Int, maxDepth: Int = 1024, qualityOfService: QualityOfService = .userInitiated) {
+    ///
+    /// The workers are detached POSIX threads (``LargeStack/spawn(stackSize:_:)``), not Foundation's `Thread`, so the
+    /// pool links no Foundation: on Linux that would bring `FoundationInternationalization` and its bundled ICU.
+    public init(width: Int, maxDepth: Int = 1024, qualityOfService: DispatchQoS.QoSClass = .userInitiated) {
         self.width = max(1, width)
         self.maxDepth = max(1, maxDepth)
+        var started = 0
         for index in 0 ..< self.width {
-            let thread = Thread { [weak self] in self?.runLoop() }
-            thread.name = "BlockingOffloadPool-\(index)"
-            thread.qualityOfService = qualityOfService
-            thread.start()
+            let name = "OffloadPool-\(index)"
+            let spawned = LargeStack.spawn { [weak self] in
+                Self.configureCurrentThread(name: name, qualityOfService: qualityOfService)
+                self?.runLoop()
+            }
+            if spawned { started += 1 }
         }
+        // A pool with no worker would suspend every caller forever; the OS refusing every thread is not recoverable.
+        precondition(started > 0, "BlockingOffloadPool: no worker thread could be started")
+    }
+
+    /// On Darwin, names the calling worker and sets its scheduling class; Glibc does not expose thread naming to Swift.
+    private static func configureCurrentThread(name: String, qualityOfService: DispatchQoS.QoSClass) {
+        #if canImport(Darwin)
+            _ = pthread_set_qos_class_self_np(qualityOfService.rawValue, 0)
+            _ = name.withCString { unsafe pthread_setname_np($0) }
+        #endif
     }
 
     /// Run `body` on a pool thread; suspend the caller until it returns or throws. Cancelling the

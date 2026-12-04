@@ -48,6 +48,14 @@ public final class DescriptorWriter: Sendable {
         if let failure { throw failure }
     }
 
+    /// Writes all of `bytes`: the form a protocol requirement over `[UInt8]` (such as AemiJSONRPC's `JSONRPCSink`) finds.
+    public func write(_ bytes: [UInt8]) throws(IOError) {
+        let failure: IOError? = lock.withLock { _ in
+            bytes.withUnsafeBytes { buffer in unsafe Self.writeAll(fileDescriptor, buffer) }
+        }
+        if let failure { throw failure }
+    }
+
     /// Writes `text` as UTF-8.
     public func write(_ text: String) throws(IOError) {
         var text = text

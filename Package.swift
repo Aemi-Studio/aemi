@@ -46,7 +46,8 @@ var packageDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/swiftlang/swift-syntax.git", "603.0.0" ..< "605.0.0"),
     .package(url: "https://github.com/apple/swift-collections.git", from: "1.7.3"),
     .package(url: "https://github.com/apple/swift-system.git", from: "1.8.1"),
-    .package(url: "https://github.com/apple/swift-crypto.git", "5.2.0" ..< "6.0.0")
+    .package(url: "https://github.com/apple/swift-crypto.git", "5.2.0" ..< "6.0.0"),
+    .package(url: "https://github.com/swiftlang/swift-subprocess.git", .upToNextMinor(from: "1.0.2"))
 ]
 if isDev {
     packageDependencies.append(
@@ -151,7 +152,23 @@ let package = Package(
             plugins: libraryBuildPlugins
         ),
         .target(name: "AemiMetrics", swiftSettings: strictSettings, plugins: libraryBuildPlugins),
-        .target(name: "AemiProcess", swiftSettings: kernelSettings, plugins: libraryBuildPlugins),
+        .target(
+            name: "AemiProcess",
+            dependencies: [
+                .product(
+                    name: "Subprocess",
+                    package: "swift-subprocess",
+                    condition: .when(platforms: [.macOS, .linux])
+                ),
+                .product(
+                    name: "SystemPackage",
+                    package: "swift-system",
+                    condition: .when(platforms: [.linux])
+                )
+            ],
+            swiftSettings: kernelSettings,
+            plugins: libraryBuildPlugins
+        ),
         .target(name: "AemiLexers", swiftSettings: strictSettings, plugins: libraryBuildPlugins),
         .target(name: "AemiColor", swiftSettings: strictSettings, plugins: libraryBuildPlugins),
         .target(

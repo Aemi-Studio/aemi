@@ -29,26 +29,26 @@ extension HighlightToken: ScannerToken {
 
 /// Hand-written scanners over borrowed UTF-8 bytes. Each scan allocates its token array and nothing per token; the
 /// UTF-16 entry points convert the byte offsets once, for callers that index a `String` or a text store.
-///
-/// From the 26 releases on: the scanners borrow their tables and their callers' arrays as spans, which the standard
-/// library offers from those releases.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum SyntaxHighlighter {
     /// Tokens over `text`, with ranges in UTF-16 offsets.
     /// - Complexity: O(UTF-8 length of `text` + tokens)
     public static func tokens(in text: String, language: Language) -> [HighlightToken] {
         guard language != .plain else { return [] }
-        #if _pointerBitWidth(_32)
-            // 32-bit watchOS (arm64_32, armv7k) has no `String.utf8Span`: scan a copy of the UTF-8.
-            let bytes = Array(text.utf8)
-            var found = tokens(utf8: bytes.span, language: language)
-            if bytes.contains(where: { $0 >= 0x80 }) { moveToUTF16(&found, over: bytes.span) }
-        #else
-            let utf8 = text.utf8Span
-            var found = tokens(utf8: utf8.span, language: language)
-            if !utf8.isKnownASCII { moveToUTF16(&found, over: utf8.span) }
+        #if !_pointerBitWidth(_32)
+            if #available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *) {
+                let utf8 = text.utf8Span
+                var found = tokens(utf8: utf8.span, language: language)
+                if !utf8.isKnownASCII { moveToUTF16(&found, over: utf8.span) }
+                return found
+            }
         #endif
-        return found
+        let bytes = Array(text.utf8)
+        return bytes.withUnsafeBufferPointer { buffer in
+            let span = Span(_unsafeElements: buffer)
+            var found = tokens(utf8: span, language: language)
+            if bytes.contains(where: { $0 >= 0x80 }) { moveToUTF16(&found, over: span) }
+            return found
+        }
     }
 
     /// Tokens over UTF-16 units, with ranges in UTF-16 offsets. An unpaired surrogate scans as U+FFFD, which takes
@@ -57,9 +57,12 @@ public enum SyntaxHighlighter {
     public static func tokens(utf16 units: [UInt16], language: Language) -> [HighlightToken] {
         guard language != .plain else { return [] }
         let bytes = utf8(of: units)
-        var found = tokens(utf8: bytes.span, language: language)
-        if bytes.count != units.count { moveToUTF16(&found, over: bytes.span) }
-        return found
+        return bytes.withUnsafeBufferPointer { buffer in
+            let span = Span(_unsafeElements: buffer)
+            var found = tokens(utf8: span, language: language)
+            if bytes.count != units.count { moveToUTF16(&found, over: span) }
+            return found
+        }
     }
 
     /// The UTF-8 of `units`, with U+FFFD for an unpaired surrogate as `String(decoding:as:)` has, but written directly:
@@ -96,7 +99,9 @@ public enum SyntaxHighlighter {
     /// Tokens over UTF-8 bytes, with ranges in byte offsets.
     /// - Complexity: O(`bytes.count` + tokens)
     public static func tokens(utf8 bytes: [UInt8], language: Language) -> [HighlightToken] {
-        tokens(utf8: bytes.span, language: language)
+        bytes.withUnsafeBufferPointer { buffer in
+            tokens(utf8: Span(_unsafeElements: buffer), language: language)
+        }
     }
 
     /// Tokens over borrowed UTF-8 bytes, with ranges in byte offsets.

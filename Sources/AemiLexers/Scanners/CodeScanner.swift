@@ -2,7 +2,6 @@
 /// numbers, strings, comments and attribute words. A table of byte classes sends each byte down its path, and a
 /// keyword is looked up only when a keyword of its length starts with its first byte, so a scan allocates nothing
 /// but its token array.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 struct CodeScanner {
     private let tables: Tables
 
@@ -33,7 +32,19 @@ struct CodeScanner {
         endsText: Bool,
         into tokens: inout [Output]
     ) -> LexState {
-        let classes = tables.classes.span
+        tables.classes.withUnsafeBufferPointer { classesBuffer in
+            let classes = Span(_unsafeElements: classesBuffer)
+            return scanWithClasses(units, classes: classes, from: state, endsText: endsText, into: &tokens)
+        }
+    }
+
+    private func scanWithClasses<Output: ScannerToken>(
+        _ units: Span<UInt8>,
+        classes: Span<UInt8>,
+        from state: LexState,
+        endsText: Bool,
+        into tokens: inout [Output]
+    ) -> LexState {
         let count = units.count
         let (resumed, open) = resume(units, from: state, into: &tokens)
         if let open { return open }
@@ -337,7 +348,6 @@ struct CodeScanner {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension CodeScanner {
     /// The bits of a byte's class.
     fileprivate enum Class {
@@ -434,7 +444,9 @@ extension CodeScanner {
                     longKeywords.append(bytes)
                     continue
                 }
-                let packed = Self.pack(bytes.span, from: 0, to: bytes.count)
+                let packed = bytes.withUnsafeBufferPointer { buffer in
+                    Self.pack(Span(_unsafeElements: buffer), from: 0, to: bytes.count)
+                }
                 var slot = Self.hash(packed) & (capacity - 1)
                 while slots[slot].length != 0 { slot = (slot + 1) & (capacity - 1) }
                 slots[slot] = packed

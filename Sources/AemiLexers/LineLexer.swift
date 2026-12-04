@@ -14,7 +14,6 @@ public protocol LineLexer: Sendable {
 /// where a whole-text scan reads past a line break: a number that ends a text's last line with a dot (`1.`) keeps the
 /// dot in a whole-text scan only, and a string that runs across lines is a key in a JSON, YAML or TOML scan only when
 /// it closes before a colon or an equals sign, which a line scan learns once the earlier lines are coloured.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct LexicalLineLexer: LineLexer {
     private enum Scanner: Sendable {
         case code(CodeScanner)

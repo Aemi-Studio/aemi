@@ -1,4 +1,3 @@
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension CodeScanner {
     /// Whether the `+` or `-` at `index`, inside the number from `numberStart`, signs an exponent: it follows `e` or
     /// `E` in a decimal number, `p` or `P` in a hexadecimal one, and a digit follows it. C's `0x1e-3` is a subtraction.

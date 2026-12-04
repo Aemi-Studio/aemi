@@ -165,6 +165,22 @@ extension AemiKernels {
         }
     }
 
+    /// Computes per-row bit popcount for `count` packed binary codes of `width` bytes each into `out[0..<count]`.
+    public static func rowPopcount(
+        corpus: UnsafePointer<UInt8>,
+        width: Int,
+        count: Int,
+        into out: UnsafeMutablePointer<UInt16>,
+        backend: Backend = .fastest
+    ) {
+        guard count > 0, width > 0 else { return }
+        if case .scalar = backend {
+            unsafe adf_row_popcount_scalar(corpus, width, count, out)
+        } else {
+            unsafe adf_row_popcount(corpus, width, count, out)
+        }
+    }
+
     /// Vectorized RFC 1950 §2.2 Adler-32 update (NEON / AVX2 / SSSE3 / scalar), seeded at 1 for empty input.
     public static func adler32Update(
         _ adler: UInt32,

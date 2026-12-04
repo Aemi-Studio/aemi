@@ -768,12 +768,153 @@ void adf_rabitq_scan4_scalar(
     }
 }
 
+#if defined(__x86_64__)
+__attribute__((target("sse4.2,popcnt")))
+static void adf_rabitq_scan4_sse42_impl(
+    const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out) {
+    if (width == 64) {
+        uint64_t qp[4][8];
+        for (int b = 0; b < 4; ++b) {
+            __builtin_memcpy(qp[b], q_planes + (size_t)b * 64, 64);
+        }
+        for (size_t v = 0; v < count; ++v) {
+            uint64_t d[8];
+            __builtin_memcpy(d, corpus + (v << 6), 64);
+            int64_t c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+            for (int k = 0; k < 8; ++k) {
+                uint64_t dk = d[k];
+                c0 += _mm_popcnt_u64(qp[0][k] & dk);
+                c1 += _mm_popcnt_u64(qp[1][k] & dk);
+                c2 += _mm_popcnt_u64(qp[2][k] & dk);
+                c3 += _mm_popcnt_u64(qp[3][k] & dk);
+            }
+            out[v] = (uint32_t)(c0 + (c1 << 1) + (c2 << 2) + (c3 << 3));
+        }
+        return;
+    }
+    const uint8_t *p0 = q_planes;
+    const uint8_t *p1 = q_planes + width;
+    const uint8_t *p2 = q_planes + width * 2;
+    const uint8_t *p3 = q_planes + width * 3;
+    for (size_t v = 0; v < count; ++v) {
+        const uint8_t *c = corpus + v * width;
+        int64_t c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+        size_t i = 0;
+        for (; i + 8 <= width; i += 8) {
+            uint64_t cv, q0, q1, q2, q3;
+            __builtin_memcpy(&cv, c + i, 8);
+            __builtin_memcpy(&q0, p0 + i, 8);
+            __builtin_memcpy(&q1, p1 + i, 8);
+            __builtin_memcpy(&q2, p2 + i, 8);
+            __builtin_memcpy(&q3, p3 + i, 8);
+            c0 += _mm_popcnt_u64(q0 & cv);
+            c1 += _mm_popcnt_u64(q1 & cv);
+            c2 += _mm_popcnt_u64(q2 & cv);
+            c3 += _mm_popcnt_u64(q3 & cv);
+        }
+        for (; i < width; ++i) {
+            uint8_t cv = c[i];
+            c0 += __builtin_popcount((unsigned)(uint8_t)(p0[i] & cv));
+            c1 += __builtin_popcount((unsigned)(uint8_t)(p1[i] & cv));
+            c2 += __builtin_popcount((unsigned)(uint8_t)(p2[i] & cv));
+            c3 += __builtin_popcount((unsigned)(uint8_t)(p3[i] & cv));
+        }
+        out[v] = (uint32_t)(c0 + (c1 << 1) + (c2 << 2) + (c3 << 3));
+    }
+}
+
+__attribute__((target("avx2,popcnt")))
+static inline __m256i adf_avx2_popcnt_u8(__m256i v, __m256i lut, __m256i low_mask) {
+    __m256i lo = _mm256_and_si256(v, low_mask);
+    __m256i hi = _mm256_and_si256(_mm256_srli_epi16(v, 4), low_mask);
+    return _mm256_add_epi8(_mm256_shuffle_epi8(lut, lo), _mm256_shuffle_epi8(lut, hi));
+}
+
+__attribute__((target("avx2,popcnt")))
+static inline uint64_t adf_avx2_hsum_u8(__m256i c, __m256i zero) {
+    __m256i sad = _mm256_sad_epu8(c, zero);
+    __m128i sum128 = _mm_add_epi64(_mm256_castsi256_si128(sad), _mm256_extracti128_si256(sad, 1));
+    return (uint64_t)_mm_cvtsi128_si64(sum128) + (uint64_t)_mm_extract_epi64(sum128, 1);
+}
+
+__attribute__((target("avx2,popcnt")))
+static void adf_rabitq_scan4_avx2_impl(
+    const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out) {
+    if (width != 64) {
+        adf_rabitq_scan4_sse42_impl(q_planes, corpus, width, count, out);
+        return;
+    }
+    const __m256i lut = _mm256_setr_epi8(
+        0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4,
+        0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4);
+    const __m256i low_mask = _mm256_set1_epi8(0x0F);
+    const __m256i zero = _mm256_setzero_si256();
+    const __m256i q0a = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 0));
+    const __m256i q0b = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 32));
+    const __m256i q1a = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 64));
+    const __m256i q1b = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 96));
+    const __m256i q2a = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 128));
+    const __m256i q2b = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 160));
+    const __m256i q3a = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 192));
+    const __m256i q3b = _mm256_loadu_si256((const __m256i *)(const void *)(q_planes + 224));
+    for (size_t v = 0; v < count; ++v) {
+        const uint8_t *row = corpus + (v << 6);
+        __m256i da = _mm256_loadu_si256((const __m256i *)(const void *)(row + 0));
+        __m256i db = _mm256_loadu_si256((const __m256i *)(const void *)(row + 32));
+        uint64_t c0 = adf_avx2_hsum_u8(_mm256_add_epi8(
+            adf_avx2_popcnt_u8(_mm256_and_si256(q0a, da), lut, low_mask),
+            adf_avx2_popcnt_u8(_mm256_and_si256(q0b, db), lut, low_mask)), zero);
+        uint64_t c1 = adf_avx2_hsum_u8(_mm256_add_epi8(
+            adf_avx2_popcnt_u8(_mm256_and_si256(q1a, da), lut, low_mask),
+            adf_avx2_popcnt_u8(_mm256_and_si256(q1b, db), lut, low_mask)), zero);
+        uint64_t c2 = adf_avx2_hsum_u8(_mm256_add_epi8(
+            adf_avx2_popcnt_u8(_mm256_and_si256(q2a, da), lut, low_mask),
+            adf_avx2_popcnt_u8(_mm256_and_si256(q2b, db), lut, low_mask)), zero);
+        uint64_t c3 = adf_avx2_hsum_u8(_mm256_add_epi8(
+            adf_avx2_popcnt_u8(_mm256_and_si256(q3a, da), lut, low_mask),
+            adf_avx2_popcnt_u8(_mm256_and_si256(q3b, db), lut, low_mask)), zero);
+        out[v] = (uint32_t)(c0 + (c1 << 1) + (c2 << 2) + (c3 << 3));
+    }
+}
+#endif
+
 void adf_rabitq_scan4(
     const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out) {
     if (q_planes == NULL || corpus == NULL || out == NULL || count == 0) {
         return;
     }
 #if defined(__aarch64__)
+    if (width == 64) {
+        // Keep all 16 query bit-plane registers hoisted in NEON V0..V15 across the entire scan!
+        const uint8x16_t q00 = vld1q_u8(q_planes + 0), q01 = vld1q_u8(q_planes + 16),
+                         q02 = vld1q_u8(q_planes + 32), q03 = vld1q_u8(q_planes + 48);
+        const uint8x16_t q10 = vld1q_u8(q_planes + 64), q11 = vld1q_u8(q_planes + 80),
+                         q12 = vld1q_u8(q_planes + 96), q13 = vld1q_u8(q_planes + 112);
+        const uint8x16_t q20 = vld1q_u8(q_planes + 128), q21 = vld1q_u8(q_planes + 144),
+                         q22 = vld1q_u8(q_planes + 160), q23 = vld1q_u8(q_planes + 176);
+        const uint8x16_t q30 = vld1q_u8(q_planes + 192), q31 = vld1q_u8(q_planes + 208),
+                         q32 = vld1q_u8(q_planes + 224), q33 = vld1q_u8(q_planes + 240);
+        for (size_t v = 0; v < count; ++v) {
+            const uint8_t *c = corpus + (v << 6);
+            uint8x16_t d0 = vld1q_u8(c + 0), d1 = vld1q_u8(c + 16),
+                       d2 = vld1q_u8(c + 32), d3 = vld1q_u8(c + 48);
+            uint8x16_t s0 = vaddq_u8(
+                vaddq_u8(vcntq_u8(vandq_u8(q00, d0)), vcntq_u8(vandq_u8(q01, d1))),
+                vaddq_u8(vcntq_u8(vandq_u8(q02, d2)), vcntq_u8(vandq_u8(q03, d3))));
+            uint8x16_t s1 = vaddq_u8(
+                vaddq_u8(vcntq_u8(vandq_u8(q10, d0)), vcntq_u8(vandq_u8(q11, d1))),
+                vaddq_u8(vcntq_u8(vandq_u8(q12, d2)), vcntq_u8(vandq_u8(q13, d3))));
+            uint8x16_t s2 = vaddq_u8(
+                vaddq_u8(vcntq_u8(vandq_u8(q20, d0)), vcntq_u8(vandq_u8(q21, d1))),
+                vaddq_u8(vcntq_u8(vandq_u8(q22, d2)), vcntq_u8(vandq_u8(q23, d3))));
+            uint8x16_t s3 = vaddq_u8(
+                vaddq_u8(vcntq_u8(vandq_u8(q30, d0)), vcntq_u8(vandq_u8(q31, d1))),
+                vaddq_u8(vcntq_u8(vandq_u8(q32, d2)), vcntq_u8(vandq_u8(q33, d3))));
+            uint32_t c0 = vaddlvq_u8(s0), c1 = vaddlvq_u8(s1), c2 = vaddlvq_u8(s2), c3 = vaddlvq_u8(s3);
+            out[v] = c0 + (c1 << 1) + (c2 << 2) + (c3 << 3);
+        }
+        return;
+    }
     if (width >= 16 && width <= 2048 * 16) {
         const uint8_t *p0 = q_planes;
         const uint8_t *p1 = q_planes + width;
@@ -806,6 +947,55 @@ void adf_rabitq_scan4(
         }
         return;
     }
+#elif defined(__x86_64__)
+    int isa = adf_kernels_isa();
+    if (isa >= ADF_ISA_X86_AVX2) {
+        adf_rabitq_scan4_avx2_impl(q_planes, corpus, width, count, out);
+        return;
+    }
+    if (isa >= ADF_ISA_X86_SSE42) {
+        adf_rabitq_scan4_sse42_impl(q_planes, corpus, width, count, out);
+        return;
+    }
 #endif
     adf_rabitq_scan4_scalar(q_planes, corpus, width, count, out);
+}
+
+void adf_row_popcount_scalar(const uint8_t *corpus, size_t width, size_t count, uint16_t *out) {
+    if (corpus == NULL || out == NULL || count == 0) {
+        return;
+    }
+    for (size_t v = 0; v < count; ++v) {
+        const uint8_t *c = corpus + v * width;
+        uint32_t acc = 0;
+        size_t i = 0;
+        for (; i + 8 <= width; i += 8) {
+            uint64_t w;
+            __builtin_memcpy(&w, c + i, 8);
+            acc += (uint32_t)__builtin_popcountll(w);
+        }
+        for (; i < width; ++i) {
+            acc += (uint32_t)__builtin_popcount((unsigned)c[i]);
+        }
+        out[v] = (uint16_t)acc;
+    }
+}
+
+void adf_row_popcount(const uint8_t *corpus, size_t width, size_t count, uint16_t *out) {
+    if (corpus == NULL || out == NULL || count == 0) {
+        return;
+    }
+#if defined(__aarch64__)
+    if (width == 64) {
+        for (size_t v = 0; v < count; ++v) {
+            const uint8_t *c = corpus + (v << 6);
+            uint8x16_t s = vaddq_u8(
+                vaddq_u8(vcntq_u8(vld1q_u8(c + 0)), vcntq_u8(vld1q_u8(c + 16))),
+                vaddq_u8(vcntq_u8(vld1q_u8(c + 32)), vcntq_u8(vld1q_u8(c + 48))));
+            out[v] = vaddlvq_u8(s);
+        }
+        return;
+    }
+#endif
+    adf_row_popcount_scalar(corpus, width, count, out);
 }

@@ -223,4 +223,58 @@ struct AemiKernelsVectorTests {
         #expect(Self.approxEqual(gram[0], 1.0) && Self.approxEqual(gram[1], 0.0) && Self.approxEqual(gram[2], 0.6))
         #expect(Self.approxEqual(gram[5], 0.8) && Self.approxEqual(gram[8], 1.0))
     }
+
+    @Test func `rabitqScan4 and rowPopcount match scalar across 64-byte and odd widths`() {
+        var rng = SeededRNG(seed: 0x5261_4269_7451_BEEF)
+        for width in [8, 16, 32, 48, 64, 96] {
+            let count = 37
+            var planes = [UInt8](repeating: 0, count: 4 * width)
+            var corpus = [UInt8](repeating: 0, count: count * width)
+            for i in planes.indices { planes[i] = UInt8(truncatingIfNeeded: rng.next()) }
+            for i in corpus.indices { corpus[i] = UInt8(truncatingIfNeeded: rng.next()) }
+
+            var fast = [UInt32](repeating: 0, count: count)
+            var scalar = [UInt32](repeating: 0, count: count)
+            planes.withUnsafeBufferPointer { qp in
+                corpus.withUnsafeBufferPointer { cp in
+                    fast.withUnsafeMutableBufferPointer { op in
+                        AemiKernels.rabitqScan4(
+                            queryPlanes: qp.baseAddress!,
+                            corpus: cp.baseAddress!,
+                            width: width,
+                            count: count,
+                            into: op.baseAddress!,
+                            backend: .fastest
+                        )
+                    }
+                    scalar.withUnsafeMutableBufferPointer { op in
+                        AemiKernels.rabitqScan4(
+                            queryPlanes: qp.baseAddress!,
+                            corpus: cp.baseAddress!,
+                            width: width,
+                            count: count,
+                            into: op.baseAddress!,
+                            backend: .scalar
+                        )
+                    }
+                }
+            }
+            #expect(fast == scalar, "rabitqScan4 width=\(width)")
+
+            let popsFast = VectorMath.rowPopcount(corpus: corpus, width: width)
+            var popsScalar = [UInt16](repeating: 0, count: count)
+            corpus.withUnsafeBufferPointer { cp in
+                popsScalar.withUnsafeMutableBufferPointer { op in
+                    AemiKernels.rowPopcount(
+                        corpus: cp.baseAddress!,
+                        width: width,
+                        count: count,
+                        into: op.baseAddress!,
+                        backend: .scalar
+                    )
+                }
+            }
+            #expect(popsFast == popsScalar, "rowPopcount width=\(width)")
+        }
+    }
 }

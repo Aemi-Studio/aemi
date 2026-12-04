@@ -198,4 +198,19 @@ public enum VectorMath {
         }
         return out
     }
+
+    /// Computes per-row bit popcount for `count` packed binary codes of `width` bytes each.
+    public static func rowPopcount(corpus: [UInt8], width: Int) -> [UInt16] {
+        guard width > 0 else { return [] }
+        let count = corpus.count / width
+        guard count > 0 else { return [] }
+        var out = [UInt16](repeating: 0, count: count)
+        corpus.withUnsafeBufferPointer { cp in
+            out.withUnsafeMutableBufferPointer { op in
+                guard let cb = cp.baseAddress, let ob = op.baseAddress else { return }
+                unsafe AemiKernels.rowPopcount(corpus: cb, width: width, count: count, into: ob)
+            }
+        }
+        return out
+    }
 }

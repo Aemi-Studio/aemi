@@ -397,6 +397,10 @@ void adf_fwht_f32_scalar(float *data, size_t len);
 void adf_rabitq_scan4(const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out);
 void adf_rabitq_scan4_scalar(const uint8_t *q_planes, const uint8_t *corpus, size_t width, size_t count, uint32_t *out);
 
+/// Per-row bit popcount for `count` packed binary codes of `width` bytes each (used by asymmetric BBQ/RaBitQ).
+void adf_row_popcount(const uint8_t *corpus, size_t width, size_t count, uint16_t *out);
+void adf_row_popcount_scalar(const uint8_t *corpus, size_t width, size_t count, uint16_t *out);
+
 // MARK: - Adler-32 (RFC 1950 §2.2)
 
 /// Vectorized Adler-32 raw update (NEON / AVX2 / SSSE3 / scalar), seeded at 1 for empty input.

@@ -153,7 +153,7 @@
             }
         }
 
-        private func runOneReplica(
+        private nonisolated func runOneReplica(
             spec: Spec,
             index: Int,
             token: String,
@@ -163,8 +163,8 @@
                 return "rejected non-absolute executable '\(spec.executable)'"
             }
             let config = Self.buildConfiguration(spec: spec, index: index, token: token)
+            let result: (status: TerminationStatus, pid: Int32)
             do {
-                let result: (status: TerminationStatus, pid: Int32)
                 switch spec.io {
                     case .inherit:
                         let r = try await Subprocess.run(
@@ -175,7 +175,7 @@
                         ) { execution in
                             let pid = execution.processIdentifier.value
                             launchedPID.withLock { $0 = pid }
-                            self.recordPID(pid, name: spec.name, index: index)
+                            await self.recordPID(pid, name: spec.name, index: index)
                             self.log("aemi supervisor: started \(spec.name)[\(index)] pid=\(pid)")
                         }
                         result = (r.terminationStatus, r.processIdentifier.value)
@@ -188,7 +188,7 @@
                         ) { execution in
                             let pid = execution.processIdentifier.value
                             launchedPID.withLock { $0 = pid }
-                            self.recordPID(pid, name: spec.name, index: index)
+                            await self.recordPID(pid, name: spec.name, index: index)
                             self.log("aemi supervisor: started \(spec.name)[\(index)] pid=\(pid)")
                         }
                         result = (r.terminationStatus, r.processIdentifier.value)

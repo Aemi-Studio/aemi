@@ -35,8 +35,18 @@ let timingWarningFlags: [SwiftSetting] = [
     ])
 ]
 
+// Swift Testing's `#expect` macro expands into closures that can briefly exceed 100ms on loaded
+// CI/mutation runners; keep strict 100ms budget on production targets and use a 300ms budget for tests.
+let testTypeCheckBudgetMS = Context.environment["AEMI_TYPECHECK_BUDGET_MS"].flatMap { Int($0) } ?? 300
+let testTimingWarningFlags: [SwiftSetting] = [
+    .unsafeFlags([
+        "-Xfrontend", "-warn-long-function-bodies=\(testTypeCheckBudgetMS)",
+        "-Xfrontend", "-warn-long-expression-type-checking=\(testTypeCheckBudgetMS)"
+    ])
+]
+
 let testSettings: [SwiftSetting] =
-    strictSettings + timingWarningFlags + [.unsafeFlags(["-enable-actor-data-race-checks"])]
+    strictSettings + testTimingWarningFlags + [.unsafeFlags(["-enable-actor-data-race-checks"])]
 
 let isDev = Context.environment["AEMI_DEV"] != nil
 

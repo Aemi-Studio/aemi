@@ -23,7 +23,7 @@ env:
 jobs:
   ci:
     name: Checks
-    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@858a50020c0765f9cb0e9a26f970f529365747ee # swift-ci 858a500
+    uses: g-cqd/swift-ci/.github/workflows/swift-ci.yml@97c75408f104bf0cf92de487c0f1739fd9b417af # swift-ci 97c7540
     permissions:
       contents: read
       actions: write # a save prunes the caches it replaces
@@ -96,7 +96,7 @@ jobs:
       - name: Setup · Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
       - name: Setup · Install Swift 6.4.1
-        uses: g-cqd/swift-ci/setup-swift@858a50020c0765f9cb0e9a26f970f529365747ee # swift-ci 858a500
+        uses: g-cqd/swift-ci/setup-swift@97c75408f104bf0cf92de487c0f1739fd9b417af # swift-ci 97c7540
         with:
           swift-version: '6.4.1'
       - name: Build as Embedded and check the symbols the objects need
@@ -186,7 +186,7 @@ jobs:
 
   scan:
     name: Code Scanning
-    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@858a50020c0765f9cb0e9a26f970f529365747ee # swift-ci 858a500
+    uses: g-cqd/swift-ci/.github/workflows/code-scanning.yml@97c75408f104bf0cf92de487c0f1739fd9b417af # swift-ci 97c7540
     permissions:
       contents: read
       security-events: write

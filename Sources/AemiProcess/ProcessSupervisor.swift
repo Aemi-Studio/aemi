@@ -1,4 +1,5 @@
 #if os(macOS) || os(Linux)
+    public import AemiRuntime
     internal import Subprocess
     internal import Synchronization
 
@@ -32,34 +33,83 @@
     ///   downtime); added/modified/removed groups are cleanly started or drained.
     public actor ProcessSupervisor {
         private struct ManagedGroup {
+            let generation: UInt64
             var spec: Spec
             var tasks: [Task<Void, Never>]
             var activePIDs: [Int: Int32]
             var restartCounts: [Int: Int]
+            var intensityTracker: RestartIntensityTracker?
+            var escalated: Bool = false
         }
 
         private var groups: [String: ManagedGroup] = [:]
         private var stopping = false
         private var launchSequence: UInt64 = 0
+        private var nextGeneration: UInt64 = 1
         private let log: @Sendable (String) -> Void
+        private let taskProvider: any TaskProvider
+        private let now: MonotonicNanosecondsProvider
+        private let onEscalation: (@Sendable (String, RestartIntensity) async -> Void)?
 
-        /// Creates a supervisor with an optional structured log callback.
-        public init(log: @escaping @Sendable (String) -> Void = { print($0) }) {
+        /// Creates a supervisor with injectable logging, `TaskProvider`, monotonic clock, and
+        /// OTP restart-intensity escalation hook.
+        public init(
+            log: @escaping @Sendable (String) -> Void = { print($0) },
+            taskProvider: any TaskProvider = LiveTaskProvider(),
+            now: @escaping MonotonicNanosecondsProvider = LiveClock.monotonicNanoseconds,
+            onEscalation: (@Sendable (String, RestartIntensity) async -> Void)? = nil
+        ) {
             self.log = log
+            self.taskProvider = taskProvider
+            self.now = now
+            self.onEscalation = onEscalation
         }
 
         /// Reconciles running process groups to match `specs`.
         ///
-        /// Unchanged groups stay untouched; removed or modified groups are gracefully drained and
-        /// session-reaped; new or modified groups are started.
-        public func reconcile(to specs: [Spec]) async {
+        /// Unchanged groups stay untouched; removed groups are gracefully drained and session-reaped.
+        /// For modified groups that do not collide on fixed `basePort` bindings (or when a rolling
+        /// `readinessCheck` is provided), starts the new generation first, waits for readiness, and
+        /// only then drains the old generation (zero-downtime rolling replacement).
+        public func reconcile(
+            to specs: [Spec],
+            readinessCheck: (@Sendable (Spec) async -> Bool)? = nil
+        ) async {
             stopping = false
             let desired = Dictionary(uniqueKeysWithValues: specs.map { ($0.name, $0) })
-            for (name, group) in groups where desired[name] != group.spec {
+
+            // 1. Stop groups removed from `specs`.
+            for name in Array(groups.keys) where desired[name] == nil {
                 await stopGroup(named: name)
             }
-            for spec in specs where groups[spec.name] == nil {
-                startGroup(spec)
+
+            // 2. Reconcile modified or new groups.
+            for spec in specs {
+                if let existing = groups[spec.name] {
+                    guard existing.spec != spec else {
+                        continue
+                    }
+                    let sameFixedPort =
+                        existing.spec.portEnvVar != nil
+                        && existing.spec.basePort != nil
+                        && existing.spec.basePort == spec.basePort
+                    if sameFixedPort {
+                        // Same fixed non-SO_REUSEPORT port: must release port before rebinding.
+                        await stopGroup(named: spec.name)
+                        startGroup(spec)
+                    } else {
+                        // Zero-downtime rolling cutover: start replacement generation, verify
+                        // readiness, then drain the previous generation's tasks.
+                        let previousTasks = existing.tasks
+                        startGroup(spec)
+                        if let readinessCheck {
+                            _ = await readinessCheck(spec)
+                        }
+                        await cancelAndAwait(previousTasks)
+                    }
+                } else {
+                    startGroup(spec)
+                }
             }
         }
 
@@ -78,7 +128,8 @@
                             pid: pid,
                             running: pid != nil,
                             restarts: group.restartCounts[idx] ?? 0,
-                            usage: liveUsage
+                            usage: liveUsage,
+                            escalated: group.escalated
                         )
                     )
                 }
@@ -96,25 +147,33 @@
         }
 
         private func startGroup(_ spec: Spec) {
+            let generation = nextGeneration
+            nextGeneration &+= 1
             var tasks: [Task<Void, Never>] = []
             for idx in 0 ..< spec.instances {
-                let task = Task<Void, Never> { [weak self] in
-                    await self?.superviseLoop(spec: spec, index: idx)
+                let task: Task<Void, Never> = taskProvider.task { [weak self] in
+                    await self?.superviseLoop(spec: spec, generation: generation, index: idx)
                 }
                 tasks.append(task)
             }
             groups[spec.name] = ManagedGroup(
+                generation: generation,
                 spec: spec,
                 tasks: tasks,
                 activePIDs: [:],
-                restartCounts: [:]
+                restartCounts: [:],
+                intensityTracker: spec.restartIntensity.map(RestartIntensityTracker.init)
             )
         }
 
         private func stopGroup(named name: String) async {
             guard let group = groups.removeValue(forKey: name) else { return }
-            for task in group.tasks { task.cancel() }
-            for task in group.tasks { await task.value }
+            await cancelAndAwait(group.tasks)
+        }
+
+        private func cancelAndAwait(_ tasks: [Task<Void, Never>]) async {
+            for task in tasks { task.cancel() }
+            for task in tasks { await task.value }
         }
 
         private func nextLaunchToken(name: String, index: Int) -> String {
@@ -122,7 +181,7 @@
             return "AEMI_SUPERVISOR_TOKEN=\(getpid())-\(name)-\(index)-\(launchSequence)"
         }
 
-        private func superviseLoop(spec: Spec, index: Int) async {
+        private func superviseLoop(spec: Spec, generation: UInt64, index: Int) async {
             var backoff = max(0.1, spec.restartBackoffSeconds)
             let maxBackoff = max(backoff, spec.maxRestartBackoffSeconds)
             while !Task.isCancelled, !stopping {
@@ -132,21 +191,29 @@
                 let launchedPID = Mutex<Int32?>(nil)
                 let exitNote = await runOneReplica(
                     spec: spec,
+                    generation: generation,
                     index: index,
                     token: token,
                     launchedPID: launchedPID
                 )
                 let pid = launchedPID.withLock(\.self) ?? groups[spec.name]?.activePIDs[index]
-                clearPID(name: spec.name, index: index)
+                clearPID(name: spec.name, generation: generation, index: index)
                 let reaped = await Self.sweepOrphans(session: pid, token: token, since: since)
                 if !reaped.isEmpty {
                     log("aemi supervisor: reaped \(reaped.count) orphan(s) of \(spec.name)[\(index)]")
                 }
                 if Task.isCancelled || stopping { break }
+                if !recordCrashAndCheckIntensity(name: spec.name, generation: generation) {
+                    log("aemi supervisor: \(spec.name)[\(index)] exceeded restart intensity; escalating")
+                    if let intensity = spec.restartIntensity, let onEscalation {
+                        await onEscalation(spec.name, intensity)
+                    }
+                    break
+                }
                 if ContinuousClock.now - startTime > .seconds(10) {
                     backoff = max(0.1, spec.restartBackoffSeconds)
                 }
-                incrementRestart(name: spec.name, index: index)
+                incrementRestart(name: spec.name, generation: generation, index: index)
                 log("aemi supervisor: \(spec.name)[\(index)] \(exitNote); restarting in \(backoff)s")
                 try? await Task.sleep(for: .milliseconds(Int(backoff * 1_000)))
                 backoff = min(maxBackoff, backoff * 2)
@@ -155,6 +222,7 @@
 
         private nonisolated func runOneReplica(
             spec: Spec,
+            generation: UInt64,
             index: Int,
             token: String,
             launchedPID: borrowing Mutex<Int32?>
@@ -175,7 +243,7 @@
                         ) { execution in
                             let pid = execution.processIdentifier.value
                             launchedPID.withLock { $0 = pid }
-                            await self.recordPID(pid, name: spec.name, index: index)
+                            await self.recordPID(pid, name: spec.name, generation: generation, index: index)
                             self.log("aemi supervisor: started \(spec.name)[\(index)] pid=\(pid)")
                         }
                         result = (r.terminationStatus, r.processIdentifier.value)
@@ -188,7 +256,7 @@
                         ) { execution in
                             let pid = execution.processIdentifier.value
                             launchedPID.withLock { $0 = pid }
-                            await self.recordPID(pid, name: spec.name, index: index)
+                            await self.recordPID(pid, name: spec.name, generation: generation, index: index)
                             self.log("aemi supervisor: started \(spec.name)[\(index)] pid=\(pid)")
                         }
                         result = (r.terminationStatus, r.processIdentifier.value)
@@ -205,117 +273,36 @@
             }
         }
 
-        private func recordPID(_ pid: Int32, name: String, index: Int) {
+        private func recordPID(_ pid: Int32, name: String, generation: UInt64, index: Int) {
+            guard groups[name]?.generation == generation else { return }
             groups[name]?.activePIDs[index] = pid
         }
 
-        private func clearPID(name: String, index: Int) {
+        private func clearPID(name: String, generation: UInt64, index: Int) {
+            guard groups[name]?.generation == generation else { return }
             groups[name]?.activePIDs.removeValue(forKey: index)
         }
 
-        private func incrementRestart(name: String, index: Int) {
+        private func incrementRestart(name: String, generation: UInt64, index: Int) {
+            guard groups[name]?.generation == generation else { return }
             groups[name]?.restartCounts[index, default: 0] += 1
         }
 
-        private static func buildConfiguration(
-            spec: Spec,
-            index: Int,
-            token: String
-        ) -> Configuration {
-            var platform = PlatformOptions()
-            platform.createSession = true
-            let graceMS = Int(max(0.1, spec.shutdownGraceSeconds) * 1_000)
-            platform.teardownSequence = [
-                .gracefulShutDown(allowedDurationToNextStep: .milliseconds(graceMS))
-            ]
-
-            let envMap = buildEnvironment(spec: spec, index: index, token: token)
-            var subEnv: [Environment.Key: String] = [:]
-            for (k, v) in envMap {
-                subEnv[Environment.Key(stringLiteral: k)] = v
+        private func recordCrashAndCheckIntensity(name: String, generation: UInt64) -> Bool {
+            guard var group = groups[name], group.generation == generation else {
+                return false
             }
-            return Configuration(
-                executable: .path(FilePath(spec.executable)),
-                arguments: Arguments(spec.arguments),
-                environment: .custom(subEnv),
-                workingDirectory: spec.workingDirectory.map { FilePath($0) },
-                platformOptions: platform
-            )
-        }
-
-        private static func buildEnvironment(
-            spec: Spec,
-            index: Int,
-            token: String
-        ) -> [String: String] {
-            let parent = currentProcessEnvironment()
-            var out: [String: String]
-            switch spec.environmentPolicy {
-                case .inherit:
-                    out = parent
-                case .scrubbed:
-                    out = parent.filter { EnvironmentPolicy.defaultAllowedKeys.contains($0.key) }
-                case .scrubbedAdding(let extra):
-                    let allowed = EnvironmentPolicy.defaultAllowedKeys.union(extra)
-                    out = parent.filter { allowed.contains($0.key) }
+            guard var tracker = group.intensityTracker else {
+                return true
             }
-            if out["PATH"] == nil { out["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin" }
-            for (k, v) in spec.environment { out[k] = v }
-            out["AEMI_PROCESS_NAME"] = spec.name
-            out["AEMI_INSTANCE_INDEX"] = "\(index)"
-            out["AH_PROCESS_NAME"] = spec.name
-            out["AH_INSTANCE_INDEX"] = "\(index)"
-            if let eq = token.firstIndex(of: "=") {
-                out[String(token[..<eq])] = String(token[token.index(after: eq)...])
+            let allowed = tracker.recordCrash(at: now())
+            group.intensityTracker = tracker
+            if !allowed {
+                group.escalated = true
+                for task in group.tasks { task.cancel() }
             }
-            if let portVar = spec.portEnvVar, let base = spec.basePort {
-                out[portVar] = "\(Int(base) + index)"
-            }
-            return out
-        }
-
-        private static func currentProcessEnvironment() -> [String: String] {
-            guard let pairs = ProcessTable.environment(of: getpid()) else { return [:] }
-            var map: [String: String] = [:]
-            for entry in pairs {
-                guard let eq = entry.firstIndex(of: "=") else { continue }
-                map[String(entry[..<eq])] = String(entry[entry.index(after: eq)...])
-            }
-            return map
-        }
-
-        /// Sweeps any remaining processes in the ended child's POSIX session or carrying its unique
-        /// launch token (ADR 0028 — catches grandchildren that called `setpgrp`).
-        ///
-        /// Runs inside an uncancellable task so `Task.sleep` between `SIGTERM` and `SIGKILL` is never
-        /// aborted when the parent supervise task is cancelled during `stopGroup` / `stopAll`.
-        private static func sweepOrphans(
-            session: Int32?,
-            token: String,
-            since: Int64
-        ) async -> [Int32] {
-            let me = getpid()
-            let procs = ProcessTable.list(startedSince: since)
-            var targets: [Int32] = []
-            for p in procs where p.pid != me {
-                let sameSession = session.map { p.session == $0 } ?? false
-                let hasToken = !sameSession && ProcessTable.environment(of: p.pid, contains: token)
-                if sameSession || hasToken { targets.append(p.pid) }
-            }
-            guard !targets.isEmpty else { return [] }
-            for pid in targets { _ = ProcessTable.send(SIGTERM, to: pid) }
-            await Task {
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-            .value
-            for pid in targets { _ = ProcessTable.send(SIGKILL, to: pid) }
-            return targets
-        }
-
-        private static func microsecondsSince1970() -> Int64 {
-            var tv = timeval()
-            _ = unsafe gettimeofday(&tv, nil)
-            return Int64(tv.tv_sec) * 1_000_000 + Int64(tv.tv_usec)
+            groups[name] = group
+            return allowed
         }
     }
 #endif

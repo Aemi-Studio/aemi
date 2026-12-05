@@ -165,6 +165,7 @@ let package = Package(
         .target(
             name: "AemiProcess",
             dependencies: [
+                "AemiRuntime",
                 .product(
                     name: "Subprocess",
                     package: "swift-subprocess",
@@ -287,7 +288,13 @@ let package = Package(
             dependencies: ["AemiMetrics"],
             swiftSettings: testSettings
         ),
-        .testTarget(name: "AemiProcessTests", dependencies: ["AemiProcess"], swiftSettings: testSettings),
+        .testTarget(
+            name: "AemiProcessTests",
+            dependencies: [
+                "AemiProcess", "AemiRuntime"
+            ],
+            swiftSettings: testSettings
+        ),
         .testTarget(
             name: "AemiLexersTests",
             dependencies: ["AemiLexers", "AemiTestKit"],

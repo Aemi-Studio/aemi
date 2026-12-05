@@ -1,4 +1,6 @@
 #if os(macOS) || os(Linux)
+    public import AemiRuntime
+
     /// Declarative process-group specifications, environment policies, and live status types for
     /// ``ProcessSupervisor``.
     extension ProcessSupervisor {
@@ -55,6 +57,11 @@
             public var shutdownGraceSeconds: Double
             /// Standard output/error handling (default ``IOHandling/inherit``).
             public var io: IOHandling
+            /// Optional OTP sliding-window restart intensity budget (Armstrong 2003 §4.5).
+            ///
+            /// When set and exceeded, the group stops respawning and transitions to escalated state
+            /// instead of crash-looping indefinitely.
+            public var restartIntensity: RestartIntensity?
 
             /// Creates a process group specification.
             public init(
@@ -70,7 +77,8 @@
                 restartBackoffSeconds: Double = 0.5,
                 maxRestartBackoffSeconds: Double = 30,
                 shutdownGraceSeconds: Double = 5,
-                io: IOHandling = .inherit
+                io: IOHandling = .inherit,
+                restartIntensity: RestartIntensity? = nil
             ) {
                 self.name = name
                 self.executable = executable
@@ -85,6 +93,7 @@
                 self.maxRestartBackoffSeconds = maxRestartBackoffSeconds
                 self.shutdownGraceSeconds = shutdownGraceSeconds
                 self.io = io
+                self.restartIntensity = restartIntensity
             }
         }
 
@@ -102,6 +111,8 @@
             public let restarts: Int
             /// Live resource usage sampled via ``ProcessTable/usage(of:)`` when running.
             public let usage: ProcessTable.Usage?
+            /// Whether this group has tripped its OTP `RestartIntensity` budget and stopped respawning.
+            public let escalated: Bool
 
             /// Creates a status snapshot.
             public init(
@@ -110,7 +121,8 @@
                 pid: Int32?,
                 running: Bool,
                 restarts: Int,
-                usage: ProcessTable.Usage? = nil
+                usage: ProcessTable.Usage? = nil,
+                escalated: Bool = false
             ) {
                 self.name = name
                 self.index = index
@@ -118,6 +130,7 @@
                 self.running = running
                 self.restarts = restarts
                 self.usage = usage
+                self.escalated = escalated
             }
         }
     }

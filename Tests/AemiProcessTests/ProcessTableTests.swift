@@ -30,13 +30,19 @@ private func procargs(arguments: [String], environment: [String]) -> ArraySlice<
     }
 
     @Test func `the table lists the calling process with its parent, group and session`() throws {
-        let me = try #require(ProcessTable.list().first { $0.pid == getpid() })
-        #expect(me.parent == getppid())
-        #expect(me.group == getpgrp())
-        #expect(me.session == getsid(0))
+        let pid: Int32 = getpid()
+        let parent: Int32 = getppid()
+        let group: Int32 = getpgrp()
+        let sid: Int32 = getsid(0)
+        let me = try #require(ProcessTable.list().first { $0.pid == pid })
+        #expect(me.parent == parent)
+        #expect(me.group == group)
+        #expect(me.session == sid)
         #expect(me.started > 0)
-        #expect(ProcessTable.session(of: getpid()) == getsid(0))
-        #expect(ProcessTable.session(of: Int32.max) == nil)
+        let mySession: Int32? = ProcessTable.session(of: pid)
+        let maxSession: Int32? = ProcessTable.session(of: Int32.max)
+        #expect(mySession == sid)
+        #expect(maxSession == nil)
     }
 
     @Test func `the calling process's usage is read live`() throws {
@@ -50,9 +56,7 @@ private func procargs(arguments: [String], environment: [String]) -> ArraySlice<
         #expect(ProcessTable.usage(of: Int32.max) == nil)
     }
 
-    /// A child that leads a new session, whose own child leaves its group: both are members of the session.
-    @Test(.enabled(if: FileManager.default.isExecutableFile(atPath: "/usr/bin/perl")))
-    func `a session's members include a process that left its group`() async throws {
+    private func spawnSessionAndGrandchild() throws -> (Process, Int32, Int32) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
         process.arguments = [
@@ -65,12 +69,18 @@ private func procargs(arguments: [String], environment: [String]) -> ArraySlice<
         let pipe = Pipe()
         process.standardOutput = pipe
         try process.run()
-        defer { process.terminate() }
         let line = String(decoding: pipe.fileHandleForReading.availableData, as: UTF8.self)
         let pids = line.split(whereSeparator: \.isWhitespace).compactMap { Int32($0) }
         try #require(pids.count == 2)
-        let (leader, grandchild) = (pids[0], pids[1])
+        return (process, pids[0], pids[1])
+    }
+
+    /// A child that leads a new session, whose own child leaves its group: both are members of the session.
+    @Test(.enabled(if: FileManager.default.isExecutableFile(atPath: "/usr/bin/perl")))
+    func `a session's members include a process that left its group`() async throws {
+        let (process, leader, grandchild) = try spawnSessionAndGrandchild()
         defer {
+            process.terminate()
             _ = kill(grandchild, SIGKILL)
             _ = kill(leader, SIGKILL)
         }
@@ -82,9 +92,14 @@ private func procargs(arguments: [String], environment: [String]) -> ArraySlice<
         #expect(left.session == leader)
         // Perl is an Apple platform binary on macOS, whose environment is hidden; on Linux it is readable.
         #if os(Linux)
-            #expect(ProcessTable.environment(of: grandchild, contains: "AEMI_PROCESS_TABLE_TEST=token-\(getpid())"))
+            let hasToken = ProcessTable.environment(
+                of: grandchild,
+                contains: "AEMI_PROCESS_TABLE_TEST=token-\(getpid())"
+            )
+            #expect(hasToken)
         #endif
-        #expect(ProcessTable.send(SIGKILL, to: grandchild))
+        let killed = ProcessTable.send(SIGKILL, to: grandchild)
+        #expect(killed)
     }
 
     #if canImport(Darwin)

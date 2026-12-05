@@ -11,13 +11,46 @@
 
     @Suite("AemiProcess — ProcessSupervisor (swift-subprocess + ProcessTable)")
     struct ProcessSupervisorTests {
+        private func waitForRunningStatuses(
+            _ supervisor: ProcessSupervisor,
+            count expectedCount: Int
+        ) async throws -> [ProcessSupervisor.InstanceStatus] {
+            var statuses: [ProcessSupervisor.InstanceStatus] = []
+            for _ in 0 ..< 40 {
+                statuses = await supervisor.statuses()
+                if statuses.count == expectedCount, statuses.allSatisfy(\.running) { break }
+                try await Task.sleep(for: .milliseconds(25))
+            }
+            return statuses
+        }
+
+        private func verifySessionAndStop(
+            _ supervisor: ProcessSupervisor,
+            spec: ProcessSupervisor.Spec,
+            pidsBefore: [Int32]
+        ) async {
+            for pid in pidsBefore {
+                let session: Int32? = ProcessTable.session(of: pid)
+                #expect(session == pid)
+            }
+            await supervisor.reconcile(to: [spec])
+            let afterSame: [Int32] = await supervisor.statuses().compactMap(\.pid)
+            #expect(afterSame == pidsBefore)
+
+            await supervisor.stopAll()
+            let afterStop: [ProcessSupervisor.InstanceStatus] = await supervisor.statuses()
+            #expect(afterStop.isEmpty)
+            for pid in pidsBefore {
+                let session: Int32? = ProcessTable.session(of: pid)
+                #expect(session == nil)
+            }
+        }
+
         @Test(
             "spawns multi-instance session-isolated replicas, exposes live ProcessTable usage, and reconciles cleanly"
         )
         func multiInstanceAndReconcile() async throws {
-            let supervisor = ProcessSupervisor { _ in
-                // quiet test logger
-            }
+            let supervisor = ProcessSupervisor { _ in }
             let spec = ProcessSupervisor.Spec(
                 name: "sleepers",
                 executable: "/bin/sleep",
@@ -29,37 +62,17 @@
                 io: .discard
             )
             await supervisor.reconcile(to: [spec])
-            var statuses: [ProcessSupervisor.InstanceStatus] = []
-            for _ in 0 ..< 40 {
-                statuses = await supervisor.statuses()
-                if statuses.count == 2, statuses.allSatisfy(\.running) { break }
-                try await Task.sleep(for: .milliseconds(25))
-            }
-            #expect(statuses.count == 2)
+            let statuses = try await waitForRunningStatuses(supervisor, count: 2)
+            let count = statuses.count
             let allRunning = statuses.allSatisfy(\.running)
-            #expect(allRunning)
-            let pidsBefore = statuses.compactMap(\.pid)
-            #expect(pidsBefore.count == 2)
-
-            // Every replica leads its own POSIX session (`session == pid`) and exposes live usage!
-            for pid in pidsBefore {
-                #expect(ProcessTable.session(of: pid) == pid)
-            }
+            let pidsBefore: [Int32] = statuses.compactMap(\.pid)
             let allHaveUsage = statuses.allSatisfy { $0.usage != nil }
+            #expect(count == 2)
+            #expect(allRunning)
+            #expect(pidsBefore.count == 2)
             #expect(allHaveUsage)
 
-            // Reconciling with the identical spec keeps exact PIDs untouched.
-            await supervisor.reconcile(to: [spec])
-            let afterSame = await supervisor.statuses()
-            #expect(afterSame.compactMap(\.pid) == pidsBefore)
-
-            // Stopping gracefully terminates every child and leaves nothing alive.
-            await supervisor.stopAll()
-            let afterStop = await supervisor.statuses()
-            #expect(afterStop.isEmpty)
-            for pid in pidsBefore {
-                #expect(ProcessTable.session(of: pid) == nil)
-            }
+            await verifySessionAndStop(supervisor, spec: spec, pidsBefore: pidsBefore)
         }
 
         @Test(

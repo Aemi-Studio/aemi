@@ -134,5 +134,37 @@
             }
             #expect(gone)
         }
+
+        @Test("rolling reconcile rolls back to previous generation when readinessCheck returns false")
+        func rollingReconcileRollsBackOnFailedReadiness() async throws {
+            let supervisor = ProcessSupervisor { _ in }
+            let specV1 = ProcessSupervisor.Spec(
+                name: "rolling-app",
+                executable: "/bin/sleep",
+                arguments: ["30"],
+                instances: 1,
+                shutdownGraceSeconds: 0.5,
+                io: .discard
+            )
+            await supervisor.reconcile(to: [specV1])
+            let before = try await waitForRunningStatuses(supervisor, count: 1)
+            let pidV1 = try #require(before.first?.pid)
+
+            let specV2 = ProcessSupervisor.Spec(
+                name: "rolling-app",
+                executable: "/bin/sleep",
+                arguments: ["29"],
+                instances: 1,
+                shutdownGraceSeconds: 0.5,
+                io: .discard
+            )
+            await supervisor.reconcile(to: [specV2], readinessCheck: { _ in false })
+            let after = await supervisor.statuses()
+            #expect(after.count == 1)
+            #expect(after.first?.pid == pidV1)
+            #expect(after.first?.running == true)
+
+            await supervisor.stopAll()
+        }
     }
 #endif

@@ -301,11 +301,13 @@ public actor Supervisor {
                         }
                     }
                     let childTask = entry.task
-                    let timerTask = Task {
-                        try? await Task.sleep(for: timeout)
+                    let sleepFn = self.sleep
+                    let provider = self.taskProvider
+                    let timerTask = provider.task {
+                        try? await sleepFn(timeout)
                         complete()
                     }
-                    Task {
+                    _ = provider.task {
                         await childTask.value
                         timerTask.cancel()
                         complete()

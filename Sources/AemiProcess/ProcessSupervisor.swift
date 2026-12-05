@@ -99,13 +99,19 @@
                         startGroup(spec)
                     } else {
                         // Zero-downtime rolling cutover: start replacement generation, verify
-                        // readiness, then drain the previous generation's tasks.
-                        let previousTasks = existing.tasks
+                        // readiness, then drain the previous generation's tasks. If readiness fails,
+                        // roll back by stopping the replacement and keeping the previous generation.
+                        let previousGroup = existing
                         startGroup(spec)
-                        if let readinessCheck {
-                            _ = await readinessCheck(spec)
+                        let ready = await readinessCheck?(spec) ?? true
+                        if ready {
+                            await cancelAndAwait(previousGroup.tasks)
+                        } else {
+                            log("aemi supervisor: readiness check failed for \(spec.name); rolling back")
+                            let failedTasks = groups[spec.name]?.tasks ?? []
+                            groups[spec.name] = previousGroup
+                            await cancelAndAwait(failedTasks)
                         }
-                        await cancelAndAwait(previousTasks)
                     }
                 } else {
                     startGroup(spec)

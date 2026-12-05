@@ -240,4 +240,33 @@ struct SupervisorTests {
             $0 = nil
         }
     }
+
+    @Test("shutdownTimeout routes through injected sleep and taskProvider seams")
+    func shutdownTimeoutUsesInjectedSeams() async throws {
+        let spy = TaskProviderSpy(label: "sup-timeout-seam")
+        let sleepRequested = Mutex<Duration?>(nil)
+        let gate = Mutex<CheckedContinuation<Void, Never>?>(nil)
+        let sup = Supervisor(
+            children: [
+                SupervisorChildSpec(id: "stubborn", restart: .temporary, shutdownTimeout: .seconds(42)) {
+                    await withCheckedContinuation { cont in
+                        gate.withLock { $0 = cont }
+                    }
+                }
+            ],
+            taskProvider: spy,
+            sleep: { duration in
+                sleepRequested.withLock { $0 = duration }
+            }
+        )
+        await sup.start()
+        try? await Task.sleep(for: .milliseconds(10))
+        await sup.stop()
+        #expect(sleepRequested.withLock(\.self) == .seconds(42))
+        gate.withLock {
+            $0?.resume()
+            $0 = nil
+        }
+        try await spy.waitForAllTasks()
+    }
 }

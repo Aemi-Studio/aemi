@@ -1,6 +1,6 @@
 # Aemi
 
-Shared Swift 6 building blocks for applications, libraries, and developer tools: typed identifiers, concurrency utilities, byte and text primitives, SIMD-accelerated C/Swift kernels, macros, SwiftUI helpers, and deterministic test support.
+Shared Swift 6 building blocks for the Aemi ecosystem — applications, libraries, and developer tools: typed identifiers, concurrency utilities, byte and text primitives, SIMD-accelerated C/Swift kernels, macros, SwiftUI helpers, and deterministic test support.
 
 Link only the products each target needs. Every product builds on Apple platforms and Linux; the UI ones are empty on Linux.
 

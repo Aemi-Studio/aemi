@@ -110,4 +110,22 @@ struct RFC3339FromInstantTests {
             )
         }
     }
+
+    @Test func `leap second 60 is only valid at UTC 23:59:60 (including offset-adjusted times)`() {
+        // Valid UTC 23:59:60 in UTC and in non-zero offsets (e.g. 1990-12-31T15:59:60-08:00 == 23:59:60Z)
+        #expect(RFC3339DateTime(parsing: "1990-12-31T23:59:60Z") != nil)
+        #expect(RFC3339DateTime(parsing: "1990-12-31T15:59:60-08:00") != nil)
+        #expect(RFC3339DateTime(parsing: "1991-01-01T00:59:60+01:00") != nil)
+        #expect(RFC3339DateTime(parsing: "1991-01-01T05:29:60+05:30") != nil)
+
+        // Invalid: second 60 at any other UTC hour/minute
+        for bad in [
+            "1990-12-31T12:34:60Z",
+            "1990-12-31T23:58:60Z",
+            "1990-12-31T00:00:60Z",
+            "1990-12-31T23:59:60-08:00"
+        ] {
+            #expect(RFC3339DateTime(parsing: bad) == nil, "should reject non-23:59 UTC leap second: \(bad)")
+        }
+    }
 }

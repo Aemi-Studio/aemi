@@ -211,7 +211,13 @@ extension RFC3339DateTime {
             value.kind = .localDateTime
             guard time(into: &value, syntax) else { return nil }
             if peek == nil { return syntax.contains(.localDateTime) ? value : nil }
-            return offset(into: &value) ? value : nil
+            guard offset(into: &value) else { return nil }
+            if value.second == 60 {
+                // RFC 3339 §5.7 / Appendix D: leap second 60 is only valid at UTC 23:59:60.
+                let utcMinutes = ((value.hour * 60 + value.minute - (value.offsetMinutes ?? 0)) % 1440 + 1440) % 1440
+                guard utcMinutes == 23 * 60 + 59 else { return nil }
+            }
+            return value
         }
 
         mutating func time(into value: inout RFC3339DateTime, _ syntax: Syntax) -> Bool {

@@ -1,9 +1,9 @@
 /// Days since 1970-01-01 and calendar dates, both ways, in the proleptic Gregorian calendar: Howard Hinnant's
-/// `days_from_civil` and `civil_from_days`, exact for every date an `Int` holds. Shared by ``RFC3339DateTime`` and the HTTP
-/// date parser, so neither carries its own copy.
-enum CivilCalendar {
+/// `days_from_civil` and `civil_from_days`, exact for every date an `Int` holds.
+public enum CivilCalendar {
     /// Days since 1970-01-01 of `year`-`month`-`day` (`month` 1 ... 12).
-    static func days(year: Int, month: Int, day: Int) -> Int {
+    @inlinable
+    public static func days(year: Int, month: Int, day: Int) -> Int {
         let shiftedYear = month <= 2 ? year - 1 : year
         let era = (shiftedYear >= 0 ? shiftedYear : shiftedYear - 399) / 400
         let yearOfEra = shiftedYear - era * 400
@@ -13,7 +13,8 @@ enum CivilCalendar {
     }
 
     /// The calendar date `days` after 1970-01-01.
-    static func date(days: Int) -> (year: Int, month: Int, day: Int) {
+    @inlinable
+    public static func date(days: Int) -> (year: Int, month: Int, day: Int) {
         let shifted = days + 719_468
         let era = (shifted >= 0 ? shifted : shifted - 146_096) / 146_097
         let dayOfEra = shifted - era * 146_097

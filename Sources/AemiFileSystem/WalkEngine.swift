@@ -1,4 +1,5 @@
 internal import AemiIO
+internal import AemiKernel
 
 #if canImport(Darwin)
     internal import Darwin
@@ -296,42 +297,7 @@ final class WalkEngine: @unchecked Sendable {
 
 /// Detached POSIX threads, for the walk's workers.
 enum WorkerThread {
-    private final class Job: Sendable {
-        let work: @Sendable () -> Void
-        init(_ work: @escaping @Sendable () -> Void) { self.work = work }
-    }
-
-    /// Starts `work` on a new detached thread; false when none could be created (the caller does the work itself).
     static func spawn(_ work: @escaping @Sendable () -> Void) -> Bool {
-        var attributes = pthread_attr_t()
-        guard unsafe pthread_attr_init(&attributes) == 0 else { return false }
-        defer { unsafe pthread_attr_destroy(&attributes) }
-        guard unsafe pthread_attr_setdetachstate(&attributes, Int32(PTHREAD_CREATE_DETACHED)) == 0 else { return false }
-        let context = unsafe Unmanaged.passRetained(Job(work)).toOpaque()
-        #if canImport(Darwin)
-            var thread: pthread_t?
-            let status = unsafe pthread_create(&thread, &attributes, { unsafe WorkerThread.start($0) }, context)
-        #else
-            var thread = pthread_t()
-            let status = unsafe pthread_create(
-                &thread,
-                &attributes,
-                { context in
-                    guard let context = unsafe context else { return nil }
-                    return unsafe WorkerThread.start(context)
-                },
-                context
-            )
-        #endif
-        if status != 0 {
-            unsafe Unmanaged<Job>.fromOpaque(context).release()
-            return false
-        }
-        return true
-    }
-
-    private static func start(_ context: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer? {
-        unsafe Unmanaged<Job>.fromOpaque(context).takeRetainedValue().work()
-        return nil
+        DetachedThread.start(work)
     }
 }

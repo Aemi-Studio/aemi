@@ -151,7 +151,7 @@ let package = Package(
         ),
         .target(
             name: "AemiFileSystem",
-            dependencies: ["AemiIO"],
+            dependencies: ["AemiIO", "AemiKernel"],
             swiftSettings: kernelSettings,
             plugins: libraryBuildPlugins
         ),

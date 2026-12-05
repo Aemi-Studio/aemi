@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 #if canImport(Darwin)
     import Darwin
     internal import Synchronization

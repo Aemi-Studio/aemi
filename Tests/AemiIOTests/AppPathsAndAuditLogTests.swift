@@ -59,26 +59,44 @@ struct AppPathsAndAuditLogTests {
         #expect(fallback.utf8.count <= ControlSocketPath.maximumPathBytes)
     }
 
-    @Test func `RotatingLineLog creates 0600 files, strips newlines, truncates fields, and rotates`() throws {
-        let dir = NSTemporaryDirectory() + "aemi-audit-\(getpid())-\(UInt64.random(in: 0 ..< .max))"
+    @Test func `RotatingLineLog creates a 0600 file in a 0700 directory and reads its lines back`() throws {
+        let dir = Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(atPath: dir) }
         let path = "\(dir)/sub/audit.jsonl"
+        let line: [UInt8] = Array("{\"a\":1}".utf8)
 
         let log = RotatingLineLog(path: path, maximumFileBytes: 40)
+        log.appendLine(line)
+        let fileMode: mode_t? = Self.permissions(path)
+        let directoryMode: mode_t? = Self.permissions("\(dir)/sub")
+        #expect(fileMode == 0o600)
+        #expect(directoryMode == 0o700)
+        let lines: [[UInt8]] = log.readLines()
+        #expect(lines == [line])
+    }
+
+    @Test func `RotatingLineLog strips newlines, truncates fields, and rotates`() throws {
+        let dir = Self.temporaryDirectory()
+        defer { try? FileManager.default.removeItem(atPath: dir) }
+        let sanitized: String = RotatingLineLog.sanitize("line1\nline2\r\nend", maximumLength: 10)
+        #expect(sanitized == "line1 line")
+
+        let log = RotatingLineLog(path: "\(dir)/sub/audit.jsonl", maximumFileBytes: 40)
         log.appendLine(Array("{\"a\":1}".utf8))
-        var st = stat()
-        #expect(stat(path, &st) == 0)
-        #expect((st.st_mode & 0o777) == 0o600)
-
-        var dirSt = stat()
-        #expect(stat("\(dir)/sub", &dirSt) == 0)
-        #expect((dirSt.st_mode & 0o777) == 0o700)
-
-        #expect(log.readLines() == [Array("{\"a\":1}".utf8)])
-        #expect(RotatingLineLog.sanitize("line1\nline2\r\nend", maximumLength: 10) == "line1 line")
-
         log.appendLine(Array(String(repeating: "x", count: 35).utf8))
-        #expect(log.readLines().count == 1)
+        let count: Int = log.readLines().count
+        #expect(count == 1)
         #expect(FileManager.default.fileExists(atPath: log.rotatedPath))
+    }
+
+    private static func temporaryDirectory() -> String {
+        NSTemporaryDirectory() + "aemi-audit-\(getpid())-\(UInt64.random(in: 0 ..< .max))"
+    }
+
+    /// The permission bits of `path`, or nil when it cannot be read.
+    private static func permissions(_ path: String) -> mode_t? {
+        var status = stat()
+        guard stat(path, &status) == 0 else { return nil }
+        return status.st_mode & 0o777
     }
 }

@@ -128,4 +128,29 @@ struct ByteSinkAndDecimalFormatTests {
             }
         }
     }
+
+    @Test
+    func `ByteSink borrows RawSpan and Span views without copying and appends RawSpan`() {
+        var sink = ByteSink(capacity: 8)
+        let source: [UInt8] = [0x41, 0x65, 0x6D, 0x69, 0x21]
+        source.withUnsafeBytes { raw in
+            sink.append(RawSpan(_unsafeBytes: raw))
+        }
+        let rawCount = sink.withRawSpan { span -> Int in
+            #expect(span.byteCount == 5)
+            #expect(span.loadU8(0) == 0x41)
+            #expect(span.loadU8(4) == 0x21)
+            return span.byteCount
+        }
+        #expect(rawCount == 5)
+        let spanSum = sink.withSpan { span -> Int in
+            var acc = 0
+            for i in 0 ..< span.count { acc += Int(span[i]) }
+            return acc
+        }
+        #expect(spanSum == source.reduce(0) { $0 + Int($1) })
+        let emptySink = ByteSink(capacity: 0)
+        #expect(emptySink.withRawSpan { $0.byteCount } == 0)
+        #expect(emptySink.withSpan { $0.count } == 0)
+    }
 }

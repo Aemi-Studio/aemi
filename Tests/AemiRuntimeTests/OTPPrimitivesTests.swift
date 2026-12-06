@@ -160,4 +160,20 @@ struct OTPPrimitivesTests {
         table.modify("fresh") { $0 = 2 }
         #expect(table.get("fresh") == 2)
     }
+
+    @Test("SupervisedTable.tryModify and tryIncrement return nil when shard is at capacity")
+    func supervisedTableTryModifyRefusesWhenFull() {
+        let table = SupervisedTable<String, Int64>(shards: 1, maxEntries: 1)
+        #expect(table.tryIncrement("a") == 1)
+        #expect(table.tryIncrement("a") == 2)
+        #expect(table.tryIncrement("b") == nil)
+        #expect(table.get("b") == nil)
+        #expect(
+            table.tryModify("a") { current -> Int64 in
+                current = nil
+                return 0
+            } == 0
+        )
+        #expect(table.tryIncrement("b") == 1)
+    }
 }

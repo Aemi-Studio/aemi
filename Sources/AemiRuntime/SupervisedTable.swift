@@ -106,6 +106,9 @@ public final class SupervisedTable<Key: Hashable & Sendable, Value: Sendable>: S
     }
 
     /// Atomically mutates the entry for `key` under its shard lock (OTP `ets:update_element` analog).
+    ///
+    /// When inserting a new key into a full shard (even after sweeping expired entries), use
+    /// ``tryModify(_:ttl:_:)`` if you need to distinguish capacity refusal from a committed insert.
     public func modify<R>(
         _ key: Key,
         ttl: Duration? = nil,
@@ -131,6 +134,41 @@ public final class SupervisedTable<Key: Hashable & Sendable, Value: Sendable>: S
                     let preservedExp = expiresAt ?? shard.entries[key]?.expiresAt
                     shard.entries[key] = Entry(value: updated, expiresAt: preservedExp)
                 }
+            } else {
+                shard.entries.removeValue(forKey: key)
+            }
+            return result
+        }
+    }
+
+    /// Atomically mutates the entry for `key`, returning `nil` if inserting a new key would exceed
+    /// the shard's bounded capacity even after sweeping expired entries.
+    public func tryModify<R>(
+        _ key: Key,
+        ttl: Duration? = nil,
+        _ body: (inout Value?) -> R
+    ) -> R? {
+        let timestamp = now()
+        let expiresAt = ttl.map { timestamp &+ $0.monotonicNanoseconds }
+        return shards.withLock(forKey: key) { shard -> R? in
+            var current: Value?
+            if let existing = shard.entries[key] {
+                if let exp = existing.expiresAt, exp <= timestamp {
+                    shard.entries.removeValue(forKey: key)
+                } else {
+                    current = existing.value
+                }
+            }
+            if current == nil, shard.entries.count >= maxEntriesPerShard {
+                Self.sweepExpired(in: &shard, at: timestamp)
+            }
+            let result = body(&current)
+            if let updated = current {
+                guard shard.entries[key] != nil || shard.entries.count < maxEntriesPerShard else {
+                    return nil
+                }
+                let preservedExp = expiresAt ?? shard.entries[key]?.expiresAt
+                shard.entries[key] = Entry(value: updated, expiresAt: preservedExp)
             } else {
                 shard.entries.removeValue(forKey: key)
             }
@@ -195,6 +233,17 @@ extension SupervisedTable where Value == Int64 {
     @discardableResult
     public func increment(_ key: Key, by delta: Int64 = 1, ttl: Duration? = nil) -> Int64 {
         modify(key, ttl: ttl) { current in
+            let next = (current ?? 0) &+ delta
+            current = next
+            return next
+        }
+    }
+
+    /// Atomically increments the integer counter at `key` by `delta`, returning `nil` if the
+    /// shard is at capacity and `key` does not already exist.
+    @discardableResult
+    public func tryIncrement(_ key: Key, by delta: Int64 = 1, ttl: Duration? = nil) -> Int64? {
+        tryModify(key, ttl: ttl) { current in
             let next = (current ?? 0) &+ delta
             current = next
             return next

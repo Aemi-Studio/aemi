@@ -172,9 +172,32 @@ jobs:
       - name: Fuzzing, 60 s per target
         run: FUZZ_CLANG=clang bash Scripts/kernels-fuzz.sh 60
 
+  benchmarks:
+    # Build and run the AemiFoundationSuite ordo-one/benchmark harness so regressions in the
+    # benchmark package itself (API drift, Swift 6 concurrency warnings, broken targets) are caught
+    # in CI alongside the C kernel benchmarks.
+    name: Performance · Benchmarks · macOS
+    needs: ci
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - name: Setup · Check Out Sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Setup · Install Swift 6.4.1
+        uses: g-cqd/swift-ci/setup-swift@b53fa36a3673a39aa0c83359c1bbec84a0d1ef32 # swift-ci b53fa36
+        with:
+          swift-version: "6.4.1"
+      - name: Setup · Install jemalloc (package-benchmark malloc metrics)
+        run: brew list jemalloc >/dev/null 2>&1 || brew install jemalloc
+      - name: Run AemiFoundationSuite benchmarks
+        env:
+          AEMI_DEV: "1"
+        run: swift package --disable-sandbox benchmark
+
   result:
     name: Gate · Repository
-    needs: [ci, linux, unicode-tables, embedded, c-kernels, c-kernels-linux-arm64, c-kernels-linux-x86]
+    needs: [ci, linux, unicode-tables, embedded, c-kernels, c-kernels-linux-arm64, c-kernels-linux-x86, benchmarks]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:

@@ -20,7 +20,7 @@ extension Base64 {
     ) throws(DecodeError) -> [UInt8] {
         let capacity = outputCapacity(forInputCount: input.count, options: options)
         do {
-            return try unsafe [UInt8](unsafeUninitializedCapacity: capacity) {
+            return try unsafe ByteArrays.uninitialized(capacity: capacity) {
                 (buffer, initialized) throws(DecodeError) in
                 initialized = 0
                 initialized = try unsafe decodeCollection(input, into: buffer, options: options)
@@ -42,7 +42,7 @@ extension Base64 {
     public static func decode(_ input: Span<UInt8>, options: Options) throws(DecodeError) -> [UInt8] {
         let capacity = outputCapacity(forInputCount: input.count, options: options)
         do {
-            return try unsafe [UInt8](unsafeUninitializedCapacity: capacity) {
+            return try unsafe ByteArrays.uninitialized(capacity: capacity) {
                 (buffer, initialized) throws(DecodeError) in
                 initialized = 0
                 initialized = try unsafe decodeSpan(input, into: buffer, options: options)

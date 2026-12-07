@@ -30,7 +30,7 @@ extension Hex {
     public static func encode(_ bytes: some Collection<UInt8>, uppercase: Bool = false) -> [UInt8] {
         let (total, overflow) = bytes.count.multipliedReportingOverflow(by: 2)
         precondition(!overflow, "Hex: the encoded length overflows Int")
-        return unsafe [UInt8](unsafeUninitializedCapacity: total) { buffer, initialized in
+        return unsafe ByteArrays.uninitialized(capacity: total) { buffer, initialized in
             initialized = 0
             unsafe withContiguous(bytes) {
                 unsafe AemiKernels.hexEncode(input: $0, output: buffer, uppercase: uppercase)
@@ -74,7 +74,7 @@ extension Hex {
     public static func decode(_ text: some Collection<UInt8>) throws(DecodeError) -> [UInt8] {
         let total = text.count / 2
         var failure: DecodeError?
-        let bytes = unsafe [UInt8](unsafeUninitializedCapacity: total) { buffer, initialized in
+        let bytes = unsafe ByteArrays.uninitialized(capacity: total) { buffer, initialized in
             initialized = 0
             failure = unsafe withContiguous(text) { unsafe decodeContiguous($0, into: buffer) }
             if failure == nil { initialized = total }

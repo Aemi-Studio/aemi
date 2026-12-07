@@ -56,7 +56,7 @@ public enum PercentCoding {
         let fast = bytes.withContiguousStorageIfAvailable { buffer -> [UInt8]? in
             var malformed = false
             // Decoding only ever copies or shrinks, so the input's length is an upper bound.
-            let result = unsafe [UInt8](unsafeUninitializedCapacity: buffer.count) { out, initialized in
+            let result = unsafe ByteArrays.uninitialized(capacity: buffer.count) { out, initialized in
                 initialized = 0
                 if let written = unsafe AemiKernels.percentDecode(buffer, into: out, plusAsSpace: plusAsSpace) {
                     initialized = written
@@ -85,7 +85,7 @@ public enum PercentCoding {
         let (extra, overflow1) = escapes.multipliedReportingOverflow(by: 2)
         let (total, overflow2) = input.count.addingReportingOverflow(extra)
         precondition(!overflow1 && !overflow2, "PercentCoding: the encoded length overflows Int")
-        return unsafe [UInt8](unsafeUninitializedCapacity: total) { out, initialized in
+        return unsafe ByteArrays.uninitialized(capacity: total) { out, initialized in
             initialized = 0
             unsafe AemiKernels.percentEncode(input, escaping: set, into: out)
             initialized = total

@@ -12,7 +12,7 @@ extension Base64 {
     /// - Complexity: O(n) in the input length.
     public static func encode(_ bytes: some Collection<UInt8>, options: Options) -> [UInt8] {
         let total = requiredLength(forByteCount: bytes.count, options: options)
-        return unsafe [UInt8](unsafeUninitializedCapacity: total) { buffer, initialized in
+        return unsafe ByteArrays.uninitialized(capacity: total) { buffer, initialized in
             initialized = 0
             initialized = unsafe encodeCollection(bytes, into: buffer, options: options)
         }
@@ -21,7 +21,7 @@ extension Base64 {
     /// Encodes `bytes` under `options`. See ``encode(_:options:)``.
     public static func encode(_ bytes: Span<UInt8>, options: Options) -> [UInt8] {
         let total = requiredLength(forByteCount: bytes.count, options: options)
-        return unsafe [UInt8](unsafeUninitializedCapacity: total) { buffer, initialized in
+        return unsafe ByteArrays.uninitialized(capacity: total) { buffer, initialized in
             initialized = 0
             initialized = bytes.withUnsafeBufferPointer {
                 unsafe encodeContiguous($0, into: buffer, options: options)

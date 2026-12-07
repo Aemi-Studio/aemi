@@ -57,7 +57,7 @@ public import Testing
         _ condition: @MainActor () -> Bool
     ) async throws {
         try await waitForObservedState(
-            within: timeout,
+            within: SanitizerScale.scaled(timeout),
             clock: ContinuousClock(),
             label: label,
             sourceLocation: sourceLocation,

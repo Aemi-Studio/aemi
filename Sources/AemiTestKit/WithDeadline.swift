@@ -38,5 +38,5 @@ public func withDeadline<Value: Sendable>(
     within timeout: Duration,
     _ operation: @escaping @Sendable () async throws -> Value
 ) async rethrows -> Value? {
-    try await withDeadline(within: timeout, clock: ContinuousClock(), operation)
+    try await withDeadline(within: SanitizerScale.scaled(timeout), clock: ContinuousClock(), operation)
 }

@@ -79,6 +79,7 @@ test framework:
 - ``ThreadGate``
 - ``AsyncGate``
 - ``AsyncLatch``
+- ``SanitizerScale``
 
 ### Allocations & benchmarks
 

@@ -62,7 +62,7 @@ public func waitUntil(
     _ condition: () async throws -> Bool
 ) async throws {
     try await waitUntil(
-        within: timeout,
+        within: SanitizerScale.scaled(timeout),
         every: interval,
         clock: ContinuousClock(),
         label: label,

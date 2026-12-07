@@ -15,14 +15,7 @@ public import Testing
 /// unavailable there; (2) their redzones/shadow frames inflate native stack frames ~3-4x, so
 /// ``DepthSweep`` scales its pinned worker stack (a cap-legal recursion that fits the production
 /// floor uninstrumented must not falsely SIGBUS under instrumentation).
-public let sanitizerRuntimeLoaded: Bool = {
-    // The sanitizer runtimes export their initializers; dlsym through the process's own global
-    // scope finds them iff this run is instrumented. (The handle is bound, not passed optional:
-    // Glibc declares dlsym/dlclose with a non-optional handle.)
-    guard let handle = dlopen(nil, RTLD_LAZY) else { return false }
-    defer { dlclose(handle) }
-    return dlsym(handle, "__asan_init") != nil || dlsym(handle, "__tsan_init") != nil
-}()
+public let sanitizerRuntimeLoaded: Bool = SanitizerScale.running != nil
 
 /// Whether allocation counting is available here. Darwin: `true` (libmalloc hook),
 /// EXCEPT under a sanitizer, whose interposed allocator the hook cannot observe (see

@@ -245,7 +245,7 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
     /// that passes. A short one only fails tests on a busy machine or under a sanitizer.
     @discardableResult
     public func wait(forAtLeast count: Int, timeout: Duration = .seconds(30)) async throws -> [Event] {
-        try await wait(forAtLeast: count, within: timeout, clock: ContinuousClock())
+        try await wait(forAtLeast: count, within: SanitizerScale.scaled(timeout), clock: ContinuousClock())
     }
 
     /// Suspend until the recorded events satisfy `condition`, racing a `clock`-driven timeout. Returns the
@@ -289,7 +289,7 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
         until condition: @escaping @Sendable ([Event]) -> Bool,
         timeout: Duration = .seconds(30)
     ) async throws -> [Event] {
-        try await wait(until: condition, within: timeout, clock: ContinuousClock())
+        try await wait(until: condition, within: SanitizerScale.scaled(timeout), clock: ContinuousClock())
     }
 
     /// Races `work` against a timeout on `clock`; the first to finish wins and the other is cancelled.

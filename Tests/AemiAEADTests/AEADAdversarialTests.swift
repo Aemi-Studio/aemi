@@ -176,7 +176,7 @@ struct AEADAdversarialTests {
         let nonce = [UInt8](repeating: 2, count: 12)
         var dummy: UInt8 = 0
         var tag = [UInt8](repeating: 0, count: 16)
-        #expect(adf_aes_gcm_init(&ctx, key, 16, ADF_AEAD_FASTEST.rawValue) == ADF_AEAD_OK.rawValue)
+        #expect(adf_aes_gcm_init(&ctx, key, 16, AEADBackend.fastest.rawValue) == ADF_AEAD_OK.rawValue)
         defer { adf_aes_gcm_wipe(&ctx) }
 
         #if arch(arm64) || arch(x86_64)
@@ -205,7 +205,7 @@ struct AEADAdversarialTests {
                     tooLongCC,
                     &dummy,
                     &tag,
-                    ADF_AEAD_FASTEST.rawValue
+                    AEADBackend.fastest.rawValue
                 ) == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
@@ -218,7 +218,7 @@ struct AEADAdversarialTests {
                     tooLongCC,
                     tag,
                     &dummy,
-                    ADF_AEAD_FASTEST.rawValue
+                    AEADBackend.fastest.rawValue
                 ) == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
         #endif

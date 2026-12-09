@@ -42,15 +42,15 @@ typedef enum {
 
 /// NIST SP 800-38D §5.2.1.1 maximum AES-GCM plaintext length: (2^39 - 256) bits = 2^36 - 32 bytes.
 /// Enforcing this prevents the 32-bit `inc32` CTR counter from wrapping back to J0 (counter = 1).
-#define ADF_AES_GCM_MAX_PLAINTEXT_BYTES ((UINT64_C(1) << 36) - UINT64_C(32))
+#define ADF_AES_GCM_MAX_PLAINTEXT_BYTES 0x0000000fffffffe0ULL
 
 /// NIST SP 800-38D §5.2.1.1 maximum AES-GCM AAD length: (2^64 - 1) bits -> 2^61 - 1 bytes.
 /// Enforcing this prevents `aad_len * 8` from overflowing uint64_t in the GHASH length block.
-#define ADF_AES_GCM_MAX_AAD_BYTES ((UINT64_C(1) << 61) - UINT64_C(1))
+#define ADF_AES_GCM_MAX_AAD_BYTES 0x1fffffffffffffffULL
 
 /// RFC 8439 §2.4 maximum ChaCha20-Poly1305 plaintext length: (2^32 - 1) blocks = 2^38 - 64 bytes.
 /// Enforcing this prevents the 32-bit block counter from wrapping to 0 (the Poly1305 OTK block).
-#define ADF_CHACHA20_MAX_PLAINTEXT_BYTES (UINT64_C(0xFFFFFFFF) * UINT64_C(64))
+#define ADF_CHACHA20_MAX_PLAINTEXT_BYTES 0x0000003fffffffc0ULL
 
 /// Pre-expanded AES-128 or AES-256 key schedule + GHASH H^1..H^4 powers (allocated once per epoch).
 typedef struct {

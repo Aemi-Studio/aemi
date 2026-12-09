@@ -228,6 +228,9 @@ void adf_mlkem_basemul_acc(
 /// `memset` reached through a volatile function pointer so the optimiser cannot eliminate the wipe.
 static void *(*const volatile adf_mlkem_memset)(void *, int, size_t) = memset;
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
 void adf_mlkem_wipe(void *ptr, size_t len) {
     if (ptr == NULL || len == 0u) {
         return;

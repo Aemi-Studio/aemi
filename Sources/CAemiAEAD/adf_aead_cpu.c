@@ -60,6 +60,9 @@ const char *adf_aead_backend_name(int backend) {
 /// `memset` reached through a volatile function pointer so the optimiser cannot eliminate the wipe.
 static void *(*const volatile adf_aead_memset)(void *, int, size_t) = memset;
 
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
 void adf_aead_wipe(void *ptr, size_t len) {
     if (ptr == NULL || len == 0u) {
         return;

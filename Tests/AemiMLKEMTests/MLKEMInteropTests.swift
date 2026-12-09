@@ -6,6 +6,14 @@ import Testing
     import CryptoKit
 #endif
 
+private func makeBytes(count: Int, mul: Int, add: Int) -> [UInt8] {
+    var out = [UInt8](repeating: 0, count: count)
+    for i in 0 ..< count {
+        out[i] = UInt8(truncatingIfNeeded: i &* mul &+ add)
+    }
+    return out
+}
+
 @Suite("FIPS 203 ML-KEM Validation & Differential Oracle")
 struct MLKEMInteropTests {
     @Test(
@@ -61,7 +69,7 @@ struct MLKEMInteropTests {
                 return
             }
             for round in 0 ..< 25 {
-                let seed = (0 ..< 64).map { UInt8((round * 73 + $0 * 19 + 3) & 0xff) }
+                let seed = makeBytes(count: 64, mul: 19, add: round &* 73 &+ 3)
                 let ckPriv = try CryptoKit.MLKEM768.PrivateKey(seedRepresentation: seed, publicKey: nil)
                 let aemiPriv = try MLKEM.DecapsulationKey(variant: .mlkem768, seed: seed)
 
@@ -97,7 +105,7 @@ struct MLKEMInteropTests {
                 return
             }
             for round in 0 ..< 25 {
-                let seed = (0 ..< 64).map { UInt8((round * 97 + $0 * 29 + 11) & 0xff) }
+                let seed = makeBytes(count: 64, mul: 29, add: round &* 97 &+ 11)
                 let ckPriv = try CryptoKit.MLKEM1024.PrivateKey(seedRepresentation: seed, publicKey: nil)
                 let aemiPriv = try MLKEM.DecapsulationKey(variant: .mlkem1024, seed: seed)
 

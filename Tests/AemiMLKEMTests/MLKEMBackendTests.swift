@@ -3,6 +3,14 @@ import Testing
 
 @testable import AemiMLKEM
 
+private func makeBytes(count: Int, mul: Int, add: Int) -> [UInt8] {
+    var out = [UInt8](repeating: 0, count: count)
+    for i in 0 ..< count {
+        out[i] = UInt8(truncatingIfNeeded: i &* mul &+ add)
+    }
+    return out
+}
+
 @Suite("ML-KEM Backend Parity")
 struct MLKEMBackendTests {
     static let backends = MLKEMBackend.allCases.filter { $0 != .fastest && $0.isAvailable }
@@ -51,8 +59,8 @@ struct MLKEMBackendTests {
         MLKEM.Variant.allCases
     )
     func fullKemMatchesScalar(backend: MLKEMBackend, variant: MLKEM.Variant) throws {
-        let seed = (0 ..< 64).map { UInt8(($0 * 17 + Int(variant.rawValue)) & 0xff) }
-        let coins = (0 ..< 32).map { UInt8(($0 * 31 + 7) & 0xff) }
+        let seed = makeBytes(count: 64, mul: 17, add: Int(variant.rawValue))
+        let coins = makeBytes(count: 32, mul: 31, add: 7)
 
         let refDK = try MLKEM.DecapsulationKey(variant: variant, seed: seed, backend: .scalar)
         let gotDK = try MLKEM.DecapsulationKey(variant: variant, seed: seed, backend: backend)

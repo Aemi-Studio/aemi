@@ -1,25 +1,58 @@
-# Formal Cryptographic Kernel Specifications (`Aemi`)
+# Formal Cryptographic Kernel Specifications (`CAemiMLKEM`, `CAemiAEAD`, `CAemiArgon2`, `CAemiKernels`)
 
-Every arithmetic, overflow, bit-width, SIMD-equivalence, and constant-time guarantee of Aemi's cryptographic kernels (`CAemiMLKEM`, `CAemiAEAD`, `CAemiArgon2`, `CAemiKernels`) is formalized as a standalone SMT-LIB2 specification checked by Z3 (`Scripts/prove-crypto-kernels.py`), paired with binary-level `-O3` assembly auditing (`Scripts/audit-crypto-asm.py`), ASan/UBSan cross-architecture parity checks (`Scripts/crypto/check.sh`), and statistical Welch's t-test timing verification (`Scripts/dudect-crypto.c`).
+Machine-checked proofs, direct C-source CBMC verification harnesses, compiler-checked constant synchronization, and binary `-O3` constant-time / secret-taint audits for Aemi's cryptographic kernels (ADR 0037).
 
-## Guarantee Matrix
+## Proof-to-Code Synchronization Guarantees
 
-| Proof Artifact | Method / Logic | Scope / Domain | Implementation Under Proof |
-|---|---|---|---|
-| `mlkem_montgomery_range.smt2` | Z3 `QF_NIA` (`UNSAT`) | ∀ `a, b ∈ [-32767, 32767]` | `adf_mlkem_{scalar,neon,x86}.c` (`fqmul` SQDMULH non-saturation & product bound) |
-| `mlkem_montgomery_simd.smt2` | Z3 `QF_BV` (`UNSAT`) | ∀ `p ∈ (-2³⁰, 2³⁰)` | `adf_mlkem_{scalar,neon,x86}.c` (congruence, `|res| < q`, `NEON == AVX2 == scalar`) |
-| `mlkem_barrett_canon.smt2` | Z3 `QF_BV` (`UNSAT`) | ∀ `a ∈ [-32768, 32767]` (all 65,536 `int16`) | `adf_mlkem_{scalar,neon,x86}.c` (`barrett_reduce`, `csubq_canon`, SIMD parity) |
-| `mlkem_ntt_bounds.smt2` | Z3 `QF_LIA` (`UNSAT`) | All 7 NTT layers, `k = 4` basemul, 7 InvNTT layers | `adf_mlkem_{scalar,neon,x86,kem}.c` (signed `int16_t` overflow-freedom `|c| ≤ 32767`) |
-| `constant_time_primitives.smt2` | Z3 `QF_BV` (`UNSAT`) | ∀ `diff ∈ [0, 2³²-1]`, `d8 ∈ [0, 255]`, `cmov ∈ [0, 2²⁴-1]` | `adf_mlkem_cpu.c`, `adf_aead_cpu.c`, `adf_crypto_secure.c`, `adf_ct.c` |
-| `poly1305_limbs.smt2` | Z3 `QF_LIA` (`UNSAT`) | Worst-case RFC 8439 clamped limbs | `adf_chacha_scalar.c` (`d0..d4 < 2⁶⁴`, `c0..c4 < 2³²`, `h0 + 5*c4 < 2³²`) |
-| `poly1305_reduction.smt2` | Z3 `QF_BV` (`UNSAT`) | ∀ `H ∈ [0, 2¹³⁰ - 1]` | `adf_chacha_scalar.c` (`poly1305_finish` branchless `H mod (2¹³⁰ - 5)`) |
-| `aead_counter_length_bounds.smt2` | Z3 `QF_BV` (`UNSAT`) | ∀ `len, aad_len` within header caps | `CAemiAEAD.h`, `adf_aead_cpu.c` (zero 32-bit CTR wrap to `J0`/OTK, zero `len*8` overflow) |
-| `Scripts/prove-crypto-kernels.py` | Exhaustive finite-domain | ∀ `x ∈ [0, 3328]` (`d ∈ {1,4,5,10,11}`) | `adf_mlkem_scalar.c` (division-free `Compress_d` exact & overflow-free) |
-| `Scripts/prove-crypto-kernels.py` | Exhaustive finite-domain | ∀ `x ∈ [0, 255]` | `adf_aes_scalar.c` (zero-table GF(2⁸) S-box == FIPS 197 S-box) |
-| `Scripts/prove-crypto-kernels.py` | GF(2)-bilinear basis completeness | ∀ `(X, H) ∈ GF(2¹²⁸)²` (**2²⁵⁶** pairs) | `adf_aes_{arm64,x86}.c` (2-CLMUL Karatsuba GHASH == NIST SP 800-38D) |
+To prevent model-code drift and vacuous proofs, four independent layers run in CI (`Scripts/crypto/check.sh`):
 
-## Architectural & Runtime Contracts
+1. **Direct C-source CBMC verification (`Tests/FormalCBMC/cbmc_crypto_harnesses.c`, `Scripts/run-cbmc-proofs.sh`):**
+   CBMC (`cbmc --bounds-check --pointer-check --div-by-zero-check --signed-overflow-check --undefined-shift-check --unwinding-assertions`) symbolically verifies the **real production `.c` implementations** directly—zero hand-copied model—covering:
+   - `adf_mlkem_mont_reduce` (exact congruence mod 3329 & `(-q, q)` bound, ∀`|a| < 2³⁰`),
+   - `adf_mlkem_barrett_reduce` & `csubq_canon` (exact congruence & bounds, ∀65,536 `int16_t`),
+   - `adf_ct_memeq`, `adf_mlkem_equal`, `adf_aead_equal`, `adf_mlkem_cmov` (exact functional equivalence & bounds),
+   - `ct_aes_sbox` (exact equality with FIPS 197 canonical S-box, ∀256 bytes),
+   - `poly1305_finish` (exact canonical reduction mod `2¹³⁰ - 5`, ∀130-bit `H`),
+   - `adf_aes_gcm_seal/open` & `adf_chacha20_poly1305_seal/open` (NIST SP 800-38D & RFC 8439 max-length guards reject oversized inputs before touching buffers).
+2. **Compiler-verified C11 `_Static_assert` constant bridge (`Scripts/check-formal-constants.py`):**
+   Extracts every constant from `docs/formal/*.smt2`, emits a C11 translation unit `#include`-ing the real `CAemiMLKEM` and `CAemiAEAD` headers, and compiles it with `-std=c11 -Wall -Wextra -Werror`. Any constant mismatch fails the C compiler directly.
+3. **Non-vacuity witnesses + negative mutant testing (`Scripts/prove-crypto-kernels.py`):**
+   Every standalone `.smt2` specification must return **`sat`** on its premises alone (proving non-vacuity) followed by **`unsat`** on the negated safety theorem, AND an intentional mutant of each `.smt2` spec must return **`sat`** (proving the specification actually rejects violations).
+4. **Binary `-O3` CFG secret-taint, branchless, `PSTATE.DIT` & wipe-survival audit (`Scripts/audit-crypto-asm.py`):**
+   Compiles all 22 crypto C files at `-O3` (`arm64` and `x86_64`), disassembles every function, and verifies:
+   - Flow-sensitive CFG register secret-taint analysis on `adf_ct_memeq`, `adf_crypto_equal`, `adf_mlkem_equal`, `adf_aead_equal`, and `adf_mlkem_cmov` (including a built-in negative self-test compiling a leaky early-exit compare at `-O3` and asserting detection),
+   - Zero conditional branches in `adf_mlkem_mont_reduce` and `adf_mlkem_barrett_reduce`,
+   - Zero forbidden hardware divisions (`sdiv`/`udiv`/`div`/`idiv`) and zero indirect jump tables outside public CPU-backend dispatchers,
+   - Balanced `adf_cpu_timing_safe_begin` / `adf_cpu_timing_safe_end` scoping across all 23 secret entrypoints,
+   - Volatile-pointer wipe survival (`adf_mlkem_wipe`/`adf_aead_wipe`) after `-O3`,
+   - Zero AES S-box/T-table `.rodata` in `adf_aes_scalar.o`.
 
-1. **Compile-time C11 `_Static_assert`:** `CHAR_BIT == 8`, exact `int16_t`/`int32_t`/`uint32_t`/`uint64_t` widths, `sizeof(size_t) >= 4`, two's-complement arithmetic right shift.
-2. **Endianness safety:** SIMD byte-order vector casts (`adf_aes_arm64.c`, `adf_chacha_neon.c`) are gated on little-endian (`ADF_AEAD_LITTLE_ENDIAN`) and automatically fall back to endian-neutral scalar on big-endian targets.
-3. **Timing & zeroization (`Scripts/audit-crypto-asm.py`):** every public secret entrypoint enters/exits `adf_cpu_timing_safe_begin/end` (`PSTATE.DIT` / Apple `timingsafe`), compiles with **0** hardware division instructions (`sdiv`/`udiv`/`div`/`idiv`) on both `arm64` and `x86_64`, **0** AES S-box lookup tables, volatile function-pointer `memset` + compiler barriers for secret wiping, and passes `dudect` Welch's t-test (`|t| < 4.5`).
+## Standalone SMT-LIB2 Specifications
+
+| File | Logic | Property Proved (`sat` witness + `UNSAT` + mutant caught) |
+| --- | --- | --- |
+| `mlkem_montgomery_range.smt2` | `QF_NIA` | `\|a*b\| < 2³⁰` (zero ARM64 `SQDMULH` saturation) & reduced product bound ∀`\|a\|,\|b\| ≤ 32767` |
+| `mlkem_montgomery_simd.smt2` | `QF_BV` | Montgomery congruence, `(-q, q)` bound, and bit-exact `NEON == AVX2 == scalar` ∀`\|p\| < 2³⁰` |
+| `mlkem_barrett_canon.smt2` | `QF_BV` | Barrett & `csubq_canon` bounds/congruence & `NEON == AVX2 == scalar` ∀65,536 `int16_t` |
+| `mlkem_ntt_bounds.smt2` | `QF_LIA` | 7-layer forward NTT, `k = 4` basemul accumulation, and 7-layer inverse NTT `int16_t` overflow-freedom |
+| `constant_time_primitives.smt2` | `QF_BV` | Exactness of `adf_mlkem_equal`, `adf_aead_equal` (∀`2³²`), `adf_crypto_equal`, `adf_ct_memeq` (∀`256`), `adf_mlkem_cmov` (∀`2²⁴`) |
+| `poly1305_limbs.smt2` | `QF_LIA` | RFC 8439 §2.5 clamped 5-limb accumulation `d0..d4 < 2⁶⁴`, `c0..c4 < 2³²`, `h0 + 5*c4 < 2³²` |
+| `poly1305_reduction.smt2` | `QF_BV` | Branchless `poly1305_finish == H mod (2¹³⁰ - 5)` ∀`H ∈ [0, 2¹³⁰ - 1]` |
+| `aead_counter_length_bounds.smt2` | `QF_BV` | Exact header hex literals, AES-GCM/ChaCha20 32-bit counter non-wrap, 64-bit bit-length non-overflow |
+
+Plus exhaustive finite-domain proofs (`Compress_d` ∀`x ∈ [0,3328]`, AES S-box ∀`x ∈ [0,255]`) and the GF(2)-bilinear basis proof of 2-CLMUL Karatsuba GHASH across all **`2²⁵⁶`** input pairs.
+
+## Running Locally
+
+```sh
+sh Scripts/crypto/check.sh          # ASan+UBSan parity + binary CFG audit + Z3 + _Static_assert + CBMC
+python3 Scripts/prove-crypto-kernels.py
+python3 Scripts/check-formal-constants.py
+bash Scripts/run-cbmc-proofs.sh
+python3 Scripts/audit-crypto-asm.py
+```
+
+## Explicit Trusted Computing Base (TCB)
+
+- **Directly machine-checked on code:** scalar C arithmetic/CT/reduction/guard semantics (CBMC), header constant equality (C11 compiler `_Static_assert`), `-O3` binary division/branch/taint/DIT/wipe invariants (`audit-crypto-asm.py`), SIMD-vs-scalar parity across all backends (ASan+UBSan + Rosetta `x86_64` + `AVX2` + Welch's `t`-test `dudect-crypto.c`).
+- **Assumed in the TCB (outside the formal proof boundary):** soundness of Z3, CBMC, and LLVM/GCC backends outside audited instruction patterns; CPU silicon implementation of `PSTATE.DIT` / AES-NI / PMULL / NEON / AVX2 instructions; OS CSPRNG (`SecRandomCopyBytes` / `getrandom`).

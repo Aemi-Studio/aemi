@@ -53,8 +53,10 @@ static inline uint8_t xtime(uint8_t x) {
 
 void adf_aes_expand_key_scalar(adf_aes_gcm_ctx_t *ctx, const uint8_t *key, size_t key_len) {
     static const uint8_t rcon[10] = {0x01u, 0x02u, 0x04u, 0x08u, 0x10u, 0x20u, 0x40u, 0x80u, 0x1bu, 0x36u};
-    const size_t nk = key_len / 4u;  // 4 for AES-128, 8 for AES-256
-    const size_t nr = nk + 6u;       // 10 or 14
+    const size_t nk = key_len >> 2u;              // 4 for AES-128, 8 for AES-256
+    const size_t nk_mask = nk - 1u;               // 3 or 7 (division-free)
+    const unsigned int nk_shift = (nk == 4u) ? 2u : 3u;
+    const size_t nr = nk + 6u;                    // 10 or 14
     const size_t total_words = 4u * (nr + 1u);
 
     uint8_t w[60][4];
@@ -67,13 +69,13 @@ void adf_aes_expand_key_scalar(adf_aes_gcm_ctx_t *ctx, const uint8_t *key, size_
     for (size_t i = nk; i < total_words; i++) {
         uint8_t temp[4];
         memcpy(temp, w[i - 1u], 4u);
-        if ((i % nk) == 0u) {
+        if ((i & nk_mask) == 0u) {
             const uint8_t t0 = temp[0];
-            temp[0] = (uint8_t)(ct_aes_sbox(temp[1]) ^ rcon[(i / nk) - 1u]);
+            temp[0] = (uint8_t)(ct_aes_sbox(temp[1]) ^ rcon[(i >> nk_shift) - 1u]);
             temp[1] = ct_aes_sbox(temp[2]);
             temp[2] = ct_aes_sbox(temp[3]);
             temp[3] = ct_aes_sbox(t0);
-        } else if (nk > 6u && (i % nk) == 4u) {
+        } else if (nk > 6u && (i & nk_mask) == 4u) {
             temp[0] = ct_aes_sbox(temp[0]);
             temp[1] = ct_aes_sbox(temp[1]);
             temp[2] = ct_aes_sbox(temp[2]);

@@ -27,5 +27,11 @@
 (define-fun ct_cmov () (_ BitVec 8) (bvxor dst (bvand mask8 (bvxor dst src))))
 (define-fun spec_cmov () (_ BitVec 8) (ite (= cond (_ bv0 8)) dst src))
 
+; 1. Non-vacuity witness: model + preconditions must be satisfiable (expected: sat)
+(check-sat)
+
+; 2. Safety theorem: negated invariant must admit zero counterexamples (expected: unsat)
+(push 1)
 (assert (not (and (= ct_eq32 spec_eq32) (= argon2_eq spec_eq8) (= kernels_eq spec_eq8) (= ct_cmov spec_cmov))))
 (check-sat)
+(pop 1)

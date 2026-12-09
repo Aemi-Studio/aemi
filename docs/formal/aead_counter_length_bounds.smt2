@@ -35,5 +35,11 @@
 (define-fun cc_blocks () (_ BitVec 64) (bvlshr (bvadd cc_len (_ bv63 64)) (_ bv6 64)))
 (define-fun cc_ctr_ok () Bool (bvule cc_blocks (_ bv4294967295 64)))
 
+; 1. Non-vacuity witness: model + preconditions must be satisfiable (expected: sat)
+(check-sat)
+
+; 2. Safety theorem: negated invariant must admit zero counterexamples (expected: unsat)
+(push 1)
 (assert (not (and hex_ok gcm_ctr_ok gcm_bits_ok cc_ctr_ok)))
 (check-sat)
+(pop 1)

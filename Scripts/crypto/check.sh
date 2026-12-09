@@ -39,3 +39,11 @@ fi
 if command -v python3 >/dev/null 2>&1 && command -v z3 >/dev/null 2>&1; then
     python3 "$AEMI_ROOT/Scripts/prove-crypto-kernels.py"
 fi
+
+if command -v python3 >/dev/null 2>&1; then
+    python3 "$AEMI_ROOT/Scripts/check-formal-constants.py"
+fi
+
+if command -v cbmc >/dev/null 2>&1; then
+    bash "$AEMI_ROOT/Scripts/run-cbmc-proofs.sh"
+fi

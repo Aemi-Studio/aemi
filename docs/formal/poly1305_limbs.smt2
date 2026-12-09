@@ -28,8 +28,14 @@
 (define-fun max_u64 () Int 18446744073709551615)
 (define-fun max_u32 () Int 4294967295)
 
+; 1. Non-vacuity witness: model + preconditions must be satisfiable (expected: sat)
+(check-sat)
+
+; 2. Safety theorem: negated invariant must admit zero counterexamples (expected: unsat)
+(push 1)
 (assert (not (and
   (<= d0 max_u64) (<= d1 max_u64) (<= d2 max_u64) (<= d3 max_u64) (<= d4 max_u64)
   (<= c0 max_u32) (<= c1 max_u32) (<= c2 max_u32) (<= c3 max_u32) (<= c4 max_u32)
   (<= (+ 67108863 (* c4 5)) max_u32))))
 (check-sat)
+(pop 1)

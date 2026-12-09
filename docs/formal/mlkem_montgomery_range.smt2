@@ -13,5 +13,12 @@
 (define-fun red_bound () Bool
   (=> (and (<= -3329 b) (<= b 3329))
       (and (<= (* -32767 3329) p) (<= p (* 32767 3329)))))
+
+; 1. Non-vacuity witness: model + preconditions must be satisfiable (expected: sat)
+(check-sat)
+
+; 2. Safety theorem: negated invariant must admit zero counterexamples (expected: unsat)
+(push 1)
 (assert (not (and no_sat red_bound)))
 (check-sat)
+(pop 1)

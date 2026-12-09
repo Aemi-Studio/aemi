@@ -38,5 +38,11 @@
   (and (<= (- max_i16) (+ ia ib)) (<= (+ ia ib) max_i16)
        (<= (- max_i16) (- ib ia)) (<= (- ib ia) max_i16)))
 
+; 1. Non-vacuity witness: model + preconditions must be satisfiable (expected: sat)
+(check-sat)
+
+; 2. Safety theorem: negated invariant must admit zero counterexamples (expected: unsat)
+(push 1)
 (assert (not (and fwd_ok acc_ok inv_ok)))
 (check-sat)
+(pop 1)

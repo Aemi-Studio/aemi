@@ -12,11 +12,17 @@
 
 #include <arm_neon.h>
 
+static inline int16x8_t neon_mul_lo_s16(int16x8_t a, int16x8_t b) {
+    // Modular low-16-bit lane multiplication via uint16x8_t: compiles to the identical
+    // `mul.8h` instruction while avoiding signed-overflow UBSan traps in GCC's arm_neon.h.
+    return vreinterpretq_s16_u16(vmulq_u16(vreinterpretq_u16_s16(a), vreinterpretq_u16_s16(b)));
+}
+
 static inline int16x8_t neon_fqmul(int16x8_t a, int16x8_t b) {
     const int16x8_t vq = vdupq_n_s16((int16_t)ADF_MLKEM_Q);
     const int16x8_t vqinv = vdupq_n_s16((int16_t)ADF_MLKEM_QINV);
-    const int16x8_t lo = vmulq_s16(a, b);
-    const int16x8_t t = vmulq_s16(lo, vqinv);
+    const int16x8_t lo = neon_mul_lo_s16(a, b);
+    const int16x8_t t = neon_mul_lo_s16(lo, vqinv);
     const int16x8_t hi_ab = vqdmulhq_s16(a, b);
     const int16x8_t hi_tq = vqdmulhq_s16(t, vq);
     return vhsubq_s16(hi_ab, hi_tq);
@@ -24,9 +30,9 @@ static inline int16x8_t neon_fqmul(int16x8_t a, int16x8_t b) {
 
 static inline int16x8_t neon_barrett_reduce(int16x8_t a) {
     const int16x8_t vv = vdupq_n_s16(20159);
-    const int16x8_t vq = vdupq_n_s16((int16_t)ADF_MLKEM_Q);
+    const uint16x8_t vq = vdupq_n_u16((uint16_t)ADF_MLKEM_Q);
     const int16x8_t t = vrshrq_n_s16(vqdmulhq_s16(a, vv), 11);
-    return vmlsq_s16(a, t, vq);
+    return vreinterpretq_s16_u16(vmlsq_u16(vreinterpretq_u16_s16(a), vreinterpretq_u16_s16(t), vq));
 }
 
 void adf_mlkem_ntt_neon(int16_t r[256]) {

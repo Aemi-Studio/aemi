@@ -36,5 +36,11 @@
        (bvsle (_ bv0 16) canon)
        (bvslt canon q16)))
 
+; 1. Non-vacuity witness: model + preconditions must be satisfiable (expected: sat)
+(check-sat)
+
+; 2. Safety theorem: negated invariant must admit zero counterexamples (expected: unsat)
+(push 1)
 (assert (not (and ok_bar ok_canon (= bar_ne bar_sc) (= bar_av bar_sc))))
 (check-sat)
+(pop 1)

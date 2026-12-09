@@ -3,30 +3,106 @@
 Formal verification runner for Aemi cryptographic kernels (`CAemiMLKEM`, `CAemiAEAD`,
 `CAemiArgon2`, `CAemiKernels`).
 
-1. Executes every standalone SMT-LIB2 specification in `docs/formal/*.smt2` with Z3 (`UNSAT` = proved).
-2. Runs exhaustive finite-domain proofs for ML-KEM Compress_d (∀x∈[0,3328]) and AES S-box (∀x∈[0,255]).
-3. Runs the GF(2)-bilinear basis completeness proof for 2-CLMUL Karatsuba GHASH (∀(X,H)∈GF(2^128)^2 = 2^256 pairs).
+1. Executes every standalone SMT-LIB2 specification in `docs/formal/*.smt2` with Z3:
+   - First `(check-sat)` MUST return `sat` (non-vacuity witness: premises are consistent).
+   - Second `(check-sat)` MUST return `unsat` (zero counterexamples to the safety theorem).
+2. Runs negative/mutant proof tests against EVERY `.smt2` specification: mutates a key constant,
+   bound, or operator and asserts Z3 returns `sat` (proving each spec actually rejects violations).
+3. Runs exhaustive finite-domain proofs for ML-KEM Compress_d (∀x∈[0,3328]) and AES S-box (∀x∈[0,255]).
+4. Runs the GF(2)-bilinear basis completeness proof for 2-CLMUL Karatsuba GHASH (2^256 pairs).
 """
 
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAL_DIR = ROOT / "docs/formal"
 
+# One intentional bug mutation per .smt2 spec: Z3 MUST return `sat` (catching the bug).
+NEGATIVE_MUTANTS = {
+    "aead_counter_length_bounds.smt2": (
+        "#x0000000fffffffe0",
+        "#x0000001000000000",  # allows GCM plaintext = 2^36 B -> 32-bit counter wraps to J0!
+        "GCM plaintext cap raised by 32 B (counter wrap)",
+    ),
+    "constant_time_primitives.smt2": (
+        "(_ bv31 32)",
+        "(_ bv30 32)",  # wrong shift breaks ct_eq32/cmov exactness
+        "CT shift off by 1 (>>30 instead of >>31)",
+    ),
+    "mlkem_barrett_canon.smt2": (
+        "(_ bv20159 32)",
+        "(_ bv20158 32)",  # wrong Barrett multiplier breaks congruence/bound
+        "Barrett multiplier off by 1 (20158 instead of 20159)",
+    ),
+    "mlkem_montgomery_range.smt2": (
+        "(<= a 32767)",
+        "(<= a 32768)",  # a = 32768, b = 32768 -> a*b = 2^30 saturates SQDMULH!
+        "Operand bound widened to 32768 (SQDMULH saturation)",
+    ),
+    "mlkem_montgomery_simd.smt2": (
+        "(bvneg (_ bv3327 16))",
+        "(bvneg (_ bv3325 16))",  # wrong q^-1 mod 2^16 breaks Montgomery congruence
+        "Montgomery QINV mutated (-3325 instead of -3327)",
+    ),
+    "mlkem_ntt_bounds.smt2": (
+        "(<= c0 q)",
+        "(<= c0 10000)",  # excessive input bound overflows int16 across 7 layers
+        "NTT input bound widened to 10000 (int16 overflow)",
+    ),
+    "poly1305_limbs.smt2": (
+        "(define-fun h0 () Int 134217727)",
+        "(define-fun h0 () Int 4294967295)",  # unreduced 32-bit h0 overflows c0/h0+5*c4!
+        "Poly1305 unreduced 32-bit limb h0 (2^32-1 overflows carry bound)",
+    ),
+    "poly1305_reduction.smt2": (
+        "(bvadd h0 (_ bv5 32))",
+        "(bvadd h0 (_ bv4 32))",  # wrong reduction offset (+4 instead of +5)
+        "Poly1305 reduction offset mutated (+4 instead of +5)",
+    ),
+}
 
-def run_smt_file(path: Path) -> None:
-    z3 = shutil.which("z3")
-    if not z3:
-        sys.exit("FAIL: z3 not found on PATH")
+
+def run_z3(z3: str, path: Path) -> list[str]:
     proc = subprocess.run([z3, str(path)], text=True, capture_output=True, check=False)
-    out = proc.stdout.strip()
-    if proc.returncode != 0 or out != "unsat":
-        print(f"FAIL [{path.name}]: z3 rc={proc.returncode} stdout={out!r} stderr={proc.stderr!r}")
+    if proc.returncode != 0:
+        print(f"FAIL [{path.name}]: z3 rc={proc.returncode} stderr={proc.stderr!r}")
         sys.exit(1)
-    print(f"PROVED [SMT-LIB2 / Z3 UNSAT] {path.relative_to(ROOT)}")
+    return [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+
+
+def run_smt_file(z3: str, path: Path) -> None:
+    lines = run_z3(z3, path)
+    if lines != ["sat", "unsat"]:
+        print(f"FAIL [{path.name}]: expected ['sat', 'unsat'] (non-vacuity + proof), got {lines!r}")
+        sys.exit(1)
+    print(f"PROVED [SMT-LIB2 / Z3 sat-witness + UNSAT] {path.relative_to(ROOT)}")
+
+
+def run_negative_mutants(z3: str, smt_files: list[Path]) -> None:
+    names = {p.name for p in smt_files}
+    missing = names - set(NEGATIVE_MUTANTS)
+    if missing:
+        sys.exit(f"FAIL: missing negative mutant tests for: {sorted(missing)}")
+    with tempfile.TemporaryDirectory(prefix="aemi-smt-mutants-") as tmp:
+        for path in smt_files:
+            old, new, desc = NEGATIVE_MUTANTS[path.name]
+            src = path.read_text()
+            if old not in src:
+                sys.exit(f"FAIL: mutant pattern {old!r} not found in {path.name}")
+            mutated = src.replace(old, new, 1)
+            mut_path = Path(tmp) / path.name
+            mut_path.write_text(mutated)
+            lines = run_z3(z3, mut_path)
+            if lines != ["sat", "sat"]:
+                sys.exit(
+                    f"FAIL [mutant {path.name} ({desc})]: expected ['sat', 'sat'] "
+                    f"(bug caught), got {lines!r}"
+                )
+            print(f"CAUGHT [SMT mutant -> sat] {path.name}: {desc}")
 
 
 def prove_mlkem_compress_and_aes_sbox() -> None:
@@ -133,10 +209,14 @@ def prove_ghash_2clmul_all_2_to_256() -> None:
 
 
 if __name__ == "__main__":
+    z3 = shutil.which("z3")
+    if not z3:
+        sys.exit("FAIL: z3 not found on PATH")
     smt_files = sorted(FORMAL_DIR.glob("*.smt2"))
     assert smt_files, "No .smt2 specifications found in docs/formal/"
     for smt_file in smt_files:
-        run_smt_file(smt_file)
+        run_smt_file(z3, smt_file)
+    run_negative_mutants(z3, smt_files)
     prove_mlkem_compress_and_aes_sbox()
     prove_ghash_2clmul_all_2_to_256()
-    print(f"\nALL {len(smt_files)} SMT-LIB2 SPECIFICATIONS + 3 ALGEBRAIC PROOFS VERIFIED!")
+    print(f"\nALL {len(smt_files)} SMT-LIB2 SPECS (sat-witness + UNSAT + {len(smt_files)} mutants) + 3 ALGEBRAIC PROOFS VERIFIED!")

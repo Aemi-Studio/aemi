@@ -173,7 +173,7 @@ jobs:
           CC=clang bash Scripts/pair-set-check.sh
           CC=clang bash Scripts/checksum-kernels-check.sh
           CC=clang sh Scripts/argon2/check.sh
-          apt-get update -qq && apt-get install -y -qq z3 >/dev/null 2>&1 || true
+          apt-get update -qq && apt-get install -y -qq z3 cbmc >/dev/null
           CC=clang sh Scripts/crypto/check.sh
       - name: Fuzzing, 60 s per target
         run: FUZZ_CLANG=clang bash Scripts/kernels-fuzz.sh 60

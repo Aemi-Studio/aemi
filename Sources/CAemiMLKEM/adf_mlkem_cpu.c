@@ -243,7 +243,7 @@ int adf_mlkem_equal(const uint8_t *a, const uint8_t *b, size_t len) {
     }
     // Barrier prevents the compiler from transforming constant-time mask into a branch.
     __asm__ __volatile__("" : "+r"(diff));
-    return (int)((diff - 1u) >> 31u);
+    return (int)(1u - ((diff | (0u - diff)) >> 31u));
 }
 
 void adf_mlkem_cmov(uint8_t *dst, const uint8_t *src, size_t len, uint8_t cond) {

@@ -121,6 +121,7 @@ static uint64_t adf_x86_features(void) {
     ADF_CPUID("ssse3", ADF_CPU_SSSE3)
     ADF_CPUID("sse4.2", ADF_CPU_SSE42)
     ADF_CPUID("pclmul", ADF_CPU_PCLMUL)
+    ADF_CPUID("aes", ADF_CPU_AESNI)
     ADF_CPUID("avx", ADF_CPU_AVX)
     ADF_CPUID("avx2", ADF_CPU_AVX2)
     ADF_CPUID("bmi2", ADF_CPU_BMI2)

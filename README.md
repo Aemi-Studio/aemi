@@ -37,7 +37,7 @@ Pin a specific `revision:` for reproducible builds.
 | Application & UI | `Aemi`, `AemiCore`, `AemiUI`, `AemiFoundation`, `AemiColor` |
 | Macros | `InternedStrings`, `Loggable`, `AemiMacroSupport` |
 | Kernels & Bytes | `CAemiKernels`, `AemiKernels`, `AemiKernel`, `AemiUnicode`, `AemiText`, `AemiInterner`, `AemiLexers`, `AemiDiff` |
-| Systems & Crypto | `AemiIO`, `AemiFileSystem`, `AemiProcess`, `AemiRuntime`, `AemiMetrics`, `AemiDigest`, `AemiArgon2`, `AemiMLKEM` |
+| Systems & Crypto | `AemiIO`, `AemiFileSystem`, `AemiProcess`, `AemiRuntime`, `AemiMetrics`, `AemiDigest`, `AemiArgon2`, `AemiMLKEM`, `AemiAEAD` |
 | Testing | `AemiTesting`, `AemiTestKit`, `AemiTestKitSeams`, `CAemiTestKitMalloc` |
 | Build Plugins | `Format`, `Lint`, `LintBuild` |
 

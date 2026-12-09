@@ -7,6 +7,7 @@
 
 #include "adf_mlkem_internal.h"
 
+#include <CAemiCPU.h>
 #include <string.h>
 
 static const uint64_t keccak_rc[24] = {
@@ -273,29 +274,37 @@ void adf_shake256_squeezeblocks(uint8_t *out, size_t nblocks, adf_keccak_state_t
 }
 
 void adf_sha3_256(uint8_t out[32], const uint8_t *input, size_t input_len) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint64_t st[25];
     keccak_absorb_once(st, ADF_KECCAK_RATE_SHA3_256, input, input_len, 0x06u);
     keccak_squeeze(out, 32u, st, ADF_KECCAK_RATE_SHA3_256);
     adf_mlkem_wipe(st, sizeof(st));
+    adf_cpu_timing_safe_end(token);
 }
 
 void adf_sha3_512(uint8_t out[64], const uint8_t *input, size_t input_len) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint64_t st[25];
     keccak_absorb_once(st, ADF_KECCAK_RATE_SHA3_512, input, input_len, 0x06u);
     keccak_squeeze(out, 64u, st, ADF_KECCAK_RATE_SHA3_512);
     adf_mlkem_wipe(st, sizeof(st));
+    adf_cpu_timing_safe_end(token);
 }
 
 void adf_shake128(uint8_t *out, size_t out_len, const uint8_t *input, size_t input_len) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint64_t st[25];
     keccak_absorb_once(st, ADF_KECCAK_RATE_SHAKE128, input, input_len, 0x1fu);
     keccak_squeeze(out, out_len, st, ADF_KECCAK_RATE_SHAKE128);
     adf_mlkem_wipe(st, sizeof(st));
+    adf_cpu_timing_safe_end(token);
 }
 
 void adf_shake256(uint8_t *out, size_t out_len, const uint8_t *input, size_t input_len) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint64_t st[25];
     keccak_absorb_once(st, ADF_KECCAK_RATE_SHAKE256, input, input_len, 0x1fu);
     keccak_squeeze(out, out_len, st, ADF_KECCAK_RATE_SHAKE256);
     adf_mlkem_wipe(st, sizeof(st));
+    adf_cpu_timing_safe_end(token);
 }

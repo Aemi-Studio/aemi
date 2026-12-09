@@ -7,6 +7,7 @@
 
 #include "adf_aead_internal.h"
 
+#include <CAemiCPU.h>
 #include <string.h>
 
 static inline uint32_t rotl32(uint32_t x, unsigned int n) {
@@ -22,6 +23,7 @@ static inline uint32_t rotl32(uint32_t x, unsigned int n) {
     } while (0)
 
 void adf_chacha20_block(uint8_t out[64], const uint8_t key[32], uint32_t counter, const uint8_t nonce[12]) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint32_t s[16];
     s[0] = 0x61707865u; s[1] = 0x3320646eu; s[2] = 0x79622d32u; s[3] = 0x6b206574u;
     for (size_t i = 0u; i < 8u; i++) {
@@ -49,6 +51,7 @@ void adf_chacha20_block(uint8_t out[64], const uint8_t key[32], uint32_t counter
     }
     adf_aead_wipe(s, sizeof(s));
     adf_aead_wipe(x, sizeof(x));
+    adf_cpu_timing_safe_end(token);
 }
 
 void adf_chacha20_xor_scalar(

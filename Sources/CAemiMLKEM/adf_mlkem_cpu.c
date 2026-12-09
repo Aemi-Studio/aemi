@@ -225,34 +225,41 @@ void adf_mlkem_basemul_acc(
     adf_cpu_timing_safe_end(token);
 }
 
+/// `memset` reached through a volatile function pointer so the optimiser cannot eliminate the wipe.
+static void *(*const volatile adf_mlkem_memset)(void *, int, size_t) = memset;
+
 void adf_mlkem_wipe(void *ptr, size_t len) {
     if (ptr == NULL || len == 0u) {
         return;
     }
-    volatile uint8_t *p = (volatile uint8_t *)ptr;
-    for (size_t i = 0; i < len; i++) {
-        p[i] = 0u;
-    }
+    (void)adf_mlkem_memset(ptr, 0, len);
     __asm__ __volatile__("" : : "r"(ptr) : "memory");
 }
 
 int adf_mlkem_equal(const uint8_t *a, const uint8_t *b, size_t len) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint32_t diff = 0u;
     for (size_t i = 0; i < len; i++) {
         diff |= (uint32_t)(a[i] ^ b[i]);
+        // Per-iteration barrier prevents the compiler from inserting an early-exit branch.
+        __asm__ __volatile__("" : "+r"(diff));
     }
-    // Barrier prevents the compiler from transforming constant-time mask into a branch.
-    __asm__ __volatile__("" : "+r"(diff));
-    return (int)(1u - ((diff | (0u - diff)) >> 31u));
+    const int eq = (int)(1u - ((diff | (0u - diff)) >> 31u));
+    adf_cpu_timing_safe_end(token);
+    return eq;
 }
 
 void adf_mlkem_cmov(uint8_t *dst, const uint8_t *src, size_t len, uint8_t cond) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     // Convert any nonzero `cond` into mask 0xFF, or 0x00 if zero, without branching.
     uint32_t c = (uint32_t)cond;
     uint32_t mask32 = (uint32_t)(-(int32_t)((c | (0u - c)) >> 31u));
     __asm__ __volatile__("" : "+r"(mask32));
     const uint8_t mask = (uint8_t)mask32;
     for (size_t i = 0; i < len; i++) {
-        dst[i] ^= (uint8_t)(mask & (dst[i] ^ src[i]));
+        uint8_t delta = (uint8_t)(mask & (dst[i] ^ src[i]));
+        __asm__ __volatile__("" : "+r"(delta));
+        dst[i] ^= delta;
     }
+    adf_cpu_timing_safe_end(token);
 }

@@ -57,24 +57,28 @@ const char *adf_aead_backend_name(int backend) {
     }
 }
 
+/// `memset` reached through a volatile function pointer so the optimiser cannot eliminate the wipe.
+static void *(*const volatile adf_aead_memset)(void *, int, size_t) = memset;
+
 void adf_aead_wipe(void *ptr, size_t len) {
     if (ptr == NULL || len == 0u) {
         return;
     }
-    volatile uint8_t *p = (volatile uint8_t *)ptr;
-    for (size_t i = 0u; i < len; i++) {
-        p[i] = 0u;
-    }
+    (void)adf_aead_memset(ptr, 0, len);
     __asm__ __volatile__("" : : "r"(ptr) : "memory");
 }
 
 int adf_aead_equal(const uint8_t *a, const uint8_t *b, size_t len) {
+    const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     uint32_t diff = 0u;
     for (size_t i = 0u; i < len; i++) {
         diff |= (uint32_t)(a[i] ^ b[i]);
+        // Per-iteration barrier prevents the compiler from inserting an early-exit branch.
+        __asm__ __volatile__("" : "+r"(diff));
     }
-    __asm__ __volatile__("" : "+r"(diff));
-    return (int)(1u - ((diff | (0u - diff)) >> 31u));
+    const int eq = (int)(1u - ((diff | (0u - diff)) >> 31u));
+    adf_cpu_timing_safe_end(token);
+    return eq;
 }
 
 static void aes_ecb_resolved(const adf_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]) {
@@ -204,6 +208,8 @@ static void gcm_compute_tag(
         tag[i] = (uint8_t)(ghash_bytes[i] ^ s0[i]);
     }
     adf_aead_wipe(s0, sizeof(s0));
+    adf_aead_wipe(ghash_bytes, sizeof(ghash_bytes));
+    adf_aead_wipe(j0, sizeof(j0));
 }
 
 int adf_aes_gcm_seal(

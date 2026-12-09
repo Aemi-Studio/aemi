@@ -100,6 +100,7 @@ let package = Package(
         .library(name: "AemiDiff", targets: ["AemiDiff"]),
         .library(name: "AemiColor", targets: ["AemiColor"]),
         .library(name: "AemiArgon2", targets: ["AemiArgon2"]),
+        .library(name: "AemiMLKEM", targets: ["AemiMLKEM"]),
         .library(name: "AemiDigest", targets: ["AemiDigest"]),
         .library(name: "AemiRuntime", targets: ["AemiRuntime"]),
         .library(name: "AemiMacroSupport", targets: ["AemiMacroSupport"]),
@@ -196,6 +197,17 @@ let package = Package(
         .target(
             name: "AemiArgon2",
             dependencies: ["CAemiArgon2"],
+            swiftSettings: strictSettings,
+            plugins: libraryBuildPlugins
+        ),
+        .target(
+            name: "CAemiMLKEM",
+            dependencies: ["CAemiCPU"],
+            cSettings: strictCSettings + [.unsafeFlags(["-O3"], .when(configuration: .release))]
+        ),
+        .target(
+            name: "AemiMLKEM",
+            dependencies: ["CAemiMLKEM"],
             swiftSettings: strictSettings,
             plugins: libraryBuildPlugins
         ),
@@ -309,6 +321,11 @@ let package = Package(
         .testTarget(
             name: "AemiArgon2Tests",
             dependencies: ["AemiArgon2", "CAemiArgon2", "AemiTestKit"],
+            swiftSettings: testSettings
+        ),
+        .testTarget(
+            name: "AemiMLKEMTests",
+            dependencies: ["AemiMLKEM", "CAemiMLKEM", "AemiTestKit"],
             swiftSettings: testSettings
         ),
         .testTarget(name: "AemiColorTests", dependencies: ["AemiColor"], swiftSettings: testSettings),

@@ -43,83 +43,77 @@ struct AEADTests {
         $0 != .fastest && $0 != .arm64Crypto && $0 != .x86AESNI && $0.isAvailableForChaCha
     }
 
+    private func assertGCMVector(
+        backend: AEADBackend,
+        keyHex: String,
+        ivHex: String,
+        aadHex: String,
+        ptHex: String,
+        ctHex: String,
+        tagHex: String
+    ) throws {
+        let key = try AESGCM.Key(rawKey: fromHex(keyHex), backend: backend)
+        let iv = fromHex(ivHex)
+        let aad = fromHex(aadHex)
+        let pt = fromHex(ptHex)
+        let box = try key.seal(nonce: iv, plaintext: pt, aad: aad)
+        #expect(box.ciphertext == fromHex(ctHex))
+        #expect(box.tag == fromHex(tagHex))
+        #expect(try key.open(nonce: iv, ciphertext: box.ciphertext, tag: box.tag, aad: aad) == pt)
+    }
+
     @Test("NIST SP 800-38D AES-128-GCM and AES-256-GCM known-answer vectors", arguments: aesBackends)
     func nistAesGcmVectors(backend: AEADBackend) throws {
         // Test Case 1: AES-128-GCM, empty PT & AAD
-        do {
-            let key = try AESGCM.Key(rawKey: [UInt8](repeating: 0, count: 16), backend: backend)
-            let box = try key.seal(nonce: [UInt8](repeating: 0, count: 12), plaintext: [], aad: [])
-            #expect(box.ciphertext.isEmpty)
-            #expect(box.tag == fromHex("58e2fccefa7e3061367f1d57a4e7455a"))
-            #expect(try key.open(nonce: [UInt8](repeating: 0, count: 12), ciphertext: [], tag: box.tag).isEmpty)
-        }
+        try assertGCMVector(
+            backend: backend,
+            keyHex: "00000000000000000000000000000000",
+            ivHex: "000000000000000000000000",
+            aadHex: "",
+            ptHex: "",
+            ctHex: "",
+            tagHex: "58e2fccefa7e3061367f1d57a4e7455a"
+        )
         // Test Case 3: AES-128-GCM, 64-byte PT
-        do {
-            let k = fromHex("feffe9928665731c6d6a8f9467308308")
-            let iv = fromHex("cafebabefacedbaddecaf888")
-            let pt = fromHex(
-                "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72"
-                    + "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255"
-            )
-            let expectedCT = fromHex(
-                "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e"
-                    + "21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091473f5985"
-            )
-            let expectedTag = fromHex("4d5c2af327cd64a62cf35abd2ba6fab4")
-            let key = try AESGCM.Key(rawKey: k, backend: backend)
-            let box = try key.seal(nonce: iv, plaintext: pt, aad: [])
-            #expect(box.ciphertext == expectedCT)
-            #expect(box.tag == expectedTag)
-            #expect(try key.open(nonce: iv, ciphertext: box.ciphertext, tag: box.tag) == pt)
-        }
+        try assertGCMVector(
+            backend: backend,
+            keyHex: "feffe9928665731c6d6a8f9467308308",
+            ivHex: "cafebabefacedbaddecaf888",
+            aadHex: "",
+            ptHex:
+                "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255",
+            ctHex:
+                "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091473f5985",
+            tagHex: "4d5c2af327cd64a62cf35abd2ba6fab4"
+        )
         // Test Case 4: AES-128-GCM, 60-byte PT + 20-byte AAD
-        do {
-            let k = fromHex("feffe9928665731c6d6a8f9467308308")
-            let iv = fromHex("cafebabefacedbaddecaf888")
-            let aad = fromHex("feedfacedeadbeeffeedfacedeadbeefabaddad2")
-            let pt = fromHex(
-                "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72"
-                    + "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39"
-            )
-            let expectedCT = fromHex(
-                "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e"
-                    + "21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091"
-            )
-            let expectedTag = fromHex("5bc94fbc3221a5db94fae95ae7121a47")
-            let key = try AESGCM.Key(rawKey: k, backend: backend)
-            let box = try key.seal(nonce: iv, plaintext: pt, aad: aad)
-            #expect(box.ciphertext == expectedCT)
-            #expect(box.tag == expectedTag)
-            #expect(try key.open(nonce: iv, ciphertext: box.ciphertext, tag: box.tag, aad: aad) == pt)
-        }
+        try assertGCMVector(
+            backend: backend,
+            keyHex: "feffe9928665731c6d6a8f9467308308",
+            ivHex: "cafebabefacedbaddecaf888",
+            aadHex: "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+            ptHex:
+                "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+            ctHex:
+                "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091",
+            tagHex: "5bc94fbc3221a5db94fae95ae7121a47"
+        )
         // Test Case 16: AES-256-GCM, 60-byte PT + 20-byte AAD
-        do {
-            let k = fromHex("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308")
-            let iv = fromHex("cafebabefacedbaddecaf888")
-            let aad = fromHex("feedfacedeadbeeffeedfacedeadbeefabaddad2")
-            let pt = fromHex(
-                "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72"
-                    + "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39"
-            )
-            let expectedCT = fromHex(
-                "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa"
-                    + "8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662"
-            )
-            let expectedTag = fromHex("76fc6ece0f4e1768cddf8853bb2d551b")
-            let key = try AESGCM.Key(rawKey: k, backend: backend)
-            let box = try key.seal(nonce: iv, plaintext: pt, aad: aad)
-            #expect(box.ciphertext == expectedCT)
-            #expect(box.tag == expectedTag)
-            #expect(try key.open(nonce: iv, ciphertext: box.ciphertext, tag: box.tag, aad: aad) == pt)
-        }
+        try assertGCMVector(
+            backend: backend,
+            keyHex: "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+            ivHex: "cafebabefacedbaddecaf888",
+            aadHex: "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+            ptHex:
+                "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+            ctHex:
+                "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662",
+            tagHex: "76fc6ece0f4e1768cddf8853bb2d551b"
+        )
         // RFC 9001 Appendix A.2 QUIC Initial Header Protection AES-128-ECB vector
-        do {
-            let hpKey = fromHex("9f50449e04a0e810283a1e9933adedd2")
-            let sample = fromHex("d1b1c98dd7689fb8ec11d242b123dc9b")
-            let key = try AESGCM.Key(rawKey: hpKey, backend: backend)
-            let mask = try key.ecbBlock(sample)
-            #expect(Array(mask[0 ..< 5]) == fromHex("437b9aec36"))
-        }
+        let hpKey = try AESGCM.Key(rawKey: fromHex("9f50449e04a0e810283a1e9933adedd2"), backend: backend)
+        let mask = try hpKey.ecbBlock(fromHex("d1b1c98dd7689fb8ec11d242b123dc9b"))
+        #expect(Array(mask[0 ..< 5]) == fromHex("437b9aec36"))
     }
 
     @Test("RFC 8439 §2.8.2 ChaCha20-Poly1305 known-answer vector", arguments: chachaBackends)

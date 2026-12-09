@@ -21,8 +21,10 @@ static const uint64_t keccak_rc_neon[24] = {
     0x8000000080008081ULL, 0x8000000000008080ULL, 0x0000000080000001ULL, 0x8000000080008008ULL
 };
 
-#if !defined(__ARM_FEATURE_SHA3)
+#if !defined(__ARM_FEATURE_SHA3) && defined(__clang__)
 __attribute__((target("sha3")))
+#elif !defined(__ARM_FEATURE_SHA3)
+__attribute__((target("+sha3")))
 #endif
 void adf_keccak_f1600_x2_neon_sha3(uint64_t s0[25], uint64_t s1[25]) {
     uint64x2_t a[25];

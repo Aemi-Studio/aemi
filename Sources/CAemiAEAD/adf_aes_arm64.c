@@ -14,8 +14,10 @@
 #include <arm_neon.h>
 #include <string.h>
 
-#if !defined(__ARM_FEATURE_AES)
+#if !defined(__ARM_FEATURE_AES) && defined(__clang__)
 #define ADF_ARM64_AES_ATTR __attribute__((target("aes")))
+#elif !defined(__ARM_FEATURE_AES)
+#define ADF_ARM64_AES_ATTR __attribute__((target("+aes")))
 #else
 #define ADF_ARM64_AES_ATTR
 #endif

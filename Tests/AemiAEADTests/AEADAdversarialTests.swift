@@ -174,7 +174,8 @@ struct AEADAdversarialTests {
         var ctx = adf_aes_gcm_ctx_t()
         let key = [UInt8](repeating: 1, count: 32)
         let nonce = [UInt8](repeating: 2, count: 12)
-        var dummy: UInt8 = 0
+        let dummyIn: [UInt8] = [0]
+        var dummyOut: [UInt8] = [0]
         var tag = [UInt8](repeating: 0, count: 16)
         #expect(adf_aes_gcm_init(&ctx, key, 16, AEADBackend.fastest.rawValue) == ADF_AEAD_OK.rawValue)
         defer { adf_aes_gcm_wipe(&ctx) }
@@ -184,26 +185,26 @@ struct AEADAdversarialTests {
             let tooLongAAD = Int(ADF_AES_GCM_MAX_AAD_BYTES) + 1
             let tooLongCC = Int(ADF_CHACHA20_MAX_PLAINTEXT_BYTES) + 1
             #expect(
-                adf_aes_gcm_seal(&ctx, nonce, &dummy, 0, &dummy, tooLongGCM, &dummy, &tag)
+                adf_aes_gcm_seal(&ctx, nonce, dummyIn, 0, dummyIn, tooLongGCM, &dummyOut, &tag)
                     == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
-                adf_aes_gcm_open(&ctx, nonce, &dummy, 0, &dummy, tooLongGCM, tag, &dummy)
+                adf_aes_gcm_open(&ctx, nonce, dummyIn, 0, dummyIn, tooLongGCM, tag, &dummyOut)
                     == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
-                adf_aes_gcm_seal(&ctx, nonce, &dummy, tooLongAAD, &dummy, 0, &dummy, &tag)
+                adf_aes_gcm_seal(&ctx, nonce, dummyIn, tooLongAAD, dummyIn, 0, &dummyOut, &tag)
                     == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
                 adf_chacha20_poly1305_seal(
                     key,
                     nonce,
-                    &dummy,
+                    dummyIn,
                     0,
-                    &dummy,
+                    dummyIn,
                     tooLongCC,
-                    &dummy,
+                    &dummyOut,
                     &tag,
                     AEADBackend.fastest.rawValue
                 ) == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
@@ -212,12 +213,12 @@ struct AEADAdversarialTests {
                 adf_chacha20_poly1305_open(
                     key,
                     nonce,
-                    &dummy,
+                    dummyIn,
                     0,
-                    &dummy,
+                    dummyIn,
                     tooLongCC,
                     tag,
-                    &dummy,
+                    &dummyOut,
                     AEADBackend.fastest.rawValue
                 ) == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )

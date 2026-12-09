@@ -120,6 +120,9 @@ public enum ChaCha20Poly1305 {
                     }
                 }
             }
+            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+                throw .inputTooLong
+            }
             guard status == ADF_AEAD_OK.rawValue else {
                 throw .authenticationFailed
             }
@@ -176,6 +179,9 @@ public enum ChaCha20Poly1305 {
                         }
                     }
                 }
+            }
+            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+                throw .inputTooLong
             }
             guard status == ADF_AEAD_OK.rawValue else {
                 throw .authenticationFailed

@@ -12,4 +12,6 @@ public enum AEADError: Error, Sendable, Equatable {
     case invalidOutputBufferLength(expected: Int, actual: Int)
     /// Authentication tag verification failed; any plaintext output buffer has been wiped.
     case authenticationFailed
+    /// Plaintext or AAD exceeds the NIST SP 800-38D / RFC 8439 counter or length-encoding limit.
+    case inputTooLong
 }

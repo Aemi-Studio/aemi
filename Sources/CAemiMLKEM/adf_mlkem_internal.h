@@ -7,6 +7,12 @@
 #define ADF_MLKEM_INTERNAL_H
 
 #include "include/CAemiMLKEM.h"
+#include <limits.h>
+
+_Static_assert(CHAR_BIT == 8, "CAemiMLKEM requires 8-bit bytes");
+_Static_assert(sizeof(int16_t) == 2 && sizeof(int32_t) == 4 && sizeof(uint64_t) == 8, "Fixed-width integer size mismatch");
+_Static_assert(sizeof(size_t) >= 4, "CAemiMLKEM requires at least 32-bit size_t");
+_Static_assert(((-1) >> 1) == -1, "CAemiMLKEM requires two's-complement arithmetic right shift");
 
 #define ADF_MLKEM_N 256u
 #define ADF_MLKEM_Q 3329

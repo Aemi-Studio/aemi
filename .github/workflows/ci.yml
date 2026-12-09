@@ -126,6 +126,8 @@ jobs:
         run: Scripts/checksum-kernels-check.sh
       - name: Argon2 and BLAKE2b kernels, every backend, natively and SSSE3 and AVX2 under Rosetta (ADR 0024)
         run: Scripts/argon2/check.sh
+      - name: ML-KEM and AEAD kernels (ASan+UBSan, Rosetta AVX2/AES-NI, binary constant-time ASM audit)
+        run: Scripts/crypto/check.sh
       - name: Every CAemiKernels kernel, exhaustive, guard pages, ThreadSanitizer, natively and SSSE3 and AVX2 under Rosetta (ADR 0027)
         run: Scripts/kernels-check.sh
 
@@ -142,6 +144,8 @@ jobs:
         run: CC=gcc Scripts/checksum-kernels-check.sh
       - name: Argon2 and BLAKE2b kernels with gcc, SHA3 found at run time
         run: CC=gcc Scripts/argon2/check.sh
+      - name: ML-KEM and AEAD kernels with gcc (ASan+UBSan)
+        run: CC=gcc Scripts/crypto/check.sh
       - name: The same with clang
         run: CC=clang Scripts/checksum-kernels-check.sh
 
@@ -169,6 +173,7 @@ jobs:
           CC=clang bash Scripts/pair-set-check.sh
           CC=clang bash Scripts/checksum-kernels-check.sh
           CC=clang sh Scripts/argon2/check.sh
+          CC=clang sh Scripts/crypto/check.sh
       - name: Fuzzing, 60 s per target
         run: FUZZ_CLANG=clang bash Scripts/kernels-fuzz.sh 60
 

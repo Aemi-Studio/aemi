@@ -109,6 +109,9 @@ public enum AESGCM {
                     }
                 }
             }
+            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+                throw .inputTooLong
+            }
             guard status == ADF_AEAD_OK.rawValue else {
                 throw .authenticationFailed
             }
@@ -164,6 +167,9 @@ public enum AESGCM {
                         }
                     }
                 }
+            }
+            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+                throw .inputTooLong
             }
             guard status == ADF_AEAD_OK.rawValue else {
                 throw .authenticationFailed

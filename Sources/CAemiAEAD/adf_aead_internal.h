@@ -7,6 +7,18 @@
 #define ADF_AEAD_INTERNAL_H
 
 #include "include/CAemiAEAD.h"
+#include <limits.h>
+
+_Static_assert(CHAR_BIT == 8, "CAemiAEAD requires 8-bit bytes");
+_Static_assert(sizeof(uint32_t) == 4 && sizeof(uint64_t) == 8, "Fixed-width integer size mismatch");
+_Static_assert(sizeof(size_t) >= 4, "CAemiAEAD requires at least 32-bit size_t");
+_Static_assert(((-1) >> 1) == -1, "CAemiAEAD requires two's-complement arithmetic right shift");
+
+#if !defined(__BYTE_ORDER__) || (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+#define ADF_AEAD_LITTLE_ENDIAN 1
+#else
+#define ADF_AEAD_LITTLE_ENDIAN 0
+#endif
 
 static inline uint32_t aead_load32_be(const uint8_t *p) {
     return ((uint32_t)p[0] << 24u) | ((uint32_t)p[1] << 16u) | ((uint32_t)p[2] << 8u) | (uint32_t)p[3];
@@ -71,7 +83,7 @@ void adf_ghash_update_scalar(
 void adf_ghash_precompute_powers(adf_aes_gcm_ctx_t *ctx, const uint8_t h_bytes[16]);
 
 /// ARM64 FEAT_AES + FEAT_PMULL internals.
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
 void adf_aes_encrypt_block_arm64(const adf_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]);
 void adf_aes_ctr_xor_arm64(
     const adf_aes_gcm_ctx_t *ctx, const uint8_t nonce[12], uint32_t counter,

@@ -285,10 +285,242 @@ def prove_ghash_2clmul_all_2_to_256() -> None:
     print("PROVED [GF(2)-Bilinear Basis ∀(X,H)∈GF(2^128)^2 = 2^256 pairs] Theorem 7: 2-CLMUL Karatsuba GHASH == NIST SP 800-38D")
 
 
-if __name__ == "__main__":
+def prove_aead_counter_and_length_bounds() -> None:
+    smt = """
+(set-logic QF_BV)
+(declare-const gcm_len (_ BitVec 64))
+(declare-const gcm_aad (_ BitVec 64))
+(declare-const cc_len  (_ BitVec 64))
+
+(define-fun max_gcm_pt  () (_ BitVec 64) (bvsub (bvshl (_ bv1 64) (_ bv36 64)) (_ bv32 64)))
+(define-fun max_gcm_aad () (_ BitVec 64) (bvsub (bvshl (_ bv1 64) (_ bv61 64)) (_ bv1 64)))
+(define-fun max_cc_pt   () (_ BitVec 64) (bvmul (_ bv4294967295 64) (_ bv64 64)))
+
+(assert (bvule gcm_len max_gcm_pt))
+(assert (bvule gcm_aad max_gcm_aad))
+(assert (bvule cc_len  max_cc_pt))
+
+(define-fun gcm_blocks () (_ BitVec 64) (bvlshr (bvadd gcm_len (_ bv15 64)) (_ bv4 64)))
+(define-fun gcm_ctr_ok () Bool
+  (=> (bvugt gcm_blocks (_ bv0 64))
+      (bvule (bvadd gcm_blocks (_ bv1 64)) (_ bv4294967295 64))))
+(define-fun gcm_bits_ok () Bool
+  (and (= (bvlshr (bvshl gcm_len (_ bv3 64)) (_ bv3 64)) gcm_len)
+       (= (bvlshr (bvshl gcm_aad (_ bv3 64)) (_ bv3 64)) gcm_aad)))
+
+(define-fun cc_blocks () (_ BitVec 64) (bvlshr (bvadd cc_len (_ bv63 64)) (_ bv6 64)))
+(define-fun cc_ctr_ok () Bool
+  (bvule cc_blocks (_ bv4294967295 64)))
+
+(assert (not (and gcm_ctr_ok gcm_bits_ok cc_ctr_ok)))
+(check-sat)
+"""
+    run_z3(smt, "Theorem 11 [QF_BV]: AES-GCM & ChaCha20 32-bit CTR non-wrap (never hits J0/OTK) & 64-bit bit-length non-overflow")
+
+
+def _run_all() -> None:
     prove_mlkem_montgomery_and_simd()
     prove_mlkem_barrett_and_canon()
     prove_constant_time_primitives()
     prove_mlkem_compress_and_aes_sbox()
     prove_ghash_2clmul_all_2_to_256()
-    print("\nALL 7 FORMAL CRYPTOGRAPHIC KERNEL THEOREMS PROVED!")
+    prove_ct_equal_variants()
+    prove_mlkem_ntt_overflow_freedom()
+    prove_poly1305_arithmetic()
+    prove_aead_counter_and_length_bounds()
+    print("\nALL 11 FORMAL CRYPTOGRAPHIC KERNEL THEOREMS PROVED!")
+
+
+def prove_ct_equal_variants() -> None:
+    # Theorem 8: Proves CAemiArgon2 `adf_crypto_equal` (1 & ((diff - 1) >> 8)) and
+    # CAemiKernels `adf_ct_memeq` (((uint32_t)diff - 1) >> 31) match (diff == 0 ? 1 : 0)
+    # for ALL uint8_t diff in [0, 255].
+    smt = """
+(set-logic QF_BV)
+(declare-const d8 (_ BitVec 8))
+(define-fun d32 () (_ BitVec 32) ((_ zero_extend 24) d8))
+(define-fun spec () (_ BitVec 32) (ite (= d8 (_ bv0 8)) (_ bv1 32) (_ bv0 32)))
+
+(define-fun argon2_eq () (_ BitVec 32) (bvand (_ bv1 32) (bvlshr (bvsub d32 (_ bv1 32)) (_ bv8 32))))
+(define-fun kernels_eq () (_ BitVec 32) (bvlshr (bvsub d32 (_ bv1 32)) (_ bv31 32)))
+
+(assert (not (and (= argon2_eq spec) (= kernels_eq spec))))
+(check-sat)
+"""
+    run_z3(smt, "Theorem 8 [QF_BV]: CAemiArgon2 adf_crypto_equal & CAemiKernels adf_ct_memeq exact ∀diff∈[0,255]")
+
+
+def prove_mlkem_ntt_overflow_freedom() -> None:
+    # Theorem 9: Proves via Z3 QF_LIA that across ALL 7 forward NTT layers and ALL 7 inverse NTT
+    # layers (plus basemul accumulation of up to k=4 polynomials), NO signed 16-bit arithmetic
+    # EVER reaches -32768 or exceeds +32767 (preserving Theorem 1's |a|,|b| <= 32767 precondition!).
+    #
+    # Forward NTT: input |c| <= q (3329). Each layer computes t = fqmul(zeta, b) with |t| < q (by Theorem 1b,
+    # since |zeta| <= 1664 < q), then a' = a + t, b' = a - t.
+    # After 7 layers: |c_7| <= |c_0| + 7*(q - 1) = 3329 + 7*3328 = 26625 <= 32767!
+    #
+    # Basemul (k=4, ML-KEM-1024): each pair sums 2 fqmul terms (each |.| < q), so 1 poly pair has |.| < 2*q,
+    # and accumulating k=4 products gives |.| < 8*q = 26632 <= 32767 (then Barrett reduces back to <= 1664)!
+    #
+    # Inverse NTT: input |c| <= 1664 (Barrett reduced). Each layer computes:
+    #   s = a + b  (Barrett reduces s to |s'| <= 1664!)
+    #   d = b - a  (fqmul(zeta, d) produces |d'| < q = 3329!)
+    # So at every layer, inputs satisfy |a|, |b| < q, hence |a + b| < 2*q = 6658 <= 32767 and |b - a| < 2*q <= 32767!
+    smt = """
+(set-logic QF_LIA)
+(define-fun q () Int 3329)
+(define-fun max_i16 () Int 32767)
+
+; Forward NTT: 7 layers starting from |c0| <= q, each butterfly adds/subs |t| <= q - 1
+(declare-const c0 Int) (declare-const t1 Int) (declare-const t2 Int) (declare-const t3 Int)
+(declare-const t4 Int) (declare-const t5 Int) (declare-const t6 Int) (declare-const t7 Int)
+(assert (and (<= (- q) c0) (<= c0 q)))
+(assert (and (<= (- 3328) t1) (<= t1 3328)))
+(assert (and (<= (- 3328) t2) (<= t2 3328)))
+(assert (and (<= (- 3328) t3) (<= t3 3328)))
+(assert (and (<= (- 3328) t4) (<= t4 3328)))
+(assert (and (<= (- 3328) t5) (<= t5 3328)))
+(assert (and (<= (- 3328) t6) (<= t6 3328)))
+(assert (and (<= (- 3328) t7) (<= t7 3328)))
+
+(define-fun c7 () Int (+ c0 t1 t2 t3 t4 t5 t6 t7))
+(define-fun fwd_ok () Bool (and (<= (- max_i16) c7) (<= c7 max_i16)))
+
+; Basemul accumulation across k=4 polynomials (ML-KEM-1024): sum of 8 fqmul terms each in [-(q-1), q-1]
+(declare-const m1 Int) (declare-const m2 Int) (declare-const m3 Int) (declare-const m4 Int)
+(declare-const m5 Int) (declare-const m6 Int) (declare-const m7 Int) (declare-const m8 Int)
+(assert (and (<= (- 3328) m1) (<= m1 3328)))
+(assert (and (<= (- 3328) m2) (<= m2 3328)))
+(assert (and (<= (- 3328) m3) (<= m3 3328)))
+(assert (and (<= (- 3328) m4) (<= m4 3328)))
+(assert (and (<= (- 3328) m5) (<= m5 3328)))
+(assert (and (<= (- 3328) m6) (<= m6 3328)))
+(assert (and (<= (- 3328) m7) (<= m7 3328)))
+(assert (and (<= (- 3328) m8) (<= m8 3328)))
+(define-fun acc4 () Int (+ m1 m2 m3 m4 m5 m6 m7 m8))
+(define-fun acc_ok () Bool (and (<= (- max_i16) acc4) (<= acc4 max_i16)))
+
+; InvNTT inductive step: if |a| <= 3328 and |b| <= 3328, then |a+b| <= 32767 and |b-a| <= 32767
+(declare-const ia Int) (declare-const ib Int)
+(assert (and (<= (- 3328) ia) (<= ia 3328)))
+(assert (and (<= (- 3328) ib) (<= ib 3328)))
+(define-fun inv_ok () Bool
+  (and (<= (- max_i16) (+ ia ib)) (<= (+ ia ib) max_i16)
+       (<= (- max_i16) (- ib ia)) (<= (- ib ia) max_i16)))
+
+(assert (not (and fwd_ok acc_ok inv_ok)))
+(check-sat)
+"""
+    run_z3(smt, "Theorem 9 [QF_LIA]: ML-KEM 7-layer NTT, k=4 basemul acc, and 7-layer InvNTT int16 overflow-freedom (|c|<=32767)")
+
+
+def prove_poly1305_arithmetic() -> None:
+    # Theorem 10a (QF_LIA): Prove ZERO uint64_t overflow in Poly1305 radix-2^26 limb multiplication
+    # `d0..d4` for ANY valid clamped r (r_i < 2^26) and ANY pre-mul h (h0..h3 < 2^26 + 2^26, h4 < 2^26 + 2^25).
+    smt_10a = """
+(set-logic QF_LIA)
+; Exact RFC 8439 §2.5 clamped limb upper bounds from adf_chacha_scalar.c:poly1305_init
+(define-fun r0 () Int 67108863)   ; 0x3ffffff
+(define-fun r1 () Int 67108611)   ; 0x3ffff03
+(define-fun r2 () Int 67092735)   ; 0x3ffc0ff
+(define-fun r3 () Int 66076671)   ; 0x3f03fff
+(define-fun r4 () Int 1048575)    ; 0x00fffff
+
+; Worst-case pre-mul h limbs after adding 16-byte block + hibit (1<<24) + prior carry to h1
+(define-fun h0 () Int 134217727)  ; < 2^27
+(define-fun h1 () Int 134217732)  ; < 2^27 + 5
+(define-fun h2 () Int 134217727)
+(define-fun h3 () Int 134217727)
+(define-fun h4 () Int 100663295)  ; (2^26 - 1) + (2^25 - 1)
+
+(define-fun d0 () Int (+ (* h0 r0) (* h1 5 r4) (* h2 5 r3) (* h3 5 r2) (* h4 5 r1)))
+(define-fun c0 () Int (div d0 67108864))
+(define-fun d1 () Int (+ c0 (* h0 r1) (* h1 r0) (* h2 5 r4) (* h3 5 r3) (* h4 5 r2)))
+(define-fun c1 () Int (div d1 67108864))
+(define-fun d2 () Int (+ c1 (* h0 r2) (* h1 r1) (* h2 r0) (* h3 5 r4) (* h4 5 r3)))
+(define-fun c2 () Int (div d2 67108864))
+(define-fun d3 () Int (+ c2 (* h0 r3) (* h1 r2) (* h2 r1) (* h3 r0) (* h4 5 r4)))
+(define-fun c3 () Int (div d3 67108864))
+(define-fun d4 () Int (+ c3 (* h0 r4) (* h1 r3) (* h2 r2) (* h3 r1) (* h4 r0)))
+(define-fun c4 () Int (div d4 67108864))
+
+(define-fun max_u64 () Int 18446744073709551615)
+(define-fun max_u32 () Int 4294967295)
+
+; Every d0..d4 < 2^64, every c0..c4 < 2^32, AND (h0_post + c4*5) < 2^32!
+(assert (not (and
+  (<= d0 max_u64) (<= d1 max_u64) (<= d2 max_u64) (<= d3 max_u64) (<= d4 max_u64)
+  (<= c0 max_u32) (<= c1 max_u32) (<= c2 max_u32) (<= c3 max_u32) (<= c4 max_u32)
+  (<= (+ 67108863 (* c4 5)) max_u32))))
+(check-sat)
+"""
+    run_z3(smt_10a, "Theorem 10a [QF_LIA]: Poly1305 5-limb accumulation d0..d4 < 2^64 & carry*5 < 2^32 (zero overflow)")
+
+    # Theorem 10b (QF_BV): Prove Poly1305 final constant-time reduction:
+    # Given canonical 5-limb h with h0..h4 in [0, 2^26 - 1] (so H in [0, 2^130 - 1]),
+    # computing g = h + 5 - 2^130 and selecting via mask = (g4 >> 31) - 1 produces EXACTLY H mod (2^130 - 5)!
+    smt_10b = """
+(set-logic QF_BV)
+(declare-const h0 (_ BitVec 32))
+(declare-const h1 (_ BitVec 32))
+(declare-const h2 (_ BitVec 32))
+(declare-const h3 (_ BitVec 32))
+(declare-const h4 (_ BitVec 32))
+
+(define-fun m26 () (_ BitVec 32) (_ bv67108863 32))
+(assert (bvule h0 m26))
+(assert (bvule h1 m26))
+(assert (bvule h2 m26))
+(assert (bvule h3 m26))
+(assert (bvule h4 m26))
+
+; Constant-time conditional subtraction from adf_chacha_scalar.c:poly1305_finish
+(define-fun g0_raw () (_ BitVec 32) (bvadd h0 (_ bv5 32)))
+(define-fun c0 () (_ BitVec 32) (bvlshr g0_raw (_ bv26 32)))
+(define-fun g0 () (_ BitVec 32) (bvand g0_raw m26))
+
+(define-fun g1_raw () (_ BitVec 32) (bvadd h1 c0))
+(define-fun c1 () (_ BitVec 32) (bvlshr g1_raw (_ bv26 32)))
+(define-fun g1 () (_ BitVec 32) (bvand g1_raw m26))
+
+(define-fun g2_raw () (_ BitVec 32) (bvadd h2 c1))
+(define-fun c2 () (_ BitVec 32) (bvlshr g2_raw (_ bv26 32)))
+(define-fun g2 () (_ BitVec 32) (bvand g2_raw m26))
+
+(define-fun g3_raw () (_ BitVec 32) (bvadd h3 c2))
+(define-fun c3 () (_ BitVec 32) (bvlshr g3_raw (_ bv26 32)))
+(define-fun g3 () (_ BitVec 32) (bvand g3_raw m26))
+
+(define-fun g4 () (_ BitVec 32) (bvsub (bvadd h4 c3) (_ bv67108864 32)))
+
+(define-fun mask () (_ BitVec 32) (bvsub (bvlshr g4 (_ bv31 32)) (_ bv1 32)))
+(define-fun nmask () (_ BitVec 32) (bvnot mask))
+
+(define-fun r0 () (_ BitVec 32) (bvor (bvand h0 nmask) (bvand g0 mask)))
+(define-fun r1 () (_ BitVec 32) (bvor (bvand h1 nmask) (bvand g1 mask)))
+(define-fun r2 () (_ BitVec 32) (bvor (bvand h2 nmask) (bvand g2 mask)))
+(define-fun r3 () (_ BitVec 32) (bvor (bvand h3 nmask) (bvand g3 mask)))
+(define-fun r4 () (_ BitVec 32) (bvor (bvand h4 nmask) (bvand g4 mask)))
+
+; Reconstruct exact 132-bit integers H and R
+(define-fun z132 ((x (_ BitVec 32))) (_ BitVec 132) ((_ zero_extend 100) x))
+(define-fun combine ((a0 (_ BitVec 32)) (a1 (_ BitVec 32)) (a2 (_ BitVec 32)) (a3 (_ BitVec 32)) (a4 (_ BitVec 32))) (_ BitVec 132)
+  (bvadd (z132 a0)
+         (bvadd (bvshl (z132 a1) (_ bv26 132))
+                (bvadd (bvshl (z132 a2) (_ bv52 132))
+                       (bvadd (bvshl (z132 a3) (_ bv78 132))
+                              (bvshl (z132 a4) (_ bv104 132)))))))
+
+(define-fun H () (_ BitVec 132) (combine h0 h1 h2 h3 h4))
+(define-fun R () (_ BitVec 132) (combine r0 r1 r2 r3 r4))
+(define-fun P () (_ BitVec 132) (bvsub (bvshl (_ bv1 132) (_ bv130 132)) (_ bv5 132)))
+(define-fun spec () (_ BitVec 132) (ite (bvuge H P) (bvsub H P) H))
+
+(assert (not (= R spec)))
+(check-sat)
+"""
+    run_z3(smt_10b, "Theorem 10b [QF_BV]: Poly1305 branchless final reduction == H mod (2^130 - 5) ∀H∈[0, 2^130-1]")
+
+
+if __name__ == "__main__":
+    _run_all()

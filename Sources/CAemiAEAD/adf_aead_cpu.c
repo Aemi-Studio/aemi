@@ -15,7 +15,7 @@ int adf_aead_resolve_aes(int requested) {
     if (requested == ADF_AEAD_SCALAR) {
         return ADF_AEAD_SCALAR;
     }
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
     if ((requested == ADF_AEAD_FASTEST || requested == ADF_AEAD_ARM64_CRYPTO) &&
         ADF_CPU_HAS(AES) && ADF_CPU_HAS(PMULL)) {
         return ADF_AEAD_ARM64_CRYPTO;
@@ -34,7 +34,7 @@ int adf_aead_resolve_chacha(int requested) {
     if (requested == ADF_AEAD_SCALAR) {
         return ADF_AEAD_SCALAR;
     }
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
     if (requested == ADF_AEAD_FASTEST || requested == ADF_AEAD_NEON) {
         return ADF_AEAD_NEON;
     }
@@ -83,7 +83,7 @@ int adf_aead_equal(const uint8_t *a, const uint8_t *b, size_t len) {
 
 static void aes_ecb_resolved(const adf_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]) {
     switch (ctx->resolved_backend) {
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
     case ADF_AEAD_ARM64_CRYPTO:
         adf_aes_encrypt_block_arm64(ctx, out, in);
         return;
@@ -104,7 +104,7 @@ static void aes_ctr_resolved(
     const uint8_t *in, uint8_t *out, size_t len
 ) {
     switch (ctx->resolved_backend) {
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
     case ADF_AEAD_ARM64_CRYPTO:
         adf_aes_ctr_xor_arm64(ctx, nonce, counter, in, out, len);
         return;
@@ -124,7 +124,7 @@ static void ghash_update_resolved(
     const adf_aes_gcm_ctx_t *ctx, uint64_t *y_hi, uint64_t *y_lo, const uint8_t *data, size_t len
 ) {
     switch (ctx->resolved_backend) {
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
     case ADF_AEAD_ARM64_CRYPTO:
         adf_ghash_update_arm64(ctx, y_hi, y_lo, data, len);
         return;
@@ -227,6 +227,10 @@ int adf_aes_gcm_seal(
         (aad_len > 0u && aad == NULL)) {
         return ADF_AEAD_ERR_INVALID_ARG;
     }
+    if ((uint64_t)len > ADF_AES_GCM_MAX_PLAINTEXT_BYTES ||
+        (uint64_t)aad_len > ADF_AES_GCM_MAX_AAD_BYTES) {
+        return ADF_AEAD_ERR_INPUT_TOO_LONG;
+    }
     const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     if (len > 0u) {
         aes_ctr_resolved(ctx, nonce, 2u, plaintext, ciphertext, len);
@@ -250,6 +254,10 @@ int adf_aes_gcm_open(
         (len > 0u && (ciphertext == NULL || plaintext == NULL)) ||
         (aad_len > 0u && aad == NULL)) {
         return ADF_AEAD_ERR_INVALID_ARG;
+    }
+    if ((uint64_t)len > ADF_AES_GCM_MAX_PLAINTEXT_BYTES ||
+        (uint64_t)aad_len > ADF_AES_GCM_MAX_AAD_BYTES) {
+        return ADF_AEAD_ERR_INPUT_TOO_LONG;
     }
     const adf_timing_token_t token = adf_cpu_timing_safe_begin();
     // Authenticate ciphertext BEFORE decrypting so in-place callers never see unauthenticated bytes.
@@ -276,7 +284,7 @@ static void chacha20_xor_resolved(
     const uint8_t *in, uint8_t *out, size_t len, int resolved_backend
 ) {
     switch (resolved_backend) {
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
     case ADF_AEAD_NEON:
         adf_chacha20_xor_neon(key, nonce, counter, in, out, len);
         return;
@@ -308,6 +316,9 @@ int adf_chacha20_poly1305_seal(
         (aad_len > 0u && aad == NULL)) {
         return ADF_AEAD_ERR_INVALID_ARG;
     }
+    if ((uint64_t)len > ADF_CHACHA20_MAX_PLAINTEXT_BYTES) {
+        return ADF_AEAD_ERR_INPUT_TOO_LONG;
+    }
     const int resolved = adf_aead_resolve_chacha(backend);
     const adf_timing_token_t token = adf_cpu_timing_safe_begin();
 
@@ -337,6 +348,9 @@ int adf_chacha20_poly1305_open(
         (len > 0u && (ciphertext == NULL || plaintext == NULL)) ||
         (aad_len > 0u && aad == NULL)) {
         return ADF_AEAD_ERR_INVALID_ARG;
+    }
+    if ((uint64_t)len > ADF_CHACHA20_MAX_PLAINTEXT_BYTES) {
+        return ADF_AEAD_ERR_INPUT_TOO_LONG;
     }
     const int resolved = adf_aead_resolve_chacha(backend);
     const adf_timing_token_t token = adf_cpu_timing_safe_begin();

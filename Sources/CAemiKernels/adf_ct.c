@@ -31,8 +31,9 @@ int adf_ct_memeq(const uint8_t *a, const uint8_t *b, size_t len) {
     uint8_t diff = 0;
     for (size_t i = 0; i < len; i++) {
         diff |= (uint8_t)(a[i] ^ b[i]);
+        // Per-iteration compiler barrier prevents LLVM from turning the loop into an early exit.
+        diff = ct_barrier_u8(diff);
     }
-    diff = ct_barrier_u8(diff);
     // Branchless zero test: `diff == 0` -> 1, `diff != 0` -> 0.
     return (int)(((uint32_t)diff - 1u) >> 31);
 }

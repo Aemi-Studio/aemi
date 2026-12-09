@@ -7,7 +7,7 @@
 
 #include "adf_aead_internal.h"
 
-#if defined(__aarch64__)
+#if defined(__aarch64__) && ADF_AEAD_LITTLE_ENDIAN
 
 #include <arm_neon.h>
 

@@ -1,3 +1,4 @@
+internal import AemiKernels
 internal import CAemiMLKEM
 
 /// NIST FIPS 203 Module-Lattice-Based Key-Encapsulation Mechanism (`ML-KEM-512`, `ML-KEM-768`, `ML-KEM-1024`).
@@ -108,22 +109,17 @@ public enum MLKEM {
         }
     }
 
-    /// Reference-counted storage that wipes secret key material on deallocation.
-    private final class SecretBuffer: @unchecked Sendable {
-        var bytes: [UInt8]
-        init(_ bytes: [UInt8]) {
-            self.bytes = bytes
-        }
-        deinit {
-            wipeBytes(&bytes)
-        }
-    }
-
-    /// FIPS 203 decapsulation (private) key; wipes its secret material when released.
-    public struct DecapsulationKey: Sendable {
+    /// FIPS 203 decapsulation (private) key; pins & wipes its secret material via `SecretBox`.
+    public struct DecapsulationKey: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
         public let variant: Variant
         public let encapsulationKey: EncapsulationKey
-        private let secretStorage: SecretBuffer
+        private let secretStorage: SecretBox
+
+        /// Redacted textual description (never exposes decapsulation key bytes).
+        public var description: String { "<MLKEM.DecapsulationKey(\(variant)) redacted>" }
+
+        /// Redacted debug description (never exposes decapsulation key bytes).
+        public var debugDescription: String { description }
 
         /// Generates a fresh key pair from OS CSPRNG entropy (FIPS 203 Alg. 19).
         public init(variant: Variant, backend: MLKEMBackend = .fastest) throws(MLKEMError) {
@@ -164,7 +160,7 @@ public enum MLKEM {
             }
             self.variant = variant
             self.encapsulationKey = EncapsulationKey(validatedVariant: variant, rawRepresentation: ek)
-            self.secretStorage = SecretBuffer(dk)
+            self.secretStorage = SecretBox(taking: &dk)
         }
 
         /// Loads an expanded FIPS 203 decapsulation key (`dk_PKE || ek || H(ek) || z`) after verifying
@@ -190,11 +186,11 @@ public enum MLKEM {
             }
             self.variant = variant
             self.encapsulationKey = parsedEK
-            self.secretStorage = SecretBuffer(rawRepresentation)
+            self.secretStorage = SecretBox(copying: rawRepresentation)
         }
 
         /// Raw expanded decapsulation key bytes (`dk_PKE || ek || H(ek) || z`).
-        public var rawRepresentation: [UInt8] { secretStorage.bytes }
+        public var rawRepresentation: [UInt8] { secretStorage.withUnsafeBytes { Array($0) } }
 
         /// Decapsulates `ciphertext`, returning the 32-byte shared secret (or constant-time implicit
         /// rejection secret `J(z || ct)` when `ciphertext` is tampered, per FIPS 203 Alg. 18).
@@ -209,7 +205,7 @@ public enum MLKEM {
             var ss = [UInt8](repeating: 0, count: 32)
             let status = ss.withUnsafeMutableBufferPointer { ssBuf in
                 ciphertext.withUnsafeBufferPointer { ctBuf in
-                    secretStorage.bytes.withUnsafeBufferPointer { dkBuf in
+                    secretStorage.withUnsafeBytes { dkBuf in
                         adf_mlkem_decaps(
                             variant.rawValue,
                             ssBuf.baseAddress,

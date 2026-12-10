@@ -1,6 +1,6 @@
 //
 //  RollingWindow.swift
-//  HTTPConcurrency
+//  AemiRuntime
 //
 //  The boundary half of a rate-limited budget, shared by the HTTP/2 (Rapid-Reset + control-frame) and
 //  HTTP/3 (reset) abuse budgets. It tracks only the window's start; the caller keeps the per-window

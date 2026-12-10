@@ -18,8 +18,16 @@ public enum AESGCM {
     }
 
     /// Pre-expanded, immutable AES-128 or AES-256 key schedule with GHASH powers; wipes on `deinit`.
-    public final class Key: @unchecked Sendable {
+    public final class Key: @unchecked Sendable, CustomStringConvertible,
+        CustomDebugStringConvertible
+    {
         private var ctx = adf_aes_gcm_ctx_t()
+
+        /// Redacted textual description (never exposes expanded AES round keys).
+        public var description: String { "<AESGCM.Key redacted>" }
+
+        /// Redacted debug description (never exposes expanded AES round keys).
+        public var debugDescription: String { description }
 
         /// The concrete backend selected for this key.
         public var resolvedBackend: AEADBackend {

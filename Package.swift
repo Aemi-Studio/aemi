@@ -208,7 +208,7 @@ let package = Package(
         ),
         .target(
             name: "AemiMLKEM",
-            dependencies: ["CAemiMLKEM"],
+            dependencies: ["CAemiMLKEM", "AemiKernels"],
             swiftSettings: strictSettings,
             plugins: libraryBuildPlugins
         ),
@@ -219,7 +219,7 @@ let package = Package(
         ),
         .target(
             name: "AemiAEAD",
-            dependencies: ["CAemiAEAD"],
+            dependencies: ["CAemiAEAD", "AemiKernels"],
             swiftSettings: strictSettings,
             plugins: libraryBuildPlugins
         ),

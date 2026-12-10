@@ -1,3 +1,4 @@
+internal import AemiKernels
 internal import CAemiAEAD
 
 /// RFC 8439 ChaCha20-Poly1305 AEAD and RFC 9001 §5.4.4 ChaCha20 QUIC header protection.
@@ -13,10 +14,18 @@ public enum ChaCha20Poly1305 {
         }
     }
 
-    /// 32-byte ChaCha20-Poly1305 key; wipes its key material in `deinit`.
-    public final class Key: @unchecked Sendable {
-        private var raw: [UInt8]
+    /// 32-byte ChaCha20-Poly1305 key backed by `SecretBox` (`mlock` + wipe on `deinit`).
+    public final class Key: @unchecked Sendable, CustomStringConvertible,
+        CustomDebugStringConvertible
+    {
+        private let keyBox: SecretBox
         private let backend: AEADBackend
+
+        /// Redacted textual description (never exposes key bytes).
+        public var description: String { "<ChaCha20Poly1305.Key redacted>" }
+
+        /// Redacted debug description (never exposes key bytes).
+        public var debugDescription: String { description }
 
         /// The concrete backend selected for this key.
         public var resolvedBackend: AEADBackend { backend.resolvedForChaCha }
@@ -25,14 +34,8 @@ public enum ChaCha20Poly1305 {
             guard rawKey.count == 32 else {
                 throw .invalidKeyLength(actual: rawKey.count)
             }
-            self.raw = rawKey
+            self.keyBox = SecretBox(copying: rawKey)
             self.backend = backend
-        }
-
-        deinit {
-            raw.withUnsafeMutableBytes { buf in
-                adf_aead_wipe(buf.baseAddress, buf.count)
-            }
         }
 
         /// Computes the 5-byte RFC 9001 §5.4.4 QUIC header protection mask from a 16-byte sample.
@@ -51,7 +54,7 @@ public enum ChaCha20Poly1305 {
                     adf_aead_wipe(buf.baseAddress, buf.count)
                 }
             }
-            raw.withUnsafeBufferPointer { keyBuf in
+            keyBox.withUnsafeBytes { keyBuf in
                 sample.withUnsafeBufferPointer { sampBuf in
                     block.withUnsafeMutableBufferPointer { outBuf in
                         if let sampBase = sampBuf.baseAddress {
@@ -97,7 +100,7 @@ public enum ChaCha20Poly1305 {
                 throw .invalidOutputBufferLength(expected: plaintext.count, actual: ciphertext.count)
             }
             guard tag.count == 16 else { throw .invalidTagLength(actual: tag.count) }
-            let status = raw.withUnsafeBufferPointer { keyBuf in
+            let status = keyBox.withUnsafeBytes { keyBuf in
                 nonce.withUnsafeBufferPointer { nonceBuf in
                     aad.withUnsafeBufferPointer { aadBuf in
                         plaintext.withUnsafeBufferPointer { ptBuf in
@@ -157,7 +160,7 @@ public enum ChaCha20Poly1305 {
             guard plaintext.count == ciphertext.count else {
                 throw .invalidOutputBufferLength(expected: ciphertext.count, actual: plaintext.count)
             }
-            let status = raw.withUnsafeBufferPointer { keyBuf in
+            let status = keyBox.withUnsafeBytes { keyBuf in
                 nonce.withUnsafeBufferPointer { nonceBuf in
                     aad.withUnsafeBufferPointer { aadBuf in
                         ciphertext.withUnsafeBufferPointer { ctBuf in

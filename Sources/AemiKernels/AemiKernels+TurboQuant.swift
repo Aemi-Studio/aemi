@@ -242,6 +242,56 @@ extension AemiKernels {
         }
     }
 
+    /// Scores TWO queries simultaneously against 4-bit `vm8` codes in one memory sweep via ARMv8.6 `i8mm` `SMMLA`.
+    @unsafe
+    public static func turboQuantScoreU4SMMLABatch2(
+        corpus: borrowing TurboQuantCorpus,
+        query0: borrowing TurboQuantSMMLAQuery,
+        query1: borrowing TurboQuantSMMLAQuery,
+        out0: UnsafeMutablePointer<Float>,
+        out1: UnsafeMutablePointer<Float>,
+        backend: Backend = .fastest
+    ) {
+        let vc = unsafe corpus.vectorCount
+        let gc = unsafe corpus.groupCount
+        guard vc > 0, gc > 0, gc % 8 == 0 else { return }
+        if case .scalar = backend {
+            unsafe adf_tq_score_u4_smmla_batch2_scalar(
+                corpus.blockedCodes,
+                query0.centroidsInt8,
+                query0.queryEvenInt8,
+                query0.queryOddInt8,
+                query0.queryScale,
+                query1.queryEvenInt8,
+                query1.queryOddInt8,
+                query1.queryScale,
+                gc,
+                corpus.vectorScales,
+                vc,
+                corpus.mask,
+                out0,
+                out1
+            )
+        } else {
+            unsafe adf_tq_score_u4_smmla_batch2(
+                corpus.blockedCodes,
+                query0.centroidsInt8,
+                query0.queryEvenInt8,
+                query0.queryOddInt8,
+                query0.queryScale,
+                query1.queryEvenInt8,
+                query1.queryOddInt8,
+                query1.queryScale,
+                gc,
+                corpus.vectorScales,
+                vc,
+                corpus.mask,
+                out0,
+                out1
+            )
+        }
+    }
+
     /// Scores 2-bit TurboQuant vectors in sequential 32-vector blocked layout via uint8 pair-nibble LUTs.
     @unsafe
     public static func turboQuantScoreU2LUT(

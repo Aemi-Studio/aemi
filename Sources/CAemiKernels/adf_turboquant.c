@@ -714,6 +714,117 @@ void adf_tq_score_u4_smmla(
         vm8_codes, cent_i8, q_even_i8, q_odd_i8, n_groups, q_scale, vec_scales, n_vectors, mask, out);
 }
 
+void adf_tq_score_u4_smmla_batch2_scalar(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q0_even_i8, const int8_t *q0_odd_i8, float q0_scale,
+    const int8_t *q1_even_i8, const int8_t *q1_odd_i8, float q1_scale,
+    size_t n_groups, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out0, float *out1
+) {
+    adf_tq_score_u4_smmla_scalar(
+        vm8_codes, cent_i8, q0_even_i8, q0_odd_i8, n_groups, q0_scale, vec_scales, n_vectors, mask, out0);
+    adf_tq_score_u4_smmla_scalar(
+        vm8_codes, cent_i8, q1_even_i8, q1_odd_i8, n_groups, q1_scale, vec_scales, n_vectors, mask, out1);
+}
+
+#if defined(__aarch64__)
+__attribute__((target("+i8mm")))
+static void adf_tq_score_u4_smmla_batch2_impl(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q0_even_i8, const int8_t *q0_odd_i8, float q0_scale,
+    const int8_t *q1_even_i8, const int8_t *q1_odd_i8, float q1_scale,
+    size_t n_groups, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out0, float *out1
+) {
+    const size_t n_blocks = (n_vectors + ADF_TQ_BLOCK - 1u) / ADF_TQ_BLOCK;
+    const size_t n_octs = n_groups / 8u;
+    const int8x16_t tbl = vld1q_s8(cent_i8);
+    const uint8x16_t nib_mask = vdupq_n_u8(0x0Fu);
+    const float32x4_t v_q0s = vdupq_n_f32(q0_scale);
+    const float32x4_t v_q1s = vdupq_n_f32(q1_scale);
+
+    for (size_t b = 0u; b < n_blocks; ++b) {
+        const size_t base = b * ADF_TQ_BLOCK;
+        const size_t end = (base + ADF_TQ_BLOCK < n_vectors) ? (base + ADF_TQ_BLOCK) : n_vectors;
+        if (!adf_tq_mask_block32_any(mask, b)) {
+            for (size_t v = base; v < end; ++v) {
+                out0[v] = -INFINITY;
+                out1[v] = -INFINITY;
+            }
+            continue;
+        }
+        int32x4_t acc[16];
+        for (size_t p = 0u; p < 16u; ++p) {
+            acc[p] = vdupq_n_s32(0);
+        }
+        const uint8_t *blk = vm8_codes + b * n_octs * ADF_TQ_VM8_UNIT;
+        for (size_t o = 0u; o < n_octs; ++o) {
+            const uint8_t *unit = blk + o * ADF_TQ_VM8_UNIT;
+            const int8x16_t a_even = vcombine_s8(vld1_s8(q0_even_i8 + o * 8u), vld1_s8(q1_even_i8 + o * 8u));
+            const int8x16_t a_odd = vcombine_s8(vld1_s8(q0_odd_i8 + o * 8u), vld1_s8(q1_odd_i8 + o * 8u));
+            for (size_t p = 0u; p < 16u; ++p) {
+                const uint8x16_t raw = vld1q_u8(unit + p * 16u);
+                const int8x16_t b_even = vqtbl1q_s8(tbl, vandq_u8(raw, nib_mask));
+                const int8x16_t b_odd = vqtbl1q_s8(tbl, vshrq_n_u8(raw, 4));
+                acc[p] = vmmlaq_s32(acc[p], a_even, b_even);
+                acc[p] = vmmlaq_s32(acc[p], a_odd, b_odd);
+            }
+        }
+        if (end - base == ADF_TQ_BLOCK && mask == NULL) {
+            for (size_t q = 0u; q < 8u; ++q) {
+                const int32x4_t p0 = acc[q * 2u];
+                const int32x4_t p1 = acc[q * 2u + 1u];
+                const float32x4_t vs = vld1q_f32(vec_scales + base + q * 4u);
+                const int32x4_t row0 = vcombine_s32(vget_low_s32(p0), vget_low_s32(p1));
+                const int32x4_t row1 = vcombine_s32(vget_high_s32(p0), vget_high_s32(p1));
+                vst1q_f32(out0 + base + q * 4u, vmulq_f32(vmulq_f32(vcvtq_f32_s32(row0), v_q0s), vs));
+                vst1q_f32(out1 + base + q * 4u, vmulq_f32(vmulq_f32(vcvtq_f32_s32(row1), v_q1s), vs));
+            }
+        } else {
+            for (size_t p = 0u; p < 16u; ++p) {
+                const size_t v0 = base + p * 2u;
+                const size_t v1 = v0 + 1u;
+                if (v0 < end) {
+                    const int allow = adf_tq_mask_allows(mask, v0);
+                    out0[v0] = allow ? ((q0_scale * (float)vgetq_lane_s32(acc[p], 0)) * vec_scales[v0]) : -INFINITY;
+                    out1[v0] = allow ? ((q1_scale * (float)vgetq_lane_s32(acc[p], 2)) * vec_scales[v0]) : -INFINITY;
+                }
+                if (v1 < end) {
+                    const int allow = adf_tq_mask_allows(mask, v1);
+                    out0[v1] = allow ? ((q0_scale * (float)vgetq_lane_s32(acc[p], 1)) * vec_scales[v1]) : -INFINITY;
+                    out1[v1] = allow ? ((q1_scale * (float)vgetq_lane_s32(acc[p], 3)) * vec_scales[v1]) : -INFINITY;
+                }
+            }
+        }
+    }
+}
+#endif
+
+void adf_tq_score_u4_smmla_batch2(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q0_even_i8, const int8_t *q0_odd_i8, float q0_scale,
+    const int8_t *q1_even_i8, const int8_t *q1_odd_i8, float q1_scale,
+    size_t n_groups, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out0, float *out1
+) {
+    if (vm8_codes == NULL || cent_i8 == NULL || q0_even_i8 == NULL || q0_odd_i8 == NULL ||
+        q1_even_i8 == NULL || q1_odd_i8 == NULL || vec_scales == NULL || out0 == NULL ||
+        out1 == NULL || n_vectors == 0u || (n_groups % 8u) != 0u) {
+        return;
+    }
+#if defined(__aarch64__)
+    if (adf_cpu_has(ADF_CPU_I8MM)) {
+        adf_tq_score_u4_smmla_batch2_impl(
+            vm8_codes, cent_i8, q0_even_i8, q0_odd_i8, q0_scale,
+            q1_even_i8, q1_odd_i8, q1_scale, n_groups, vec_scales, n_vectors, mask, out0, out1);
+        return;
+    }
+#endif
+    adf_tq_score_u4_smmla_batch2_scalar(
+        vm8_codes, cent_i8, q0_even_i8, q0_odd_i8, q0_scale,
+        q1_even_i8, q1_odd_i8, q1_scale, n_groups, vec_scales, n_vectors, mask, out0, out1);
+}
+
 // MARK: - 1-bit MSB sign-plane fast scanner with u64 mask block skip
 
 void adf_tq_scan_sign1_scalar(

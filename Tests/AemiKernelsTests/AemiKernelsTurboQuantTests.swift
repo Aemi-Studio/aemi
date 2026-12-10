@@ -353,6 +353,77 @@ struct AemiKernelsTurboQuantTests {
                 }
             }
             #expect(rSeq.map(\.bitPattern) == rVM8.map(\.bitPattern))
+
+            // 6. 2-query batched SMMLA matches single-query scalar SMMLA bit-for-bit on both outputs!
+            let q1EvenI8 = (0 ..< nGroups4).map { _ in Int8(truncatingIfNeeded: Int(rng.next() % 201) - 100) }
+            let q1OddI8 = (0 ..< nGroups4).map { _ in Int8(truncatingIfNeeded: Int(rng.next() % 201) - 100) }
+            for useMask in [false, true] {
+                var b0Fast = [Float](repeating: 0, count: vectorCount)
+                var b1Fast = [Float](repeating: 0, count: vectorCount)
+                var b0Scalar = [Float](repeating: 0, count: vectorCount)
+                var b1Scalar = [Float](repeating: 0, count: vectorCount)
+                vm8.withUnsafeBufferPointer { bp in
+                    centI8.withUnsafeBufferPointer { cp in
+                        qEvenI8.withUnsafeBufferPointer { q0ep in
+                            qOddI8.withUnsafeBufferPointer { q0op in
+                                q1EvenI8.withUnsafeBufferPointer { q1ep in
+                                    q1OddI8.withUnsafeBufferPointer { q1op in
+                                        vecScales.withUnsafeBufferPointer { vp in
+                                            mask.withUnsafeBufferPointer { mp in
+                                                let corpus = AemiKernels.TurboQuantCorpus(
+                                                    blockedCodes: bp.baseAddress!,
+                                                    vectorScales: vp.baseAddress!,
+                                                    groupCount: nGroups4,
+                                                    vectorCount: vectorCount,
+                                                    mask: useMask ? mp.baseAddress : nil
+                                                )
+                                                let q0 = AemiKernels.TurboQuantSMMLAQuery(
+                                                    centroidsInt8: cp.baseAddress!,
+                                                    queryEvenInt8: q0ep.baseAddress!,
+                                                    queryOddInt8: q0op.baseAddress!,
+                                                    queryScale: 0.00025
+                                                )
+                                                let q1 = AemiKernels.TurboQuantSMMLAQuery(
+                                                    centroidsInt8: cp.baseAddress!,
+                                                    queryEvenInt8: q1ep.baseAddress!,
+                                                    queryOddInt8: q1op.baseAddress!,
+                                                    queryScale: 0.00031
+                                                )
+                                                b0Fast.withUnsafeMutableBufferPointer { o0 in
+                                                    b1Fast.withUnsafeMutableBufferPointer { o1 in
+                                                        AemiKernels.turboQuantScoreU4SMMLABatch2(
+                                                            corpus: corpus,
+                                                            query0: q0,
+                                                            query1: q1,
+                                                            out0: o0.baseAddress!,
+                                                            out1: o1.baseAddress!,
+                                                            backend: .fastest
+                                                        )
+                                                    }
+                                                }
+                                                b0Scalar.withUnsafeMutableBufferPointer { o0 in
+                                                    b1Scalar.withUnsafeMutableBufferPointer { o1 in
+                                                        AemiKernels.turboQuantScoreU4SMMLABatch2(
+                                                            corpus: corpus,
+                                                            query0: q0,
+                                                            query1: q1,
+                                                            out0: o0.baseAddress!,
+                                                            out1: o1.baseAddress!,
+                                                            backend: .scalar
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                #expect(b0Fast.map(\.bitPattern) == b0Scalar.map(\.bitPattern))
+                #expect(b1Fast.map(\.bitPattern) == b1Scalar.map(\.bitPattern))
+            }
         }
     }
 }

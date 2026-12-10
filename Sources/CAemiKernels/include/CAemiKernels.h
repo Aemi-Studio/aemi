@@ -521,6 +521,24 @@ void adf_tq_score_u4_smmla_scalar(
     const uint64_t *mask, float *out
 );
 
+/// Scores TWO queries simultaneously against `n_vectors` 4-bit `vm8` codes in ONE memory sweep using
+/// both rows of ARMv8.6 `i8mm` `SMMLA` (2x2 matrix tile: row 0 = query 0, row 1 = query 1).
+/// `out0[0..<n_vectors]` and `out1[0..<n_vectors]` receive the respective query scores.
+void adf_tq_score_u4_smmla_batch2(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q0_even_i8, const int8_t *q0_odd_i8, float q0_scale,
+    const int8_t *q1_even_i8, const int8_t *q1_odd_i8, float q1_scale,
+    size_t n_groups, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out0, float *out1
+);
+void adf_tq_score_u4_smmla_batch2_scalar(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q0_even_i8, const int8_t *q0_odd_i8, float q0_scale,
+    const int8_t *q1_even_i8, const int8_t *q1_odd_i8, float q1_scale,
+    size_t n_groups, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out0, float *out1
+);
+
 /// Scores `n_vectors` 2-bit TurboQuant vectors in sequential 32-vector blocked layout
 /// (`n_groups = dim / 4`, low nibble = pair `(4g, 4g+1)`, high nibble = pair `(4g+2, 4g+3)`).
 /// `luts[g * 32 ..< g * 32 + 16]` maps low nibble `c0 | (c1 << 2)` -> uint8 pair sum;

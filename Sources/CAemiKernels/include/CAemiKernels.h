@@ -456,4 +456,105 @@ int64_t adf_varint_decode_u32_scalar(
     const uint8_t *src, size_t src_len, uint32_t *out, size_t out_cap, size_t *out_consumed
 );
 
+// MARK: - TurboQuant / Extended RaBitQ SIMD kernels (bit-exact WHT, nibble-LUT, ARMv8.6 i8mm SMMLA)
+
+/// Returns 1 when the host CPU supports ARMv8.6 i8mm (`SMMLA`) instructions, 0 otherwise.
+int adf_tq_has_i8mm(void);
+
+/// Bit-exact normalized Walsh-Hadamard block transform (`block >= 8`, power of 2):
+/// applies the in-place WHT butterfly and multiplies every lane by `inv_sqrt_block`.
+/// SIMD paths produce IEEE-754 bit-identical output to `_scalar`.
+void adf_wht_block_f32(float *data, size_t block, float inv_sqrt_block);
+void adf_wht_block_f32_scalar(float *data, size_t block, float inv_sqrt_block);
+
+/// Bounds-checked permutation gather with optional scale and sign flip:
+/// mode 0: `dst[i] = src[perm[i]]`
+/// mode 1: `dst[i] = src[perm[i]] * signs[i]`
+/// mode 2: `dst[i] = (src[perm[i]] * inv_scale) * signs[i]`
+/// Returns 0 on success, -1 if any `perm[i] >= len` or a required pointer is NULL.
+int adf_permute_scale_f32(
+    const float *src, const uint32_t *perm, const float *signs, float inv_scale,
+    float *dst, size_t len, uint32_t mode
+);
+int adf_permute_scale_f32_scalar(
+    const float *src, const uint32_t *perm, const float *signs, float inv_scale,
+    float *dst, size_t len, uint32_t mode
+);
+
+/// In-place conversion between sequential 32-vector blocked layout (`n_groups * 32` B/block)
+/// and `vm8` layout (8 byte-groups x 32 vectors = 256-byte units for ARMv8.6 `SMMLA`).
+/// `n_groups` must be a multiple of 8; `n_blocks` is `ceil(n_vectors / 32)`.
+void adf_tq_seq_to_vm8(uint8_t *blocked, size_t n_blocks, size_t n_groups);
+void adf_tq_vm8_to_seq(uint8_t *blocked, size_t n_blocks, size_t n_groups);
+
+/// Scores `n_vectors` 4-bit TurboQuant vectors in sequential 32-vector blocked layout
+/// (`n_groups = dim / 2`, low nibble = even dim, high nibble = odd dim) using quantized uint8
+/// nibble LUTs (`luts[g * 32 ..< g * 32 + 16]` for even dim, `+16 ..< +32` for odd dim).
+/// Writes `out[v] = (bias + scale * sum_g(lut_lo[lo] + lut_hi[hi])) * vec_scales[v]`.
+/// When `mask != NULL`, skips any 32-vector block whose 32-bit mask word is 0 (masked-out slots write `-INFINITY`).
+void adf_tq_score_u4_lut(
+    const uint8_t *blocked_codes, const uint8_t *luts, size_t n_groups,
+    float scale, float bias, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out
+);
+void adf_tq_score_u4_lut_scalar(
+    const uint8_t *blocked_codes, const uint8_t *luts, size_t n_groups,
+    float scale, float bias, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out
+);
+
+/// Scores `n_vectors` 4-bit TurboQuant vectors in `vm8` layout (`n_groups % 8 == 0`) using
+/// ARMv8.6 `i8mm` `SMMLA` (`vqtbl1q_s8` + `vmmlaq_s32`) on capable CPUs, falling back to NEON/scalar.
+/// `cent_i8[16]` maps 4-bit code `c` -> quantized int8 centroid. `q_even_i8[n_groups]` and
+/// `q_odd_i8[n_groups]` hold the int8-quantized rotated query coordinates (even/odd dims).
+/// Writes `out[v] = (q_scale * (float)int32_dot) * vec_scales[v]`.
+void adf_tq_score_u4_smmla(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q_even_i8, const int8_t *q_odd_i8, size_t n_groups,
+    float q_scale, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out
+);
+void adf_tq_score_u4_smmla_scalar(
+    const uint8_t *vm8_codes, const int8_t cent_i8[16],
+    const int8_t *q_even_i8, const int8_t *q_odd_i8, size_t n_groups,
+    float q_scale, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out
+);
+
+/// Scores `n_vectors` 2-bit TurboQuant vectors in sequential 32-vector blocked layout
+/// (`n_groups = dim / 4`, low nibble = pair `(4g, 4g+1)`, high nibble = pair `(4g+2, 4g+3)`).
+/// `luts[g * 32 ..< g * 32 + 16]` maps low nibble `c0 | (c1 << 2)` -> uint8 pair sum;
+/// `luts[g * 32 + 16 ..< g * 32 + 32]` maps high nibble `c2 | (c3 << 2)` -> uint8 pair sum.
+void adf_tq_score_u2_lut(
+    const uint8_t *blocked_codes, const uint8_t *luts, size_t n_groups,
+    float scale, float bias, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out
+);
+void adf_tq_score_u2_lut_scalar(
+    const uint8_t *blocked_codes, const uint8_t *luts, size_t n_groups,
+    float scale, float bias, const float *vec_scales, size_t n_vectors,
+    const uint64_t *mask, float *out
+);
+
+/// Masked 1-bit MSB sign-plane scan (4-bit query bit-planes x 1-bit corpus signs, `width = dim / 8`).
+/// When `mask != NULL`, skips any 64-vector word whose mask is 0 and sets masked-out entries to 0.
+void adf_tq_scan_sign1(
+    const uint8_t *q_planes, const uint8_t *sign_corpus, size_t width,
+    size_t n_vectors, const uint64_t *mask, uint32_t *out
+);
+void adf_tq_scan_sign1_scalar(
+    const uint8_t *q_planes, const uint8_t *sign_corpus, size_t width,
+    size_t n_vectors, const uint64_t *mask, uint32_t *out
+);
+
+/// Exact float32 shortlist rescoring for 4-bit (`bits == 4`, `n_groups = dim / 2`, `is_vm8` 0 or 1)
+/// or 2-bit (`bits == 2`, `n_groups = dim / 4`, `is_vm8 == 0`) candidate indices `candidates[0..<n_cand]`.
+/// `q_rot[0..<dim]` is the rotated float32 query; `centroids[0..<(1<<bits)]` is the float32 codebook.
+/// Writes `out[i] = dot(q_rot, x_hat(candidates[i])) * vec_scales[candidates[i]]`.
+void adf_tq_rescore_f32(
+    const uint8_t *blocked_codes, size_t n_groups, uint32_t bits, uint32_t is_vm8,
+    const float *q_rot, const float *centroids, const float *vec_scales,
+    size_t n_vectors, const uint32_t *candidates, size_t n_cand, float *out
+);
+
 #endif /* CADFKERNELS_H */

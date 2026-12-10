@@ -40,7 +40,7 @@ struct AEADProtocolAndSequencerTests {
 
         let n1 = try seq.nextNonce()
         #expect(n1 == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10])  // 11 ^ 1 = 10
-        #expect(!seq.needsRotation)
+        #expect(seq.needsRotation)  // seq == 2 == limit(3) - margin(1)
 
         let n2 = try seq.nextNonce()
         #expect(n2 == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9])  // 11 ^ 2 = 9

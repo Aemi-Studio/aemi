@@ -103,6 +103,16 @@ CT_TAINT_FUNCS = {
     "adf_mlkem_equal": {"arm64": set(), "x86_64": set()},
     "adf_aead_equal": {"arm64": set(), "x86_64": set()},
     "adf_mlkem_cmov": {"arm64": {"r3"}, "x86_64": {"rcx"}},
+    "adf_mlkem_poly_frombytes_checked": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_poly_tomsg": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_poly_compress_d4": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_poly_compress_d5": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_poly_compress_d10": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_poly_compress_d11": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_cbd2": {"arm64": set(), "x86_64": set()},
+    "adf_mlkem_cbd3": {"arm64": set(), "x86_64": set()},
+    "adf_chacha20_block": {"arm64": set(), "x86_64": set()},
+    "adf_poly1305_mac_aead": {"arm64": set(), "x86_64": set()},
 }
 
 ALLOWED_DIV_FUNCTIONS = {
@@ -163,16 +173,19 @@ def split_functions(disasm: str, sym_by_addr: dict[int, str]) -> dict[str, list[
     return funcs
 
 
-def parse_insns(lines: list[str]) -> list[tuple[int, str, str]]:
-    out: list[tuple[int, str, str]] = []
+def parse_insns(lines: list[str]) -> list[tuple[int, str, str, str]]:
+    """Return list of (pc, mnemonic, operands, reloc_text)."""
+    out: list[tuple[int, str, str, str]] = []
     for line in lines:
         m = re.match(r"^\s*([0-9a-fA-F]+):\s+(?:(?:[0-9a-fA-F]{2}\s+)+|[0-9a-fA-F]{8}\s+)\s*(\S+)(?:\s+(.*))?$", line)
-        if not m:
-            continue
-        pc = int(m.group(1), 16)
-        mnem = m.group(2).lower()
-        ops = re.sub(r"(//|;).*$", "", m.group(3) or "").strip()
-        out.append((pc, mnem, ops))
+        if m:
+            pc = int(m.group(1), 16)
+            mnem = m.group(2).lower()
+            ops = re.sub(r"(//|;|##).*$", "", m.group(3) or "").strip()
+            out.append((pc, mnem, ops, ""))
+        elif out and ("RELOC" in line or "R_X86_64" in line or "R_AARCH64" in line):
+            pc, mnem, ops, rel = out[-1]
+            out[-1] = (pc, mnem, ops, (rel + " " + line.strip()).strip())
     return out
 
 
@@ -219,12 +232,18 @@ def extract_branch_target(ops: str) -> int | None:
     return None
 
 
-def cfg_taint_arm64(fname: str, insns: list[tuple[int, str, str]], entry_tainted: set[str]) -> list[str]:
+def cfg_taint_arm64(fname: str, insns: list[tuple[int, str, str, str]], entry_tainted: set[str]) -> list[str]:
     """Flow-sensitive forward CFG fixpoint secret-taint analysis on ARM64 disassembly."""
     if not insns:
         return []
-    pc_to_idx = {pc: i for i, (pc, _, _) in enumerate(insns)}
+    pc_to_idx = {pc: i for i, (pc, _, _, _) in enumerate(insns)}
     n = len(insns)
+    canary_ptr_regs: set[str] = set()
+    for _pc, _m, _o, _r in insns:
+        if "stack_chk_guard" in _r and _m.startswith("ldr"):
+            _rs = [norm_arm64_reg(t) for t in re.findall(r"\b[xw]\d+\b", _o)]
+            if _rs and _rs[0]:
+                canary_ptr_regs.add(_rs[0])
     # State at entry of instruction i: (frozenset(tainted_regs), flags_tainted)
     in_regs: list[set[str] | None] = [None] * n
     in_flags: list[bool] = [False] * n
@@ -251,7 +270,7 @@ def cfg_taint_arm64(fname: str, insns: list[tuple[int, str, str]], entry_tainted
 
     while worklist:
         i = worklist.pop(0)
-        pc, mnem, ops = insns[i]
+        pc, mnem, ops, reloc = insns[i]
         tainted = set(in_regs[i] or set())
         flg = in_flags[i]
 
@@ -278,8 +297,20 @@ def cfg_taint_arm64(fname: str, insns: list[tuple[int, str, str]], entry_tainted
             propagate(i + 1, tainted, flg)
             continue
 
-        if mnem.startswith("ldr") or mnem.startswith("ldp"):
-            if mem_m and "sp" not in mem_m.group(1).lower():
+        if mnem == "adrp":
+            if all_regs:
+                tainted.discard(all_regs[0])
+        elif mnem.startswith("ldr") or mnem.startswith("ldp"):
+            is_public_global = (
+                ("stack_chk_guard" in reloc)
+                or ("GOT_" in reloc)
+                or ("PAGEOFF" in reloc)
+                or (bool(mem_m) and any(norm_arm64_reg(t) in canary_ptr_regs for t in re.findall(r"\b[xw]\d+\b", mem_m.group(1))))
+            )
+            if is_public_global:
+                if all_regs:
+                    tainted.discard(all_regs[0])
+            elif mem_m and "sp" not in mem_m.group(1).lower():
                 if all_regs:
                     tainted.add(all_regs[0])
                     if mnem.startswith("ldp") and len(all_regs) >= 2:
@@ -308,7 +339,7 @@ def cfg_taint_arm64(fname: str, insns: list[tuple[int, str, str]], entry_tainted
 
     # Second pass: verify zero secret-tainted branches or memory addresses at every reachable insn.
     errors: list[str] = []
-    for i, (pc, mnem, ops) in enumerate(insns):
+    for i, (pc, mnem, ops, reloc) in enumerate(insns):
         if in_regs[i] is None:
             continue
         tainted = in_regs[i]
@@ -330,12 +361,20 @@ def cfg_taint_arm64(fname: str, insns: list[tuple[int, str, str]], entry_tainted
     return errors
 
 
-def cfg_taint_x86(fname: str, insns: list[tuple[int, str, str]], entry_tainted: set[str]) -> list[str]:
+def cfg_taint_x86(fname: str, insns: list[tuple[int, str, str, str]], entry_tainted: set[str]) -> list[str]:
     """Flow-sensitive forward CFG fixpoint secret-taint analysis on AT&T x86-64 disassembly."""
     if not insns:
         return []
-    pc_to_idx = {pc: i for i, (pc, _, _) in enumerate(insns)}
+    pc_to_idx = {pc: i for i, (pc, _, _, _) in enumerate(insns)}
     n = len(insns)
+    canary_ptr_regs: set[str] = set()
+    for _pc, _m, _o, _r in insns:
+        if "stack_chk_guard" in _r and _m.startswith("mov"):
+            _ps = [x.strip() for x in re.split(r",(?![^(]*\))", _o)]
+            if len(_ps) == 2:
+                _dr = norm_x86_reg(_ps[1])
+                if _dr:
+                    canary_ptr_regs.add(_dr)
     in_regs: list[set[str] | None] = [None] * n
     in_flags: list[bool] = [False] * n
     in_regs[0] = set(entry_tainted)
@@ -361,7 +400,7 @@ def cfg_taint_x86(fname: str, insns: list[tuple[int, str, str]], entry_tainted: 
 
     while worklist:
         i = worklist.pop(0)
-        pc, mnem, ops = insns[i]
+        pc, mnem, ops, reloc = insns[i]
         tainted = set(in_regs[i] or set())
         flg = in_flags[i]
         parts = [p.strip() for p in re.split(r",(?![^(]*\))", ops)] if ops else []
@@ -386,18 +425,40 @@ def cfg_taint_x86(fname: str, insns: list[tuple[int, str, str]], entry_tainted: 
 
         if mnem.startswith(("cmp", "test")):
             op_regs = [norm_x86_reg(t) for t in re.findall(r"%[a-z0-9]+", ops)]
-            has_secret_mem = any("(" in p and "%rsp" not in p and "%rbp" not in p for p in parts)
+            is_canary_cmp = any(
+                "(" in p and any(norm_x86_reg(t) in canary_ptr_regs for t in re.findall(r"%[a-z0-9]+", p))
+                for p in parts
+            )
+            has_secret_mem = (
+                (not is_canary_cmp)
+                and ("stack_chk_guard" not in reloc)
+                and ("GOTPCREL" not in reloc)
+                and any("(" in p and "%rsp" not in p and "%rbp" not in p and "%rip" not in p and "%fs:" not in p for p in parts)
+            )
             flg = has_secret_mem or any(r in tainted for r in op_regs if r)
         elif mnem.startswith(("xor", "pxor", "vpxor")) and len(parts) == 2 and parts[0] == parts[1]:
             dst_r = norm_x86_reg(parts[1])
             if dst_r:
                 tainted.discard(dst_r)
             flg = False
+        elif mnem.startswith("nop"):
+            pass
         elif len(parts) >= 2:
             dst_part, src_parts = parts[-1], parts[:-1]
             dst_regs = [norm_x86_reg(t) for t in re.findall(r"%[a-z0-9]+", dst_part)] if "(" not in dst_part else []
             src_regs = [norm_x86_reg(t) for p in src_parts for t in re.findall(r"%[a-z0-9]+", p)]
-            src_has_secret = any("(" in p and "%rsp" not in p and "%rbp" not in p for p in src_parts)
+            is_lea = mnem.startswith("lea")
+            is_canary_deref = any(
+                "(" in p and any(norm_x86_reg(t) in canary_ptr_regs for t in re.findall(r"%[a-z0-9]+", p))
+                for p in src_parts
+            )
+            src_has_secret = (
+                (not is_lea)
+                and (not is_canary_deref)
+                and ("stack_chk_guard" not in reloc)
+                and ("GOTPCREL" not in reloc)
+                and any("(" in p and "%rsp" not in p and "%rbp" not in p and "%rip" not in p and "%fs:" not in p for p in src_parts)
+            )
             # For 2-op RMW ALU (add, sub, or, and, xor), destination register is ALSO an input!
             is_rmw = mnem.startswith(("add", "sub", "or", "and", "xor", "shr", "sar", "shl", "imul"))
             rmw_tainted = is_rmw and any(r in tainted for r in dst_regs if r)
@@ -427,18 +488,19 @@ def cfg_taint_x86(fname: str, insns: list[tuple[int, str, str]], entry_tainted: 
         propagate(i + 1, tainted, flg)
 
     errors: list[str] = []
-    for i, (pc, mnem, ops) in enumerate(insns):
+    for i, (pc, mnem, ops, reloc) in enumerate(insns):
         if in_regs[i] is None:
             continue
         tainted = in_regs[i]
         flg = in_flags[i]
         parts = [p.strip() for p in re.split(r",(?![^(]*\))", ops)] if ops else []
-        for p in parts:
-            for par in re.findall(r"\(([^)]+)\)", p):
-                mregs = {norm_x86_reg(t) for t in re.findall(r"%[a-z0-9]+", par)}
-                mregs.discard(None)
-                if mregs & tainted:
-                    errors.append(f"[x86_64 taint] {fname}@{pc:x}: secret-dependent memory address: {mnem} {ops}")
+        if not mnem.startswith(("lea", "nop")):
+            for p in parts:
+                for par in re.findall(r"\(([^)]+)\)", p):
+                    mregs = {norm_x86_reg(t) for t in re.findall(r"%[a-z0-9]+", par)}
+                    mregs.discard(None)
+                    if mregs & tainted:
+                        errors.append(f"[x86_64 taint] {fname}@{pc:x}: secret-dependent memory address: {mnem} {ops}")
         if X86_COND_BR_RE.fullmatch(mnem) and flg:
             errors.append(f"[x86_64 taint] {fname}@{pc:x}: SECRET-DEPENDENT CONDITIONAL BRANCH: {mnem} {ops}")
     return errors
@@ -515,7 +577,7 @@ def check_target(target_triple: str, arch_label: str) -> None:
                 body = "\n".join(lines)
                 insns = parse_insns(lines)
 
-                for pc, mnem, ops in insns:
+                for pc, mnem, ops, _reloc in insns:
                     full = f"{mnem} {ops}".strip()
                     if fname not in ALLOWED_DIV_FUNCTIONS and div_re.search(full):
                         failures.append(
@@ -528,7 +590,7 @@ def check_target(target_triple: str, arch_label: str) -> None:
 
                 if fname in STRICT_BRANCHLESS_FUNCS:
                     branchless_checked.add(fname)
-                    for pc, mnem, ops in insns:
+                    for pc, mnem, ops, _reloc in insns:
                         if cond_br_re.fullmatch(mnem):
                             failures.append(
                                 f"[{arch_label}] FORBIDDEN branch in branchless {rel}:{fname}@{pc:x}: {mnem} {ops}"

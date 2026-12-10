@@ -45,6 +45,10 @@ run_harness harness_ct_primitives --unwind 6
 run_harness harness_aes_sbox --unwind 10
 run_harness harness_poly1305_finish --unwind 18
 run_harness harness_aead_length_guards --unwind 4
+run_harness harness_mlkem_frombytes_checked --unwind 386
+run_harness harness_mlkem_compress_all --unwind 260
+run_harness harness_poly1305_blocks --unsigned-overflow-check --unwind 34
+run_harness harness_mlkem_decaps_selector --unwind 10
 
 echo ""
-echo "ALL 6 DIRECT C-SOURCE CBMC PROOFS VERIFIED!"
+echo "ALL 10 DIRECT C-SOURCE CBMC PROOFS VERIFIED!"

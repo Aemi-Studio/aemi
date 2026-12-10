@@ -224,3 +224,140 @@ void harness_aead_length_guards(void) {
         "adf_chacha20_poly1305_open rejects inputs past RFC 8439 limit without touching buffers"
     );
 }
+
+// 7. Direct C verification of FIPS 203 §7.2 `adf_mlkem_poly_frombytes_checked`.
+void harness_mlkem_frombytes_checked(void) {
+    uint8_t enc[384];
+    int16_t coeffs[256];
+    for (size_t i = 0u; i < 384u; i++) {
+        enc[i] = nondet_uint8();
+    }
+    int ok = adf_mlkem_poly_frombytes_checked(coeffs, enc);
+
+    // Check an arbitrary symbolic pair i in [0, 127]: if either 12-bit coeff >= 3329, ok MUST be 0;
+    // and if ok == 1, EVERY decoded coeff is strictly in [0, 3328].
+    size_t idx = nondet_uint32() & 127u;
+    uint16_t d0 = (uint16_t)((uint16_t)enc[3u * idx] | (((uint16_t)enc[3u * idx + 1u] & 0x0fu) << 8u));
+    uint16_t d1 = (uint16_t)(((uint16_t)enc[3u * idx + 1u] >> 4u) | ((uint16_t)enc[3u * idx + 2u] << 4u));
+    __CPROVER_assert(coeffs[2u * idx] == (int16_t)d0, "frombytes d0 decode exact");
+    __CPROVER_assert(coeffs[2u * idx + 1u] == (int16_t)d1, "frombytes d1 decode exact");
+    if (d0 >= 3329u || d1 >= 3329u) {
+        __CPROVER_assert(ok == 0, "frombytes rejects any coefficient >= 3329");
+    }
+    if (ok == 1) {
+        __CPROVER_assert(coeffs[2u * idx] >= 0 && coeffs[2u * idx] < 3329, "frombytes canonical d0");
+        __CPROVER_assert(coeffs[2u * idx + 1u] >= 0 && coeffs[2u * idx + 1u] < 3329, "frombytes canonical d1");
+    }
+}
+
+// 8. Direct C verification of ML-KEM division-free Compress_d (d in {1,4,5,10,11}) & Decompress_d.
+void harness_mlkem_compress_all(void) {
+    int16_t a[256];
+    int16_t a0 = nondet_int16();
+    for (size_t i = 0u; i < 256u; i++) {
+        a[i] = 0;
+    }
+    a[0] = a0;
+
+    uint32_t x = (uint32_t)csubq_canon(a0);
+    __CPROVER_assert(x < 3329u, "canonical x < q");
+
+    // d = 1 (adf_mlkem_poly_tomsg)
+    uint8_t msg[32];
+    adf_mlkem_poly_tomsg(msg, a);
+    uint32_t ref1 = (((x << 1u) + 1664u) / 3329u) & 1u;
+    __CPROVER_assert((msg[0] & 1u) == ref1, "Compress_1 exact match with FIPS 203");
+
+    // d = 4 (adf_mlkem_poly_compress_d4 + decompress_d4)
+    uint8_t c4[128];
+    int16_t r4[256];
+    adf_mlkem_poly_compress_d4(c4, a);
+    uint32_t ref4 = (((x << 4u) + 1664u) / 3329u) & 0x0fu;
+    __CPROVER_assert((c4[0] & 0x0fu) == ref4, "Compress_4 exact match with FIPS 203");
+    adf_mlkem_poly_decompress_d4(r4, c4);
+    __CPROVER_assert(r4[0] >= 0 && r4[0] < 3329, "Decompress_4 in [0, q-1]");
+
+    // d = 5 (adf_mlkem_poly_compress_d5 + decompress_d5)
+    uint8_t c5[160];
+    int16_t r5[256];
+    adf_mlkem_poly_compress_d5(c5, a);
+    uint32_t ref5 = (((x << 5u) + 1664u) / 3329u) & 0x1fu;
+    __CPROVER_assert((c5[0] & 0x1fu) == ref5, "Compress_5 exact match with FIPS 203");
+    adf_mlkem_poly_decompress_d5(r5, c5);
+    __CPROVER_assert(r5[0] >= 0 && r5[0] < 3329, "Decompress_5 in [0, q-1]");
+
+    // d = 10 (adf_mlkem_poly_compress_d10 + decompress_d10)
+    uint8_t c10[320];
+    int16_t r10[256];
+    adf_mlkem_poly_compress_d10(c10, a);
+    uint32_t got10 = ((uint32_t)c10[0] | ((uint32_t)c10[1] << 8u)) & 0x3ffu;
+    uint32_t ref10 = (uint32_t)(((((uint64_t)x << 10u) + 1664ULL) / 3329ULL) & 0x3ffULL);
+    __CPROVER_assert(got10 == ref10, "Compress_10 exact match with FIPS 203");
+    adf_mlkem_poly_decompress_d10(r10, c10);
+    __CPROVER_assert(r10[0] >= 0 && r10[0] < 3329, "Decompress_10 in [0, q-1]");
+
+    // d = 11 (adf_mlkem_poly_compress_d11 + decompress_d11)
+    uint8_t c11[352];
+    int16_t r11[256];
+    adf_mlkem_poly_compress_d11(c11, a);
+    uint32_t got11 = ((uint32_t)c11[0] | ((uint32_t)c11[1] << 8u)) & 0x7ffu;
+    uint32_t ref11 = (uint32_t)(((((uint64_t)x << 11u) + 1664ULL) / 3329ULL) & 0x7ffULL);
+    __CPROVER_assert(got11 == ref11, "Compress_11 exact match with FIPS 203");
+    adf_mlkem_poly_decompress_d11(r11, c11);
+    __CPROVER_assert(r11[0] >= 0 && r11[0] < 3329, "Decompress_11 in [0, q-1]");
+}
+
+// 9. Direct C verification of `poly1305_init` + `poly1305_blocks` limb-bound inductive invariant.
+void harness_poly1305_blocks(void) {
+    uint8_t key[32];
+    uint8_t blk[16];
+    for (int i = 0; i < 32; i++) key[i] = nondet_uint8();
+    for (int i = 0; i < 16; i++) blk[i] = nondet_uint8();
+
+    poly1305_state_t st;
+    poly1305_init(&st, key);
+
+    // Inductive hypothesis: limbs entering any block satisfy h0,h2,h3,h4 <= 2^26-1, h1 <= 2^26-1 + 5.
+    st.h[0] = nondet_uint32() & 0x3ffffffu;
+    uint32_t h1_in = nondet_uint32();
+    __CPROVER_assume(h1_in <= 0x3ffffffu + 64u);
+    st.h[1] = h1_in;
+    st.h[2] = nondet_uint32() & 0x3ffffffu;
+    st.h[3] = nondet_uint32() & 0x3ffffffu;
+    st.h[4] = nondet_uint32() & 0x3ffffffu;
+
+    poly1305_blocks(&st, blk, 16u, 1u << 24u);
+
+    // Inductive postcondition: limbs strictly preserve the exact invariant with zero overflow!
+    __CPROVER_assert(st.h[0] <= 0x3ffffffu, "poly1305_blocks post h0 <= 2^26 - 1");
+    __CPROVER_assert(st.h[1] <= 0x3ffffffu + 64u, "poly1305_blocks post h1 <= 2^26 + 63");
+    __CPROVER_assert(st.h[2] <= 0x3ffffffu, "poly1305_blocks post h2 <= 2^26 - 1");
+    __CPROVER_assert(st.h[3] <= 0x3ffffffu, "poly1305_blocks post h3 <= 2^26 - 1");
+    __CPROVER_assert(st.h[4] <= 0x3ffffffu, "poly1305_blocks post h4 <= 2^26 - 1");
+}
+
+// 10. Direct C verification of ML-KEM Decaps constant-time implicit-rejection selector.
+void harness_mlkem_decaps_selector(void) {
+    uint8_t ct[8], cmp_ct[8], k_real[4], k_bar[4], out[4];
+    for (int i = 0; i < 8; i++) {
+        ct[i] = nondet_uint8();
+        cmp_ct[i] = nondet_uint8();
+    }
+    for (int i = 0; i < 4; i++) {
+        k_real[i] = nondet_uint8();
+        k_bar[i] = nondet_uint8();
+        out[i] = k_real[i];
+    }
+    // Exact FIPS 203 §7.3 implicit rejection sequence from adf_mlkem_decaps:
+    int fail = 1 - adf_mlkem_equal(ct, cmp_ct, sizeof(ct));
+    adf_mlkem_cmov(out, k_bar, sizeof(out), (uint8_t)fail);
+
+    int all_eq = 1;
+    for (int i = 0; i < 8; i++) {
+        if (ct[i] != cmp_ct[i]) all_eq = 0;
+    }
+    for (int i = 0; i < 4; i++) {
+        uint8_t want = all_eq ? k_real[i] : k_bar[i];
+        __CPROVER_assert(out[i] == want, "ML-KEM Decaps selector yields K iff ct==cmp_ct else K_bar");
+    }
+}

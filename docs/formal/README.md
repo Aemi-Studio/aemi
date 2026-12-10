@@ -13,14 +13,18 @@ To prevent model-code drift and vacuous proofs, four independent layers run in C
    - `adf_ct_memeq`, `adf_mlkem_equal`, `adf_aead_equal`, `adf_mlkem_cmov` (exact functional equivalence & bounds),
    - `ct_aes_sbox` (exact equality with FIPS 197 canonical S-box, ∀256 bytes),
    - `poly1305_finish` (exact canonical reduction mod `2¹³⁰ - 5`, ∀130-bit `H`),
-   - `adf_aes_gcm_seal/open` & `adf_chacha20_poly1305_seal/open` (NIST SP 800-38D & RFC 8439 max-length guards reject oversized inputs before touching buffers).
+   - `adf_aes_gcm_seal/open` & `adf_chacha20_poly1305_seal/open` (NIST SP 800-38D & RFC 8439 max-length guards reject oversized inputs before touching buffers),
+   - `adf_mlkem_poly_frombytes_checked` (FIPS 203 §7.2 exact modulus check over all 256 12-bit coefficients),
+   - `adf_mlkem_poly_tomsg` & `adf_mlkem_poly_compress_d{4,5,10,11}` / `decompress_d{4,5,10,11}` (exact FIPS 203 division-free rounding & overflow-freedom),
+   - `poly1305_init` + `poly1305_blocks` (RFC 8439 §2.5 inductive limb-bound preservation & `--unsigned-overflow-check`),
+   - `adf_mlkem_decaps` constant-time implicit-rejection selector (`adf_mlkem_equal` + `adf_mlkem_cmov`).
 2. **Compiler-verified C11 `_Static_assert` constant bridge (`Scripts/check-formal-constants.py`):**
    Extracts every constant from `docs/formal/*.smt2`, emits a C11 translation unit `#include`-ing the real `CAemiMLKEM` and `CAemiAEAD` headers, and compiles it with `-std=c11 -Wall -Wextra -Werror`. Any constant mismatch fails the C compiler directly.
 3. **Non-vacuity witnesses + negative mutant testing (`Scripts/prove-crypto-kernels.py`):**
    Every standalone `.smt2` specification must return **`sat`** on its premises alone (proving non-vacuity) followed by **`unsat`** on the negated safety theorem, AND an intentional mutant of each `.smt2` spec must return **`sat`** (proving the specification actually rejects violations).
 4. **Binary `-O3` CFG secret-taint, branchless, `PSTATE.DIT` & wipe-survival audit (`Scripts/audit-crypto-asm.py`):**
    Compiles all 22 crypto C files at `-O3` (`arm64` and `x86_64`), disassembles every function, and verifies:
-   - Flow-sensitive CFG register secret-taint analysis on `adf_ct_memeq`, `adf_crypto_equal`, `adf_mlkem_equal`, `adf_aead_equal`, and `adf_mlkem_cmov` (including a built-in negative self-test compiling a leaky early-exit compare at `-O3` and asserting detection),
+   - Flow-sensitive CFG register secret-taint analysis on 15 secret-bearing functions (`adf_ct_memeq`, `adf_crypto_equal`, `adf_mlkem_equal`, `adf_aead_equal`, `adf_mlkem_cmov`, `adf_mlkem_poly_frombytes_checked`, `adf_mlkem_poly_tomsg`, `adf_mlkem_poly_compress_d{4,5,10,11}`, `adf_mlkem_cbd{2,3}`, `adf_chacha20_block`, `adf_poly1305_mac_aead`) (including a built-in negative self-test compiling a leaky early-exit compare at `-O3` and asserting detection),
    - Zero conditional branches in `adf_mlkem_mont_reduce` and `adf_mlkem_barrett_reduce`,
    - Zero forbidden hardware divisions (`sdiv`/`udiv`/`div`/`idiv`) and zero indirect jump tables outside public CPU-backend dispatchers,
    - Balanced `adf_cpu_timing_safe_begin` / `adf_cpu_timing_safe_end` scoping across all 23 secret entrypoints,

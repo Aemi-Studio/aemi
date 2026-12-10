@@ -7,17 +7,22 @@ struct SecretBufferTests {
         var raw: [UInt8] = [0xDE, 0xAD, 0xBE, 0xEF, 0x11, 0x22, 0x33, 0x44]
         let a = SecretBuffer(taking: &raw)
         #expect(raw.isEmpty)
-        #expect(a.count == 8)
+        let aCount = a.count
+        #expect(aCount == 8)
 
         let b = SecretBuffer(copying: [0xDE, 0xAD, 0xBE, 0xEF, 0x11, 0x22, 0x33, 0x44])
         let c = SecretBuffer(copying: [0xDE, 0xAD, 0xBE, 0xEF, 0x11, 0x22, 0x33, 0x45])
-        #expect(a.constantTimeEquals(b))
-        #expect(!a.constantTimeEquals(c))
+        let same = a.constantTimeEquals(b)
+        let diff = a.constantTimeEquals(c)
+        #expect(same)
+        #expect(!diff)
 
         let firstByte = a.withSpan { span in span[0] }
         #expect(firstByte == 0xDE)
-        #expect(a.description == "<SecretBuffer redacted (8 bytes)>")
-        #expect(!a.debugDescription.contains("222"))
+        let desc = a.description
+        let debugDesc = a.debugDescription
+        #expect(desc == "<SecretBuffer redacted (8 bytes)>")
+        #expect(!debugDesc.contains("222"))
     }
 
     @Test func `SecretBuffer zeroize clears bytes in place without CoW`() {

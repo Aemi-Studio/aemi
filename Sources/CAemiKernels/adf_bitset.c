@@ -155,9 +155,10 @@ static size_t bitset_and_avx2_impl(
         total = _mm256_add_epi64(total, _mm256_sad_epu8(local, zero));
     }
 
-    uint64_t lanes[4];
-    _mm256_storeu_si256((__m256i *)lanes, total);
-    size_t pop = (size_t)(lanes[0] + lanes[1] + lanes[2] + lanes[3]);
+    const __m128i lo128 = _mm256_castsi256_si128(total);
+    const __m128i hi128 = _mm256_extracti128_si256(total, 1);
+    const __m128i sum128 = _mm_add_epi64(lo128, hi128);
+    size_t pop = (size_t)((uint64_t)_mm_cvtsi128_si64(sum128) + (uint64_t)_mm_cvtsi128_si64(_mm_srli_si128(sum128, 8)));
     for (; i < word_count; ++i) {
         const uint64_t w = a[i] & b[i];
         dst[i] = w;
@@ -191,9 +192,10 @@ static size_t bitset_or_avx2_impl(
         total = _mm256_add_epi64(total, _mm256_sad_epu8(local, zero));
     }
 
-    uint64_t lanes[4];
-    _mm256_storeu_si256((__m256i *)lanes, total);
-    size_t pop = (size_t)(lanes[0] + lanes[1] + lanes[2] + lanes[3]);
+    const __m128i lo128 = _mm256_castsi256_si128(total);
+    const __m128i hi128 = _mm256_extracti128_si256(total, 1);
+    const __m128i sum128 = _mm_add_epi64(lo128, hi128);
+    size_t pop = (size_t)((uint64_t)_mm_cvtsi128_si64(sum128) + (uint64_t)_mm_cvtsi128_si64(_mm_srli_si128(sum128, 8)));
     for (; i < word_count; ++i) {
         const uint64_t w = a[i] | b[i];
         dst[i] = w;

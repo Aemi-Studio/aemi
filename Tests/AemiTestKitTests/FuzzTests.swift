@@ -37,7 +37,7 @@ struct FuzzTests {
     @Test
     func `region-bounded overwrite/bit-flip never touches the protected prefix`() {
         // Restrict to non-shrinking edits so the buffer size is constant and the guarded
-        // prefix is fully protected — the ADDB meta-page protection shape.
+        // prefix is fully protected — the storage-engine meta-page protection shape.
         let prefix = 16
         let mutator = ByteMutator(region: prefix ..< 256, allowedEdits: [.overwrite, .bitFlip])
         var rng = SeededRNG(seed: 7)

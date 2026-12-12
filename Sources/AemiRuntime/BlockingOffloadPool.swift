@@ -39,7 +39,7 @@ private import Synchronization
 /// `await withTaskExecutorPreference(pool) { blockingCall() }` is an alternative that keeps the
 /// `width` concurrency bound while integrating natively with structured-concurrency cancellation.
 ///
-/// Generalizes the single-thread `ADDBCore.WriterThread` (same 1:1-semaphore + real-join
+/// Generalizes a single-thread `WriterThread` (same 1:1-semaphore + real-join
 /// discipline) to `width` threads, so an async database façade can offload its blocking reads
 /// without hand-rolling — and getting wrong — a thread pool. The owner MUST call `shutdown()`
 /// (e.g. from its `close()` / `deinit`): the worker threads keep the pool alive until then.

@@ -7,8 +7,8 @@
 /// caller falls back to the correctly-rounded stdlib parser.
 ///
 /// Consolidates the duplicate `pow10` / `pow10Float` tables and Clinger fast paths that lived in
-/// ADJSON's `JSONNumber` and in `AemiKernel.NumberParse`. `@inlinable @inline(__always)` so a hot scanner
-/// (ADJSON's tape number path) inlines the assembly with zero call overhead.
+/// AemiJSON's `JSONNumber` and in `AemiKernel.NumberParse`. `@inlinable @inline(__always)` so a hot scanner
+/// (AemiJSON's tape number path) inlines the assembly with zero call overhead.
 public enum DecimalFloat {
     /// 10^0 … 10^22, each exact in `Double`: 10^22 = 5^22 · 2^22 with 5^22 < 2^53, while 10^23 is the
     /// first power of ten that is not exactly representable — which fixes the `±22` fast-path bound.

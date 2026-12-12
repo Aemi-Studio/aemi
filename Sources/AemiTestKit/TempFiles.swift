@@ -64,7 +64,7 @@ extension TemporaryDirectory {
 /// removes the **entire** private directory. Because the file lives in its own
 /// directory, that single removal also clears any `-wal` / `-shm` / `-lock` engine
 /// siblings the caller drops next to it — no hard-coded suffix list required. Replaces
-/// the two ADDB `withTemporaryFilePath` re-rolls and apple-docs' ad-hoc temp handling.
+/// the duplicate `withTemporaryFilePath` re-rolls and apple-docs' ad-hoc temp handling.
 public func withTemporaryFilePath<R>(
     prefix: String = "adtestkit",
     extension ext: String = "db",

@@ -117,6 +117,6 @@ date: 2026-11-01
 - **A tool that reads Argon2 parameters from a file** must bound them itself. RFC 9106 allows 4 TiB, and the library
   follows the RFC.
 - **The tokenizer-parity tables are regenerable again.** `GeneratedUnicodeTables.swift` named a generator that had
-  not been in the repository since ADFoundation's absorption. `Scripts/unicode/gen-unicode-tables.mjs` was rewritten
+  not been in the repository since Aemi's absorption. `Scripts/unicode/gen-unicode-tables.mjs` was rewritten
   from the file's own description and transformers.js's definitions, and on Bun 1.4.4 it reproduces every table
   exactly; only the engine-version line differs. CI regenerates the tables and compares them.

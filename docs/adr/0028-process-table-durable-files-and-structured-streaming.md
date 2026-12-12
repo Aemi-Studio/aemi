@@ -28,7 +28,7 @@ recorded what it had to build around aemi (Litmus `docs/upstream-recommendations
 
 ## Decision
 
-1. **`AemiProcess`**, a new kernel-tier module (strict memory safety, in the `AemiFoundation` umbrella):
+1. **`AemiProcess`**, a new kernel-tier module (strict memory safety, in the `Aemi` umbrella):
    `ProcessTable.list(user:)` with pid, parent, group, session and start time (microseconds since 1970; with the pid it
    tells a reused pid apart), `members(ofSession:)`, `session(of:)`, `environment(of:)` and
    `environment(of:contains:)`, `usage(of:)` (live user and system CPU, resident size, footprint and lifetime peak

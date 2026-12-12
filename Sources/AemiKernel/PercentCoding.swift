@@ -5,7 +5,7 @@ internal import AemiKernels
 /// JSON-specific policy stays at the call site while the escaping mechanics live here once. Built on
 /// ``Hex`` and ``ASCII``; iterative (no recursion) and never traps on malformed input — a bad escape
 /// decodes to `nil`, matching the byte kernel's no-trap-at-boundaries rule. Consolidates the
-/// percent-coding that ADJSON and URLBuilder each carried.
+/// percent-coding that AemiJSON and URLBuilder each carried.
 public enum PercentCoding {
     /// RFC 3986 §2.3 unreserved set — `ALPHA / DIGIT / "-" / "." / "_" / "~"` — the bytes that never
     /// need escaping in any URI component. A neutral default for ``encode(_:)``; callers with a

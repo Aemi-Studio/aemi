@@ -5,7 +5,7 @@
 /// would abort the host process on adversarial input; returning `nil` lets the caller surface a
 /// clean validation failure (`.invalidInput`, a parse error, a corrupt-page error) instead. This
 /// is the **no-trap-at-boundaries** rule, and this extension is its single home — the pattern
-/// previously lived inline in `ADBase/CheckedMath.swift` (apple-docs) and in ADJSON's number parser.
+/// previously lived inline in `CheckedMath.swift` (apple-docs) and in AemiJSON's number parser.
 extension FixedWidthInteger {
     /// Returns `self + other`, or `nil` if the true sum is not representable in `Self`.
     @inlinable

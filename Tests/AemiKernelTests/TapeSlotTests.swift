@@ -26,8 +26,8 @@ struct TapeSlotTests {
         #expect(TapeSlot.aux(s) == UInt64(TapeSlot.maxAux))
     }
 
-    @Test func modelsADJSONScalarAndContainerEncodings() {
-        // The kernel reproduces ADJSON's two slot shapes (scalar: aux = (length<<2)|flags; container:
+    @Test func modelsAemiJSONScalarAndContainerEncodings() {
+        // The kernel reproduces AemiJSON's two slot shapes (scalar: aux = (length<<2)|flags; container:
         // aux = count, low = next), proving it generalizes the value tape it was promoted from.
         let scalar = TapeSlot.make(tag: 4, aux: (UInt64(1000) << 2) | 0b01, low: 42)
         #expect(TapeSlot.aux(scalar) >> 2 == 1000)  // length

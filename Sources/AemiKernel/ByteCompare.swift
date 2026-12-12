@@ -1,8 +1,8 @@
 /// Word-at-a-time byte-buffer equality. Compares 8 bytes per step and then the `< 8`-byte
 /// remainder, so it never reads past `count`; equality is endianness-agnostic (both sides load
 /// identically), so no byte swapping is needed. Pure standard library (no C `memcmp`), so it stays
-/// `@inlinable` and the optimizer lowers it to a bulk compare. Relocated from ADJSON's `JSONKey`
-/// (the escape-aware key-matching variants stay in ADJSON, since they are JSON-specific).
+/// `@inlinable` and the optimizer lowers it to a bulk compare. Relocated from AemiJSON's `JSONKey`
+/// (the escape-aware key-matching variants stay in AemiJSON, since they are JSON-specific).
 public enum ByteCompare {
     @inlinable
     public static func equal(_ a: UnsafePointer<UInt8>, _ b: UnsafePointer<UInt8>, _ count: Int) -> Bool {

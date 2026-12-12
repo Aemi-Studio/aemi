@@ -1,7 +1,7 @@
 /// Unaligned-safe little- and big-endian integer loads/stores over raw byte buffers.
 ///
 /// On-disk and on-wire formats are byte-oriented and frequently unaligned, so these go through
-/// `loadUnaligned` / `storeBytes` rather than a typed bind. Relocated from ADSQL's `ByteCodec`,
+/// `loadUnaligned` / `storeBytes` rather than a typed bind. Relocated from the family's binary page codec,
 /// where the storage format is little-endian everywhere except the order-preserving key codec
 /// (the one big-endian region, served by ``loadBE64(_:)``).
 extension UnsafeRawBufferPointer {
@@ -116,7 +116,7 @@ extension Array where Element == UInt8 {
 // MARK: - Span parallels
 
 // The `RawSpan` / `MutableRawSpan` parallels of the buffer-pointer helpers above, for callers
-// vending a compiler-checked, lifetime-bounded byte view instead of a bare pointer (e.g. ADDB's
+// vending a compiler-checked, lifetime-bounded byte view instead of a bare pointer (e.g. storage engines'
 // `PageBuf.withMutableBytes` page scope). Same little-/big-endian wrapping, same single unaligned
 // load/store lowering; the reads stay `unsafe` (the strict-memory-safety mode flags
 // `unsafeLoadUnaligned`), the bounds-checked `storeBytes` does not.

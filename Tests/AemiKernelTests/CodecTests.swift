@@ -172,7 +172,7 @@ struct EndianTests {
     // MARK: - Span parallels
 
     /// The `MutableRawSpan` store/load helpers must produce bytes identical to the
-    /// `UnsafeMutableRawBufferPointer` helpers (ADDB's page codec vends a span; the on-disk format
+    /// `UnsafeMutableRawBufferPointer` helpers (storage engines' page codec vends a span; the on-disk format
     /// is byte-critical, so a divergent encoding here would silently corrupt the B+tree).
     @Test func spanStoresMatchBufferPointerBytes() {
         let cases: [(UInt16, UInt32, UInt64)] = [

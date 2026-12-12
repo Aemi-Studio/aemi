@@ -7,7 +7,7 @@ import Benchmark
 import Dispatch
 import Foundation
 
-// AemiFoundation's benchmark suite on ordo-one's `Benchmark` framework, matching the sibling packages.
+// Aemi's benchmark suite on ordo-one's `Benchmark` framework, matching the sibling packages.
 // Run with `AEMI_DEV=1 swift package benchmark` (add `BENCHMARK_DISABLE_JEMALLOC=1` if jemalloc isn't
 // installed; CI installs it for malloc metrics). Each adaptive primitive's variants sit side by side
 // so their p-percentiles are directly comparable — this is what backs the dispatch thresholds
@@ -487,7 +487,7 @@ nonisolated(unsafe) let benchmarks = {
     }
 
     // MARK: number parsing — the allocation-free Clinger fast path (the `DecimalFloat` kernel shared
-    // with ADJSON's tape parser) vs the allocating shape it replaced, side by side. `.mallocCountTotal`
+    // with AemiJSON's tape parser) vs the allocating shape it replaced, side by side. `.mallocCountTotal`
     // makes the win concrete: the new path allocates nothing on the fast path, the old made roughly one
     // heap allocation per intermediate array/string per call.
     let numberInputs = ["0.65", "123.456", "42", "-2.5", "1000000", "0.7"].map { Array($0.utf8) }

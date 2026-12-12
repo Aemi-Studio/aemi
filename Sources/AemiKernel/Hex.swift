@@ -1,5 +1,5 @@
 /// ASCII hexadecimal digit coding. Consolidates the three near-identical decoders that lived in
-/// ADJSON (`JSONString.hexValue`, `JSONNumber.hexDigitValue`, the scanner's `hexValue`) plus the
+/// AemiJSON (`JSONString.hexValue`, `JSONNumber.hexDigitValue`, the scanner's `hexValue`) plus the
 /// `JSONOutput.hexDigit` encoder. Callers that want lenient or throwing `\uXXXX` decoding build
 /// their policy on top of ``value(_:)``.
 public enum Hex {

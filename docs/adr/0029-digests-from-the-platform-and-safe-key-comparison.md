@@ -32,7 +32,7 @@ Separately, the interner compared keys with libc's `memcmp` (`Table.equal`, `Mer
    the incremental `ContentDigest.SHA256`). It wraps CryptoKit on Apple platforms and swift-crypto's `Crypto` elsewhere
    (a dependency conditioned on the non-Apple platforms, `"4.0.0" ..< "6.0.0"`). The portable SHA-256 is deleted: aemi
    implements no digest. `AemiKernel` is dependency-free and Embedded-clean again; `AemiDigest` is not in the
-   `AemiFoundation` umbrella, which takes no dependency.
+   `Aemi` umbrella, which takes no dependency.
 2. **The interner's key comparison** reads both keys through `RawSpan`'s bounds-checked
    `load(fromByteOffset:as:)` (SE-0525, Swift 6.4): 16 bytes a step, then the last 8 or 4 bytes overlapping, so no
    byte loop runs for keys of 4 bytes or more. A load past either end traps. Under Swift 6.3, which has no safe load,

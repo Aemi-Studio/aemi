@@ -1,6 +1,6 @@
 /// Pure-Swift xxHash64 (one-shot) — a fast non-cryptographic hash for checksums and bucketing.
 ///
-/// Relocated from ADSQL, where it backs page checksums seeded with the page number (so a page
+/// Relocated from where it backs page checksums seeded with the page number (so a page
 /// persisted at the wrong offset fails verification). At 16 KiB inputs it comfortably exceeds NVMe
 /// read rates, so checksums are never the bottleneck. Not for security-sensitive use — for
 /// DoS-resistant hashing of untrusted keys, use the standard library's `Hasher` (SipHash).

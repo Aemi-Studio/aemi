@@ -1,6 +1,6 @@
 # ``Aemi``
 
-Shared, modular foundations for the g-cqd engines — AemiJSON, ADSQL, URLBuilder, and apple-docs.
+Shared, modular foundations for the g-cqd engines — AemiJSON, URLBuilder, and apple-docs.
 
 ## Overview
 

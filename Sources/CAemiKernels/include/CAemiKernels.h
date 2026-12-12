@@ -68,7 +68,7 @@ void aemi_fold_ascii_neon(uint8_t *dst, const uint8_t *src, size_t len);
 /// first byte that is NOT a "plain" ASCII content byte. A byte `b` is plain iff
 /// `0x20 <= b <= 0x7F && b != quote && b != escape`; the scan stops on any control byte (`b < 0x20`),
 /// any non-ASCII byte (`b >= 0x80`), the `quote`, or the `escape`. Returns `len` if the whole buffer
-/// is plain content. This matches ADJSON's `stringStopMask` (`lessThan(0x20) | nonASCII | ==quote |
+/// is plain content. This matches AemiJSON's `stringStopMask` (`lessThan(0x20) | nonASCII | ==quote |
 /// ==escape`). Picks the widest available backend.
 size_t aemi_index_of_string_stop(const uint8_t *buf, size_t len, uint8_t quote, uint8_t escape);
 

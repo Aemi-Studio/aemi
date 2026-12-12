@@ -8,7 +8,7 @@ The zero-dependency byte, number, ASCII, UTF-8, and hashing kernel shared by eve
 little/big-endian integer codecs, overflow-checked arithmetic, ASCII classification, RFC 3629 UTF-8
 validation, percent-coding, configurable Base64, and non-cryptographic hashing. It is **Foundation-free**,
 **swift-syntax-free**, and carries **no transitive package dependency** beyond the Swift standard
-library and `Synchronization` — so the portable `ADJSONCore` engine and the apple-docs
+library and `Synchronization` — so the portable `AemiJSONCore` engine and the apple-docs
 zero-external-dependency dylib can link it without changing their resolution graphs.
 
 The tier adopts SE-0458 strict memory safety: every unsafe construct is explicitly `unsafe`, so any

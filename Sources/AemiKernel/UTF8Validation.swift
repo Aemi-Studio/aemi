@@ -3,7 +3,7 @@ internal import AemiKernels
 /// RFC 3629 UTF-8 well-formedness. Rejects invalid lead/continuation bytes, overlong encodings,
 /// surrogate code points (U+D800–U+DFFF), and values above U+10FFFF.
 ///
-/// Relocated from ADJSON's `JSONUTF8`. Domain-neutral here: malformed input returns `nil` rather
+/// Relocated from AemiJSON's `JSONUTF8`. Domain-neutral here: malformed input returns `nil` rather
 /// than throwing a JSON-specific error, so each caller maps the failure to its own error type.
 public enum UTF8Validation {
     /// The expected byte length (2–4) of a multi-byte sequence from its lead byte, or `nil` for an

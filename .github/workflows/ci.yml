@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:
-  AD_TYPECHECK_BUDGET_MS: "250"
+  AEMI_TYPECHECK_BUDGET_MS: "250"
   AEMI_TYPECHECK_BUDGET_MS: "250"
 
 jobs:
@@ -179,7 +179,7 @@ jobs:
         run: FUZZ_CLANG=clang bash Scripts/kernels-fuzz.sh 60
 
   benchmarks:
-    # Build and run the AemiFoundationSuite ordo-one/benchmark harness so regressions in the
+    # Build and run the AemiSuite ordo-one/benchmark harness so regressions in the
     # benchmark package itself (API drift, Swift 6 concurrency warnings, broken targets) are caught
     # in CI alongside the C kernel benchmarks.
     name: Performance · Benchmarks · macOS
@@ -196,7 +196,7 @@ jobs:
           swift-version: "6.4.1"
       - name: Setup · Install jemalloc (package-benchmark malloc metrics)
         run: brew list jemalloc >/dev/null 2>&1 || brew install jemalloc
-      - name: Run AemiFoundationSuite benchmarks
+      - name: Run AemiSuite benchmarks
         env:
           AEMI_DEV: "1"
         run: swift package --disable-sandbox benchmark

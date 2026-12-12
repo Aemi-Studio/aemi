@@ -83,7 +83,7 @@ let package = Package(
         .visionOS(.v2)
     ],
     products: [
-        .library(name: "AemiFoundation", targets: ["AemiFoundation"]),
+        .library(name: "Aemi", targets: ["Aemi"]),
         .library(name: "AemiTestKit", targets: ["AemiTestKit", "AemiTestKitSeams"]),
         .library(name: "CAemiKernels", targets: ["CAemiKernels"]),
         .library(name: "CAemiTestKitMalloc", targets: ["CAemiTestKitMalloc"]),
@@ -248,7 +248,7 @@ let package = Package(
             plugins: libraryBuildPlugins
         ),
         .target(
-            name: "AemiFoundation",
+            name: "Aemi",
             dependencies: [
                 "AemiKernel", "AemiKernels", "AemiIO", "AemiText", "AemiUnicode", "AemiMetrics",
                 "AemiProcess", "AemiRuntime"
@@ -367,8 +367,8 @@ let package = Package(
             swiftSettings: strictSettings
         ),
         .testTarget(
-            name: "AemiFoundationTests",
-            dependencies: ["AemiFoundation"],
+            name: "AemiTests",
+            dependencies: ["Aemi"],
             swiftSettings: strictSettings
         ),
         .testTarget(
@@ -422,12 +422,12 @@ if isFuzz {
 if isDev {
     package.targets.append(
         .executableTarget(
-            name: "AemiFoundationSuite",
+            name: "AemiSuite",
             dependencies: [
                 "AemiKernel", "AemiText", "AemiKernels", "AemiFileSystem", "AemiInterner",
                 .product(name: "Benchmark", package: "benchmark")
             ],
-            path: "Benchmarks/AemiFoundationSuite",
+            path: "Benchmarks/AemiSuite",
             swiftSettings: strictSettings,
             plugins: [.plugin(name: "BenchmarkPlugin", package: "benchmark")]
         )

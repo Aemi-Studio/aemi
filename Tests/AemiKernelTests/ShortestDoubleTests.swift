@@ -3,7 +3,7 @@ import AemiTestKit
 import Testing
 
 /// Correctness gate for `DecimalFloat.shortestDouble` (the Ryu shortest-float formatter). The formatter
-/// replaces the current `Double.description` + re-parse path, and ADJSON has byte-identical JS-parity
+/// replaces the current `Double.description` + re-parse path, and AemiJSON has byte-identical JS-parity
 /// contracts, so the bar is: for every finite `v`, `shortestDouble(v)` must (a) round-trip — reconstruct
 /// exactly `v` bit-for-bit — and (b) produce the SAME significant digits as `Double.description` (Swift's
 /// own correctly-rounded shortest form). Together those force the emitted `(negative, digits, pointPos)`

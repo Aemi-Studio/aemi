@@ -6,7 +6,7 @@ escaping, and identifier backticking.
 ## Overview
 
 `AemiMacroSupport` is the one Aemi tier that links swift-syntax. It is imported directly by the
-macro compiler plugins of the g-cqd engines (AemiJSON, ADSQL, URLBuilder) and is deliberately excluded
+macro compiler plugins of the g-cqd engines (AemiJSON, URLBuilder) and is deliberately excluded
 from the ``Aemi`` umbrella, so a plain `import Aemi` never drags swift-syntax into a
 consumer's resolution or link graph.
 

@@ -4,7 +4,7 @@
     private import Synchronization
 
     /// A thread-safe pool of reusable `[UInt8]` scratch buffers that cuts allocation churn on encode
-    /// hot paths (e.g. a server encoding many values). Relocated and generalized from ADJSON's
+    /// hot paths (e.g. a server encoding many values). Relocated and generalized from AemiJSON's
     /// `EncoderBufferPool`, which used a single process-global pool; this is an instantiable pool so
     /// each subsystem can keep its own. Guarded by `Synchronization.Mutex`.
     public final class ByteBufferPool: Sendable {

@@ -10,7 +10,7 @@
 /// by the shared ``DecimalFloat`` Clinger fast path (correctly rounded for the common case). Only a
 /// pathological literal (> 19 significant digits, or one outside the exact fast-path domain) falls back
 /// to the standard library's parser. The decimal→float kernel and the power-of-ten tables live once in
-/// ``DecimalFloat`` and are shared with ADJSON's number parser. Callers holding a `String` pass
+/// ``DecimalFloat`` and are shared with AemiJSON's number parser. Callers holding a `String` pass
 /// `Array(s.utf8)`.
 public enum NumberParse {
     @usableFromInline static let minus = UInt8(ascii: "-")

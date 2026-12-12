@@ -1,7 +1,7 @@
 import Dispatch
 
 /// A deterministic gate for forcing a specific interleaving without sleeps or timing
-/// — extracted from ADSQL's `GroupCommitTests`. A holder occupies a serial resource
+/// — extracted from storage-engine commit tests. A holder occupies a serial resource
 /// (the writer queue) and blocks on the gate; concurrent work then provably piles up
 /// behind it; opening the gate releases the holder so the batch drains as one unit.
 /// This is the deterministic concurrency tool the *pthread-based* engine paths keep

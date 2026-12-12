@@ -1,4 +1,4 @@
-import AemiFoundation
+import Aemi
 import Testing
 
 /// The umbrella must surface every runtime tier the manifest declares for it, through one import.

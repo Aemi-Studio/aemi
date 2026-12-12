@@ -8,7 +8,7 @@ date: 2026-10-30
 ## Context
 
 MacFS (read-only Btrfs, NTFS and ext readers for macOS) wrote three kernels that are not about file systems: CRC-32C (Btrfs node and
-data checksums, ext4 metadata checksums; also iSCSI, Snappy framing, and the page checksums storage engines such as ADSQL's would
+data checksums, ext4 metadata checksums; also iSCSI, Snappy framing, and the page checksums storage engines such as storage engines' would
 carry), the set bits of a buffer (allocation bitmaps), and the ASCII prefix of UTF-16LE text (NTFS names; any Windows format). aemi
 had none of the three; `aemi_hamming_distance` is the nearest, and the bit count is it without the XOR. The owner asked that MacFS's
 improvements be promoted into aemi where they belong.

@@ -124,7 +124,7 @@ public func expectThrows<T, E: Error>(
 }
 
 /// Asserts `value` survives a round trip unchanged (encode→decode, serialize→parse,
-/// tape→tree→tape). Generalizes ADJSON's `expectRoundTrips`. A thrown error or an
+/// tape→tree→tape). Generalizes AemiJSON's `expectRoundTrips`. A thrown error or an
 /// unequal result is recorded; the runner is never trapped.
 public func expectRoundTripIdentity<V: Equatable>(
     _ value: V,

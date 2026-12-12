@@ -35,7 +35,7 @@ public struct ByteMutator: Sendable {
     public var region: Range<Int>?
     /// Which edit shapes to draw from. The default is all four in declaration order, so
     /// the selector is `below(4)` — byte-identical to the canonical apple-docs mutator.
-    /// A restricted set (e.g. `[.overwrite]`) gives the ADDB-style in-region overwrite
+    /// A restricted set (e.g. `[.overwrite]`) gives the storage-engine-style in-region overwrite
     /// sweep with no buffer-shrinking edits.
     public var allowedEdits: [Edit]
     /// Maximum tail bytes a single `extend` appends (the legacy cap is 64).
@@ -108,7 +108,7 @@ public struct FuzzReport: Sendable, Equatable {
 }
 
 /// The default env var that turns on per-iteration repro tracing when a suite does
-/// not pass its own (the legacy suites used `ADSQL_FUZZ_TRACE` / `ADDB_FUZZ_TRACE` /
+/// not pass its own (legacy suites used per-engine `*_FUZZ_TRACE` /
 /// `ADARCHIVE_FUZZ_TRACE`).
 public let defaultFuzzTraceEnv = "ADTESTKIT_FUZZ_TRACE"
 
@@ -147,7 +147,7 @@ public func fuzzNeverTraps(
     return FuzzReport(iterations: iterations, totalEdits: totalEdits)
 }
 
-/// Generic fuzz driver for suites whose vectors are not byte blobs (e.g. ADSQL's
+/// Generic fuzz driver for suites whose vectors are not byte blobs (e.g. storage engines'
 /// grammar-aware query generators). Owns the seed, iteration budget, trace hook, and
 /// survival contract; the suite owns `generate` (build the iteration's case from the
 /// RNG) and `exercise` (run it, swallowing expected typed errors). A trap aborts the

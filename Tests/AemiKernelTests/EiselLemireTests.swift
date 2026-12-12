@@ -51,7 +51,7 @@ struct EiselLemireTests {
     }
 
     @Test func endToEndParsersMatchStdlib() {
-        // The wired paths (`NumberParse.doublePrefix`, and via it the ADJSON scanner that shares
+        // The wired paths (`NumberParse.doublePrefix`, and via it the AemiJSON scanner that shares
         // `DecimalFloat.eiselLemire`) must round every literal exactly as `Double(_:)` — across the
         // Clinger domain, the Eisel–Lemire domain, and the > 19-digit stdlib fallback.
         let strings = [

@@ -131,7 +131,7 @@ extension ResourcePool where Resource: PooledResource {
     }
 
     /// Build the pool, THROWING `ResourcePoolError.resourceUnavailable(index:count:path:)` at the
-    /// first `Resource(path:)` that returns `nil` — so a caller (ADDBAsync/ADServe/apple-docs) can
+    /// first `Resource(path:)` that returns `nil` — so a caller (AemiHTTP/apple-docs) can
     /// report exactly which of the `count` opens failed instead of a bare "pool is nil". Still
     /// all-or-nothing: a partial pool never ships. The failable `init?` above delegates here, so
     /// the two construction paths can never diverge.

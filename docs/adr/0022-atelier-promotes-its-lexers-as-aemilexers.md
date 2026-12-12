@@ -13,7 +13,7 @@ Atelier. The owner chose a module of aemi over a repository of its own (2026-10-
 
 ## Decision
 
-- **`AemiLexers`, a product of its own**, not in the `AemiFoundation` umbrella. Standard library only: no Foundation, no TerminalKit.
+- **`AemiLexers`, a product of its own**, not in the `Aemi` umbrella. Standard library only: no Foundation, no TerminalKit.
 - **What moved** (Atelier `1e4ae04`): the four scanners and their language table, `SyntaxHighlighter`, `LineLexer` with
   `LexicalLineLexer`, `LexState` and `LexStates`, and the model types they need: `Language`, `HighlightRole` with its hierarchy,
   `HighlightModifierSet`, `LineToken`, `UTF16Offsets`, and the `TokenKind` to role mapping. Atelier keeps its tier engine,

@@ -5,7 +5,7 @@
     //  HTTPDateParser.swift
     //  AemiKernel
     //
-    //  RFC 9110 §5.6.7 HTTP-date parsing, consolidated here so `HTTPCore` and `ADServeCore` share one
+    //  RFC 9110 §5.6.7 HTTP-date parsing, consolidated here so `HTTPCore` and `AemiHTTPCore` share one
     //  implementation instead of each carrying its own. Foundation-free (Howard Hinnant's days-from-civil
     //  arithmetic, no `Calendar`); accepts the preferred IMF-fixdate plus the two obsolete forms a recipient
     //  must still accept. Formatting stays with each server (emitting IMF-fixdate is trivial); this is the

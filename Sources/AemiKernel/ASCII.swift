@@ -1,7 +1,7 @@
 /// ASCII classification primitives. The byte-level statics are the hot-path primitive used by the
 /// scanners and codecs; the `Character` conveniences mirror them for grapheme-oriented callers
 /// (e.g. URLBuilder's component validation). Consolidates the inline byte ranges scattered through
-/// ADJSON with URLBuilder's `Character` helpers.
+/// AemiJSON with URLBuilder's `Character` helpers.
 public enum ASCII {
     @inlinable public static func isDigit(_ b: UInt8) -> Bool { b >= 0x30 && b <= 0x39 }
     @inlinable public static func isUppercase(_ b: UInt8) -> Bool { b >= 0x41 && b <= 0x5A }

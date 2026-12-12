@@ -3,7 +3,7 @@ import Testing
 
 /// The `aemi_parse_iso8601_utc` kernel, checked against independently-known Unix timestamps (not a
 /// self-referential formula) and its defer contract. The full differential parity against Foundation's
-/// `.iso8601` lives in ADJSON's `ISO8601FastTests`; this pins the kernel's arithmetic in AemiFoundation.
+/// `.iso8601` lives in AemiJSON's `ISO8601FastTests`; this pins the kernel's arithmetic in Aemi.
 struct AemiKernelsDateTests {
     private func parse(_ s: String) -> Int64? {
         var s = s

@@ -28,7 +28,7 @@ public enum AemiText {
         if n == 0 { return m <= maxDistance ? m : maxDistance + 1 }
         // Banded only when the band (width 2·k+1) is strictly narrower than the row, and the row is
         // long enough that skipping out-of-band cells outweighs the band's boundary bookkeeping. The
-        // size threshold is set from the benchmark crossover (see Benchmarks/AemiFoundationSuite).
+        // size threshold is set from the benchmark crossover (see Benchmarks/AemiSuite).
         if maxDistance < (n - 1) / 2, n >= bandedMinRowWidth {
             return editDistanceBanded(a, b, maxDistance: maxDistance)
         }

@@ -63,7 +63,7 @@ struct Base64Tests {
     }
 
     @Test func encodesKnownSha256DigestLikeSRI() {
-        // SHA-256("") → this digest; its standard-padded base64 is the exact payload ADHTMLSRI embeds
+        // SHA-256("") → this digest; its standard-padded base64 is the exact payload AemiHTMLSRI embeds
         // in a `sha256-…` token. Anchors AemiKernel.Base64 to the byte-identical output the SRI refactor
         // (which swapped a local encoder for this one) now depends on.
         let emptyShaDigest: [UInt8] = [

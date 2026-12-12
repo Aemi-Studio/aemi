@@ -1,5 +1,5 @@
 /// LEB128 variable-length integers and zig-zag signed mapping — the compact integer codec shared
-/// by free lists, record codecs, and posting lists. Relocated from ADSQL's `ByteCodec`.
+/// by free lists, record codecs, and posting lists. Relocated from the family's binary page codec.
 public enum Varint {
     /// The maximum number of bytes an unsigned LEB128 varint can occupy (`ceil(64 / 7) == 10`). A
     /// caller building into a fixed-capacity `OutputSpan` reserves this per varint as a safe bound.

@@ -2,8 +2,8 @@ internal import AemiKernel
 
 /// The one deterministic, seedable generator for every AD-family property test,
 /// fuzz corpus, and crash-injection sweep — de-duping the seven hand-rolled copies
-/// (the canonical `ADDBTestSupport/SplitMix64`, its re-rolls in ADJSON / ADDB /
-/// ADSQL / apple-docs, and the two AemiFoundation LCGs).
+/// (the canonical `SplitMix64`, its re-rolls in AemiJSON / storage-engine /
+/// apple-docs, and the two Aemi LCGs).
 ///
 /// The core stream is SplitMix64 with the published constants, byte-for-byte
 /// identical to every prior `SplitMix64` re-roll, so a fuzz suite that pins a seed
@@ -31,20 +31,20 @@ public struct SeededRNG: RandomNumberGenerator, Sendable {
 
     /// A value in `0 ..< bound` (`bound > 0`). The modulo bias is irrelevant to a
     /// fuzz corpus and keeps the stream fully deterministic. This is the single
-    /// implementation behind the legacy `next(upTo:)` (ADDB), `below` (apple-docs),
-    /// and `int(_:)` (ADSQL) spellings, which produced identical values.
+    /// implementation behind the legacy `next(upTo:)` (legacy), `below` (apple-docs),
+    /// and `int(_:)` (legacy) spellings, which produced identical values.
     public mutating func uniform(_ bound: Int) -> Int {
         precondition(bound > 0, "SeededRNG.uniform requires a positive bound")
         return Int(next() % UInt64(bound))
     }
 
-    /// ADDB's spelling. `0 ..< bound`.
+    /// storage engines' spelling. `0 ..< bound`.
     public mutating func next(upTo bound: Int) -> Int { uniform(bound) }
 
     /// apple-docs' spelling. `0 ..< bound`.
     public mutating func below(_ bound: Int) -> Int { uniform(bound) }
 
-    /// ADSQL's spelling. `0 ..< bound`.
+    /// storage engines' spelling. `0 ..< bound`.
     public mutating func int(_ bound: Int) -> Int { uniform(bound) }
 
     /// `lower ... upper` inclusive. The span is computed in 64-bit *unsigned* space, so

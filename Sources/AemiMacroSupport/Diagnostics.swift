@@ -21,7 +21,7 @@ public enum MacroDiagnostics {
     /// Builds a ``Diagnostic`` anchored on `node`, in the plugin's `domain`, with a stable `id`.
     ///
     /// `domain` namespaces the diagnostic so each plugin keeps its own identifier space
-    /// (e.g. `"ADJSON"`, `"ADSQLMacros.Table"`, `"URLBuilderMacros.URLQuery"`). Defaults to
+    /// (e.g. `"AemiJSON"`, `"URLBuilderMacros.URLQuery"`). Defaults to
     /// `.warning`, the severity macros use when they degrade gracefully rather than hard-erroring.
     public static func make(
         _ node: some SyntaxProtocol,

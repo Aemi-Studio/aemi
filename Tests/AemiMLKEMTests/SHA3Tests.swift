@@ -81,8 +81,8 @@ struct SHA3Tests {
         var s1 = states[1]
         var r0 = ref[0]
         var r1 = ref[1]
-        adf_keccak_f1600_x2(&s0, &s1, backend.rawValue)
-        adf_keccak_f1600_x2(&r0, &r1, MLKEMBackend.scalar.rawValue)
+        aemi_keccak_f1600_x2(&s0, &s1, backend.rawValue)
+        aemi_keccak_f1600_x2(&r0, &r1, MLKEMBackend.scalar.rawValue)
         #expect(s0 == r0)
         #expect(s1 == r1)
 
@@ -95,8 +95,8 @@ struct SHA3Tests {
         var q1 = ref[1]
         var q2 = ref[2]
         var q3 = ref[3]
-        adf_keccak_f1600_x4(&f0, &f1, &f2, &f3, backend.rawValue)
-        adf_keccak_f1600_x4(&q0, &q1, &q2, &q3, MLKEMBackend.scalar.rawValue)
+        aemi_keccak_f1600_x4(&f0, &f1, &f2, &f3, backend.rawValue)
+        aemi_keccak_f1600_x4(&q0, &q1, &q2, &q3, MLKEMBackend.scalar.rawValue)
         #expect(f0 == q0)
         #expect(f1 == q1)
         #expect(f2 == q2)

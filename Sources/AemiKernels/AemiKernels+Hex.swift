@@ -25,10 +25,10 @@ extension AemiKernels {
         let shared = unsafe overlaps(source, input.count, UnsafePointer(target), output.count)
         precondition(!shared, "hex input and output overlap")
         switch backend {
-            case .scalar: unsafe adf_hex_encode_scalar(source, input.count, target, uppercase ? 1 : 0)
+            case .scalar: unsafe aemi_hex_encode_scalar(source, input.count, target, uppercase ? 1 : 0)
             case .sse2, .avx2:
-                unsafe adf_hex_encode_avx2(source, input.count, target, uppercase ? 1 : 0)
-            case .fastest, .neon: unsafe adf_hex_encode(source, input.count, target, uppercase ? 1 : 0)
+                unsafe aemi_hex_encode_avx2(source, input.count, target, uppercase ? 1 : 0)
+            case .fastest, .neon: unsafe aemi_hex_encode(source, input.count, target, uppercase ? 1 : 0)
         }
     }
 
@@ -47,9 +47,9 @@ extension AemiKernels {
         precondition(!shared, "hex input and output overlap")
         let consumed: Int
         switch backend {
-            case .scalar: consumed = Int(unsafe adf_hex_decode_scalar(source, input.count, target))
-            case .sse2, .avx2: consumed = Int(unsafe adf_hex_decode_avx2(source, input.count, target))
-            case .fastest, .neon: consumed = Int(unsafe adf_hex_decode(source, input.count, target))
+            case .scalar: consumed = Int(unsafe aemi_hex_decode_scalar(source, input.count, target))
+            case .sse2, .avx2: consumed = Int(unsafe aemi_hex_decode_avx2(source, input.count, target))
+            case .fastest, .neon: consumed = Int(unsafe aemi_hex_decode(source, input.count, target))
         }
         precondition(
             consumed >= 0 && consumed <= input.count && consumed % 2 == 0,

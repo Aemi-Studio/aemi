@@ -1,16 +1,16 @@
 // The cryptographic kernels against published answers, independent of their scalar references (which a defect in shared
 // code would move with them): BLAKE2b-512 of "abc" (RFC 7693, appendix A) and of the empty string through
-// `adf_blake2b_compress`, and RFC 9106's three test vectors (section 5) with H0 and H' written here over that compress and
-// the fill done by `adf_argon2_fill`, for every backend this CPU runs and 1 to 4 threads. Then the secure helpers:
-// `adf_crypto_equal` for every length to 300 with a difference at every position and every bit, `adf_crypto_wipe` exactly on its
-// bytes (guard pages on both sides, the neighbours untouched), and `adf_argon2_allocate` refusing what it must. Built with ASan
+// `aemi_blake2b_compress`, and RFC 9106's three test vectors (section 5) with H0 and H' written here over that compress and
+// the fill done by `aemi_argon2_fill`, for every backend this CPU runs and 1 to 4 threads. Then the secure helpers:
+// `aemi_crypto_equal` for every length to 300 with a difference at every position and every bit, `aemi_crypto_wipe` exactly on its
+// bytes (guard pages on both sides, the neighbours untouched), and `aemi_argon2_allocate` refusing what it must. Built with ASan
 // and UBSan by check.sh. Exit 0 when every answer is the published one.
 #if defined(__linux__)
 #define _DEFAULT_SOURCE 1  // getpagesize, MAP_ANON under -std=c11
 #endif
 
 #include "CAemiArgon2.h"
-#include "../../Sources/CAemiArgon2/adf_argon2_internal.h"
+#include "../../Sources/CAemiArgon2/aemi_argon2_internal.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -62,7 +62,7 @@ static void b2_block(Blake2b *s, int last) {
         for (int b = 7; b >= 0; b--) w = (w << 8) | s->buffer[i * 8 + b];
         words[i] = w;
     }
-    adf_blake2b_compress(s->h, words, s->counted, 0, last, s->backend);
+    aemi_blake2b_compress(s->h, words, s->counted, 0, last, s->backend);
 }
 
 static void b2_update(Blake2b *s, const uint8_t *data, size_t n) {
@@ -133,11 +133,11 @@ static void blake2b_answers(int backend) {
     b2_update(&s, (const uint8_t *)"abc", 3);
     b2_final(&s, digest);
     EXPECT(hex_equal(digest, 64, "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"),
-           "BLAKE2b-512(\"abc\") on %s", adf_crypto_backend_name(backend));
+           "BLAKE2b-512(\"abc\") on %s", aemi_crypto_backend_name(backend));
     b2_init(&s, 64, backend);
     b2_final(&s, digest);
     EXPECT(hex_equal(digest, 64, "786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce"),
-           "BLAKE2b-512(\"\") on %s", adf_crypto_backend_name(backend));
+           "BLAKE2b-512(\"\") on %s", aemi_crypto_backend_name(backend));
 }
 
 // MARK: - Argon2, RFC 9106 section 5
@@ -173,7 +173,7 @@ static void argon2_answer(uint32_t type, const char *tag_hex, int backend, uint3
     b2_update(&s, data, sizeof data);
     b2_final(&s, h0);
     const size_t blocks = (size_t)lanes * lane_length;
-    uint64_t *memory = adf_argon2_allocate(blocks);
+    uint64_t *memory = aemi_argon2_allocate(blocks);
     uint8_t block[1024];
     for (uint32_t lane = 0; lane < lanes; lane++) {
         for (uint32_t column = 0; column < 2; column++) {
@@ -188,8 +188,8 @@ static void argon2_answer(uint32_t type, const char *tag_hex, int backend, uint3
             }
         }
     }
-    adf_argon2_fill_t fill = {memory, lanes, lane_length, passes, type, threads, backend};
-    adf_argon2_fill(&fill);
+    aemi_argon2_fill_t fill = {memory, lanes, lane_length, passes, type, threads, backend};
+    aemi_argon2_fill(&fill);
     uint64_t final[128];
     memcpy(final, memory + (size_t)(lane_length - 1) * 128, 1024);
     for (uint32_t lane = 1; lane < lanes; lane++) {
@@ -200,9 +200,9 @@ static void argon2_answer(uint32_t type, const char *tag_hex, int backend, uint3
         for (int b = 0; b < 8; b++) block[w * 8 + b] = (uint8_t)(final[w] >> (8 * b));
     uint8_t tag[32];
     h_prime(tag, tag_length, block, 1024, backend);
-    EXPECT(hex_equal(tag, 32, tag_hex), "Argon2%s on %s, %u thread(s)", type == 0 ? "d" : type == 1 ? "i" : "id", adf_crypto_backend_name(backend),
+    EXPECT(hex_equal(tag, 32, tag_hex), "Argon2%s on %s, %u thread(s)", type == 0 ? "d" : type == 1 ? "i" : "id", aemi_crypto_backend_name(backend),
            threads);
-    adf_argon2_release(memory, blocks);
+    aemi_argon2_release(memory, blocks);
 }
 
 // MARK: - The secure helpers
@@ -211,11 +211,11 @@ static void secure_helpers(void) {
     uint8_t a[300] = {0}, b[300] = {0};
     for (size_t len = 0; len <= 300; len++) {
         for (size_t i = 0; i < len; i++) a[i] = b[i] = (uint8_t)(i * 29 + 7);
-        EXPECT(adf_crypto_equal(a, b, len) == 1, "equal: equal buffers of %zu", len);
+        EXPECT(aemi_crypto_equal(a, b, len) == 1, "equal: equal buffers of %zu", len);
         for (size_t p = 0; p < len; p += (len > 64 ? 5 : 1)) {
             for (int bit = 0; bit < 8; bit++) {
                 b[p] ^= (uint8_t)(1u << bit);
-                EXPECT(adf_crypto_equal(a, b, len) == 0, "equal: bit %d of byte %zu of %zu", bit, p, len);
+                EXPECT(aemi_crypto_equal(a, b, len) == 0, "equal: bit %d of byte %zu of %zu", bit, p, len);
                 b[p] ^= (uint8_t)(1u << bit);
             }
         }
@@ -225,10 +225,10 @@ static void secure_helpers(void) {
         memset(a, 0x5A, 32);
         memset(b, 0x5A, 32);
         b[0] ^= (uint8_t)d;
-        EXPECT(adf_crypto_equal(a, b, 32) == 0, "equal: first byte differs by %d", d);
+        EXPECT(aemi_crypto_equal(a, b, 32) == 0, "equal: first byte differs by %d", d);
         b[0] ^= (uint8_t)d;
         b[31] ^= (uint8_t)d;
-        EXPECT(adf_crypto_equal(a, b, 32) == 0, "equal: last byte differs by %d", d);
+        EXPECT(aemi_crypto_equal(a, b, 32) == 0, "equal: last byte differs by %d", d);
     }
     // Wipe: exactly its bytes, in a page flanked by inaccessible pages.
     const size_t page = (size_t)getpagesize();
@@ -240,7 +240,7 @@ static void secure_helpers(void) {
         for (size_t offset = 0; offset < 3; offset++) {
             memset(region, 0xA5, page);
             uint8_t *start = len + offset <= page ? region + page - len - offset : region;
-            adf_crypto_wipe(start, len);
+            aemi_crypto_wipe(start, len);
             int zeroed = 1, intact = 1;
             for (size_t i = 0; i < page; i++) {
                 const int inside = region + i >= start && region + i < start + len;
@@ -250,26 +250,26 @@ static void secure_helpers(void) {
             EXPECT(zeroed && intact, "wipe %zu bytes at offset %zu", len, offset);
         }
     }
-    adf_crypto_wipe(region + page, 0);  // zero length at the edge: touches nothing
+    aemi_crypto_wipe(region + page, 0);  // zero length at the edge: touches nothing
     munmap(map, 3 * page);
     // Allocation refuses nothing and too much, and returns zeroed, page-aligned blocks.
-    EXPECT(adf_argon2_allocate(0) == NULL, "allocate 0 blocks");
+    EXPECT(aemi_argon2_allocate(0) == NULL, "allocate 0 blocks");
     // Counts whose byte size wraps: to 0, to one block, to a few; each must be refused, never mapped small.
-    EXPECT(adf_argon2_allocate(SIZE_MAX / 1024u + 1) == NULL, "allocate past SIZE_MAX (wraps to 0)");
-    EXPECT(adf_argon2_allocate(SIZE_MAX / 1024u + 2) == NULL, "allocate past SIZE_MAX (wraps to one block)");
-    EXPECT(adf_argon2_allocate(SIZE_MAX / 512u + 3) == NULL, "allocate past SIZE_MAX (wraps to a few blocks)");
-    EXPECT(adf_argon2_allocate(SIZE_MAX) == NULL, "allocate SIZE_MAX blocks");
-    uint64_t *memory = adf_argon2_allocate(3);
+    EXPECT(aemi_argon2_allocate(SIZE_MAX / 1024u + 1) == NULL, "allocate past SIZE_MAX (wraps to 0)");
+    EXPECT(aemi_argon2_allocate(SIZE_MAX / 1024u + 2) == NULL, "allocate past SIZE_MAX (wraps to one block)");
+    EXPECT(aemi_argon2_allocate(SIZE_MAX / 512u + 3) == NULL, "allocate past SIZE_MAX (wraps to a few blocks)");
+    EXPECT(aemi_argon2_allocate(SIZE_MAX) == NULL, "allocate SIZE_MAX blocks");
+    uint64_t *memory = aemi_argon2_allocate(3);
     int zero = memory != NULL && ((uintptr_t)memory % page) == 0;
     for (size_t i = 0; memory && i < 3 * 128; i++) zero &= memory[i] == 0;
     EXPECT(zero, "allocate 3 blocks, zeroed and aligned");
-    adf_argon2_release(memory, 3);
-    adf_argon2_release(NULL, 3);
+    aemi_argon2_release(memory, 3);
+    aemi_argon2_release(NULL, 3);
 }
 
 int main(void) {
-    for (int backend = ADF_CRYPTO_SCALAR; backend <= ADF_CRYPTO_AVX2; backend++) {
-        if (adf_crypto_resolve(backend) != backend) continue;
+    for (int backend = AEMI_CRYPTO_SCALAR; backend <= AEMI_CRYPTO_AVX2; backend++) {
+        if (aemi_crypto_resolve(backend) != backend) continue;
         blake2b_answers(backend);
         for (uint32_t threads = 1; threads <= 4; threads++) {
             argon2_answer(0, "512b391b6f1162975371d30919734294f868e3be3984f3c1a13a4db9fabe4acb", backend, threads);

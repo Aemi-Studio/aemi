@@ -44,8 +44,8 @@ typedef struct {
 } scan_variant;
 
 static const fold_variant fold_variants[] = {
-    {"shipped NEON (-Os)", adf_fold_ascii_neon},
-    {"shipped dispatcher (-Os)", adf_fold_ascii},
+    {"shipped NEON (-Os)", aemi_fold_ascii_neon},
+    {"shipped dispatcher (-Os)", aemi_fold_ascii},
     {"previous NEON, cd4d1c4^ (-Os)", prev_fold_ascii_neon},
     {"scalar -Os (as shipped)", ref_fold_ascii_Os},
     {"scalar -O2", ref_fold_ascii_O2},
@@ -53,8 +53,8 @@ static const fold_variant fold_variants[] = {
 };
 
 static const scan_variant scan_variants[] = {
-    {"shipped NEON (-Os)", adf_index_of_nonascii_neon},
-    {"shipped dispatcher (-Os)", adf_index_of_nonascii},
+    {"shipped NEON (-Os)", aemi_index_of_nonascii_neon},
+    {"shipped dispatcher (-Os)", aemi_index_of_nonascii},
     {"scalar -Os (as shipped)", ref_index_of_nonascii_Os},
     {"scalar -O2", ref_index_of_nonascii_O2},
     {"scalar -O2, no vectorize", ref_index_of_nonascii_O2_novec},
@@ -285,7 +285,7 @@ int main(int argc, char **argv) {
         pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
         double load[3] = {0, 0, 0};
         getloadavg(load, 3);
-        printf("backend %s; load average %.2f %.2f %.2f; %s\n\n", adf_kernels_backend(), load[0], load[1],
+        printf("backend %s; load average %.2f %.2f %.2f; %s\n\n", aemi_kernels_backend(), load[0], load[1],
                load[2], __clang_version__);
         bench_small();
         return 0;
@@ -293,7 +293,7 @@ int main(int argc, char **argv) {
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     double load[3] = {0, 0, 0};
     getloadavg(load, 3);
-    printf("backend %s; load average %.2f %.2f %.2f; %s\n", adf_kernels_backend(), load[0], load[1], load[2],
+    printf("backend %s; load average %.2f %.2f %.2f; %s\n", aemi_kernels_backend(), load[0], load[1], load[2],
            __clang_version__);
     const size_t sizes[] = {64, 1024, 64 * 1024, 1024 * 1024, 8 * 1024 * 1024};
     for (size_t s = 0; s < sizeof sizes / sizeof sizes[0]; ++s) bench_fold(sizes[s]);

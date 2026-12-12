@@ -58,7 +58,7 @@ extension ByteSink {
     }
 
     /// Escapes HTML text content (`&`, `<`, `>`) directly into `self` in a single fused SIMD pass
-    /// (`adf_escape_html_text`, zero intermediate copies, zero false stops on `\n`/`\t`/`\r`).
+    /// (`aemi_escape_html_text`, zero intermediate copies, zero false stops on `\n`/`\t`/`\r`).
     @safe
     public mutating func appendEscapedHTMLText(_ text: String) {
         var text = text
@@ -68,7 +68,7 @@ extension ByteSink {
     }
 
     /// Escapes HTML text content (`&`, `<`, `>`) from a contiguous UTF-8 buffer directly into `self`
-    /// in a single fused SIMD pass (`adf_escape_html_text`).
+    /// in a single fused SIMD pass (`aemi_escape_html_text`).
     @safe
     public mutating func appendEscapedHTMLText(_ bytes: UnsafeBufferPointer<UInt8>) {
         guard let base = bytes.baseAddress, !bytes.isEmpty else { return }
@@ -94,7 +94,7 @@ extension ByteSink {
     }
 
     /// Escapes a double-quoted HTML attribute value (`&`, `<`, `>`, `"`, `'`) directly into `self`
-    /// in a single fused SIMD pass (`adf_escape_html_attr`, zero intermediate copies).
+    /// in a single fused SIMD pass (`aemi_escape_html_attr`, zero intermediate copies).
     @safe
     public mutating func appendEscapedHTMLAttribute(_ text: String) {
         var text = text
@@ -104,7 +104,7 @@ extension ByteSink {
     }
 
     /// Escapes a double-quoted HTML attribute value (`&`, `<`, `>`, `"`, `'`) from a contiguous
-    /// UTF-8 buffer directly into `self` in a single fused SIMD pass (`adf_escape_html_attr`).
+    /// UTF-8 buffer directly into `self` in a single fused SIMD pass (`aemi_escape_html_attr`).
     @safe
     public mutating func appendEscapedHTMLAttribute(_ bytes: UnsafeBufferPointer<UInt8>) {
         guard let base = bytes.baseAddress, !bytes.isEmpty else { return }

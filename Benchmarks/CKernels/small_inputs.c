@@ -7,7 +7,7 @@
 //
 // - The unit is nanoseconds per call, not GB/s: at 80 bytes a call is a handful of nanoseconds, and
 //   the fixed cost of the call is what is being measured.
-// - "before" is the previous revision of adf_scan.c (BASE_REF in the script), renamed `prev_*`, so the
+// - "before" is the previous revision of aemi_scan.c (BASE_REF in the script), renamed `prev_*`, so the
 //   comparison is against what shipped and not against a model of it.
 // - Two scenarios per length. "no hit" scans the whole input. "random hit" plants the stop byte at a
 //   random position (or none) in each of 256 different buffers and cycles through them, so the branch
@@ -74,25 +74,25 @@ static int build_tables(const uint8_t *set, size_t count, uint8_t lo[16], uint8_
 static const uint8_t md_set[] = {'\n', '\\', '`', '*', '_', '~', '[', ']', '!', '<', '&'};
 static uint8_t md_lo[16], md_hi[16];
 __attribute__((constructor)) static void init_md_tables(void) { build_tables(md_set, sizeof md_set, md_lo, md_hi); }
-static size_t now_set(const uint8_t *buf, size_t len) { return adf_index_of_set(buf, len, md_lo, md_hi); }
-static size_t prev_set(const uint8_t *buf, size_t len) { return adf_index_of_set_scalar(buf, len, md_lo, md_hi); }
-static size_t ref_set(const uint8_t *buf, size_t len) { return adf_index_of_set_scalar(buf, len, md_lo, md_hi); }
+static size_t now_set(const uint8_t *buf, size_t len) { return aemi_index_of_set(buf, len, md_lo, md_hi); }
+static size_t prev_set(const uint8_t *buf, size_t len) { return aemi_index_of_set_scalar(buf, len, md_lo, md_hi); }
+static size_t ref_set(const uint8_t *buf, size_t len) { return aemi_index_of_set_scalar(buf, len, md_lo, md_hi); }
 static void plant_set(uint8_t *buf, size_t position) { buf[position] = md_set[position % sizeof md_set]; }
 
-DEFINE_ADAPTERS(any5, adf_index_of_any5(buf, len, MD_NEEDLES),
+DEFINE_ADAPTERS(any5, aemi_index_of_any5(buf, len, MD_NEEDLES),
                 prev_index_of_any5(buf, len, MD_NEEDLES),
-                adf_index_of_any5_scalar(buf, len, MD_NEEDLES))
-DEFINE_ADAPTERS(control_or_any5, adf_index_of_control_or_any5(buf, len, MD_NEEDLES),
+                aemi_index_of_any5_scalar(buf, len, MD_NEEDLES))
+DEFINE_ADAPTERS(control_or_any5, aemi_index_of_control_or_any5(buf, len, MD_NEEDLES),
                 prev_index_of_control_or_any5(buf, len, MD_NEEDLES),
-                adf_index_of_control_or_any5_scalar(buf, len, MD_NEEDLES))
-DEFINE_ADAPTERS(nonascii, adf_index_of_nonascii(buf, len), prev_index_of_nonascii(buf, len),
-                adf_index_of_nonascii_scalar(buf, len))
-DEFINE_ADAPTERS(string_stop, adf_index_of_string_stop(buf, len, '"', '\\'),
+                aemi_index_of_control_or_any5_scalar(buf, len, MD_NEEDLES))
+DEFINE_ADAPTERS(nonascii, aemi_index_of_nonascii(buf, len), prev_index_of_nonascii(buf, len),
+                aemi_index_of_nonascii_scalar(buf, len))
+DEFINE_ADAPTERS(string_stop, aemi_index_of_string_stop(buf, len, '"', '\\'),
                 prev_index_of_string_stop(buf, len, '"', '\\'),
-                adf_index_of_string_stop_scalar(buf, len, '"', '\\'))
-DEFINE_ADAPTERS(disallowed, adf_first_disallowed_text(buf, len, 0x20, 1),
+                aemi_index_of_string_stop_scalar(buf, len, '"', '\\'))
+DEFINE_ADAPTERS(disallowed, aemi_first_disallowed_text(buf, len, 0x20, 1),
                 prev_first_disallowed_text(buf, len, 0x20, 1),
-                adf_first_disallowed_text_scalar(buf, len, 0x20, 1))
+                aemi_first_disallowed_text_scalar(buf, len, 0x20, 1))
 
 static void plant_markdown(uint8_t *buf, size_t position) { buf[position] = "*_`[\\"[position % 5]; }
 static void plant_nonascii(uint8_t *buf, size_t position) { buf[position] = (uint8_t)(0x80 | (position & 0x7F)); }
@@ -167,7 +167,7 @@ int check_small(void) {
 
 /// The kernels that take parameters, with random parameters: every `min_allowed` (a value above 0x80 must
 /// still let bytes of 0x80 and over through), needles of any value, repeated or zero. Found a real defect
-/// in the first version of adf_neon_scan.h's disallowed-text classifier, which the fixed parameters
+/// in the first version of aemi_neon_scan.h's disallowed-text classifier, which the fixed parameters
 /// above did not reach (AemiKernelsTests did).
 static int check_parameters(void) {
     static const char special[12] = {'a', 'b', '*', '_', '`', ' ', '\\', '"', '\t', 0x7F, (char)0x80, (char)0xC3};
@@ -184,22 +184,22 @@ static int check_parameters(void) {
         uint8_t n[5], min_allowed = (uint8_t)small_next_random();
         for (int i = 0; i < 5; ++i) n[i] = (small_next_random() & 1) ? n[0] : (uint8_t)small_next_random();
         int allow_tab = (int)(small_next_random() & 1);
-        if (adf_first_disallowed_text(block, len, min_allowed, allow_tab) !=
-            adf_first_disallowed_text_scalar(block, len, min_allowed, allow_tab)) {
+        if (aemi_first_disallowed_text(block, len, min_allowed, allow_tab) !=
+            aemi_first_disallowed_text_scalar(block, len, min_allowed, allow_tab)) {
             printf("MISMATCH first_disallowed_text len %zu min %u tab %d\n", len, min_allowed, allow_tab);
             ++failures;
         }
-        if (adf_index_of_any5(block, len, n[0], n[1], n[2], n[3], n[4]) !=
-            adf_index_of_any5_scalar(block, len, n[0], n[1], n[2], n[3], n[4])) {
+        if (aemi_index_of_any5(block, len, n[0], n[1], n[2], n[3], n[4]) !=
+            aemi_index_of_any5_scalar(block, len, n[0], n[1], n[2], n[3], n[4])) {
             printf("MISMATCH index_of_any5 len %zu needles %u %u %u %u %u\n", len, n[0], n[1], n[2], n[3], n[4]);
             ++failures;
         }
-        if (adf_index_of_control_or_any5(block, len, n[0], n[1], n[2], n[3], n[4]) !=
-            adf_index_of_control_or_any5_scalar(block, len, n[0], n[1], n[2], n[3], n[4])) {
+        if (aemi_index_of_control_or_any5(block, len, n[0], n[1], n[2], n[3], n[4]) !=
+            aemi_index_of_control_or_any5_scalar(block, len, n[0], n[1], n[2], n[3], n[4])) {
             printf("MISMATCH index_of_control_or_any5 len %zu needles %u %u\n", len, n[0], n[1]);
             ++failures;
         }
-        if (adf_index_of_string_stop(block, len, n[0], n[1]) != adf_index_of_string_stop_scalar(block, len, n[0], n[1])) {
+        if (aemi_index_of_string_stop(block, len, n[0], n[1]) != aemi_index_of_string_stop_scalar(block, len, n[0], n[1])) {
             printf("MISMATCH index_of_string_stop len %zu quote %u escape %u\n", len, n[0], n[1]);
             ++failures;
         }
@@ -212,7 +212,7 @@ static int check_parameters(void) {
                 for (int l = 0; l < 16; ++l) if (small_next_random() % 5 == 0) set[count++] = (uint8_t)(h << 4 | l);
             }
             if (count && build_tables(set, count, lo, hi)) {
-                size_t got = adf_index_of_set(block, len, lo, hi);
+                size_t got = aemi_index_of_set(block, len, lo, hi);
                 size_t want = len;
                 for (size_t i = 0; i < len && want == len; ++i) for (size_t k = 0; k < count; ++k) if (block[i] == set[k]) { want = i; break; }
                 if (got != want) {

@@ -18,16 +18,16 @@ references), a `package` facade in `AemiKernels` that takes buffers and checks e
 and the policy (errors, offsets, allocation) in AemiKernel's Swift. Every vector backend returns exactly the scalar reference's
 answer: a block holding a bad byte is handed to the reference. Tails are one more vector step overlapping bytes already done.
 
-- **Hex** (`adf_hex.c`): `tbl`/`pshufb` over the 16 digits and `st2`/unpack to interleave; decode with `ld2`, range compares and
+- **Hex** (`aemi_hex.c`): `tbl`/`pshufb` over the 16 digits and `st2`/unpack to interleave; decode with `ld2`, range compares and
   `sli` (NEON) or `maddubs` + `packus` (x86). New public API: `Hex.encode(_:uppercase:)`, `encodedString`, `encode(_:into:)`,
   `Hex.decode(_:)` for byte collections and strings, `decode(_:into:)`, with `Hex.DecodeError.invalidByte(_:offset:)` (the first bad
   byte, wherever it is), `.oddLength`, `.outputBufferTooSmall`.
-- **PercentCoding** (`adf_percent.c`): the escaped bytes are a nibble-table set (`AemiKernels.ByteSet`; the unreserved complement
+- **PercentCoding** (`aemi_percent.c`): the escaped bytes are a nibble-table set (`AemiKernels.ByteSet`; the unreserved complement
   needs six rows of eight). A count pass sizes the output exactly; encode copies 16-byte blocks with no escape and, in a block with
   some, copies the runs between them; decode copies blocks with no `%` (nor `+` for forms) likewise. `encode(_:allowed:)` asks the
   predicate once per byte value (for 64 bytes and more) and uses the kernels when the set fits; otherwise the byte loop. The encoder
   writes nothing at or past its capacity (it returns `SIZE_MAX` instead, which the facade turns into a trap).
-- **ByteSearch** (`adf_find.c`): Muła's filter (a start is a candidate when its first and last bytes match) then an 8-byte compare.
+- **ByteSearch** (`aemi_find.c`): Muła's filter (a start is a candidate when its first and last bytes match) then an 8-byte compare.
   A crafted input can make every start a candidate (`aaa…` against `aa…ab…a`): the bytes compared are counted against a budget
   linear in the haystack (`8 * hlen + 4 * nlen + 4096`), past which the kernel stops and reports how far it has ruled out starts;
   `AemiKernels.firstIndex(of:in:)` finishes with Knuth-Morris-Pratt from there. So the search is linear for every input.

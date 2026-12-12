@@ -7,8 +7,8 @@ internal import AemiKernels
 /// Dense vector similarity and Gram-matrix operations shared across every semantic/embedding engine in the
 /// family (`dolly`, `deadwood`, `arcleak`, `AemiSearch`, `analyzerkit`).
 ///
-/// Uses `CAemiKernels`' portable SIMD kernels (`adf_dot_f32`, `adf_l2_norm_sq_f32`, `adf_scale_f32`,
-/// `adf_dot_i8_f32`, `adf_gram_f32`) everywhere — arm64 NEON, x86-64 AVX2+FMA / SSE2, and Embedded Swift —
+/// Uses `CAemiKernels`' portable SIMD kernels (`aemi_dot_f32`, `aemi_l2_norm_sq_f32`, `aemi_scale_f32`,
+/// `aemi_dot_i8_f32`, `aemi_gram_f32`) everywhere — arm64 NEON, x86-64 AVX2+FMA / SSE2, and Embedded Swift —
 /// and opportunistically routes large dense Gram matrices (`rowCount >= 2048` on Apple platforms) through
 /// `Accelerate`'s AMX-backed `vDSP_mmul` where AMX outperforms NEON.
 public enum VectorMath {

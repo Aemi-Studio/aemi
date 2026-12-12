@@ -11,7 +11,7 @@ extension AemiKernels {
         count: Int
     ) -> Int {
         guard count > 0 else { return 0 }
-        return unsafe adf_bitset_and_popcnt_u64(dst, a, b, count)
+        return unsafe aemi_bitset_and_popcnt_u64(dst, a, b, count)
     }
 
     /// Scalar reference oracle for ``bitsetAndPopcount(dst:a:b:count:)``.
@@ -23,7 +23,7 @@ extension AemiKernels {
         count: Int
     ) -> Int {
         guard count > 0 else { return 0 }
-        return unsafe adf_bitset_and_popcnt_u64_scalar(dst, a, b, count)
+        return unsafe aemi_bitset_and_popcnt_u64_scalar(dst, a, b, count)
     }
 
     /// Computes `dst[i] = a[i] | b[i]` for `0 ..< count` and returns the total popcount of `dst`
@@ -36,7 +36,7 @@ extension AemiKernels {
         count: Int
     ) -> Int {
         guard count > 0 else { return 0 }
-        return unsafe adf_bitset_or_popcnt_u64(dst, a, b, count)
+        return unsafe aemi_bitset_or_popcnt_u64(dst, a, b, count)
     }
 
     /// Scalar reference oracle for ``bitsetOrPopcount(dst:a:b:count:)``.
@@ -48,6 +48,6 @@ extension AemiKernels {
         count: Int
     ) -> Int {
         guard count > 0 else { return 0 }
-        return unsafe adf_bitset_or_popcnt_u64_scalar(dst, a, b, count)
+        return unsafe aemi_bitset_or_popcnt_u64_scalar(dst, a, b, count)
     }
 }

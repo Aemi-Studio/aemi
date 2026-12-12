@@ -23,9 +23,9 @@ extension AemiKernels {
     ) -> Float {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_dot_f32_scalar(a, b, count)
+            return unsafe aemi_dot_f32_scalar(a, b, count)
         }
-        return unsafe adf_dot_f32(a, b, count)
+        return unsafe aemi_dot_f32(a, b, count)
     }
 
     /// Single-precision squared L2 norm `Σ a[i]^2` over `count` elements.
@@ -38,9 +38,9 @@ extension AemiKernels {
     ) -> Float {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_l2_norm_sq_f32_scalar(a, count)
+            return unsafe aemi_l2_norm_sq_f32_scalar(a, count)
         }
-        return unsafe adf_l2_norm_sq_f32(a, count)
+        return unsafe aemi_l2_norm_sq_f32(a, count)
     }
 
     /// Scales `src[0 ..< count]` by `scale` into `dst[0 ..< count]`.
@@ -65,9 +65,9 @@ extension AemiKernels {
         let sameBuffer = unsafe UnsafePointer(dst) == src
         precondition(!shared || sameBuffer, "scaleFloat: dst and src overlap without being the same buffer")
         if case .scalar = backend {
-            unsafe adf_scale_f32_scalar(dst, src, count, scale)
+            unsafe aemi_scale_f32_scalar(dst, src, count, scale)
         } else {
-            unsafe adf_scale_f32(dst, src, count, scale)
+            unsafe aemi_scale_f32(dst, src, count, scale)
         }
     }
 
@@ -82,9 +82,9 @@ extension AemiKernels {
     ) -> Float {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_dot_i8_f32_scalar(query, quantized, count)
+            return unsafe aemi_dot_i8_f32_scalar(query, quantized, count)
         }
-        return unsafe adf_dot_i8_f32(query, quantized, count)
+        return unsafe aemi_dot_i8_f32(query, quantized, count)
     }
 
     /// Symmetric Gram matrix `out = matrix * matrix^T` for row-major `matrix` of shape `rowCount x dimensions`.
@@ -112,9 +112,9 @@ extension AemiKernels {
             precondition(!shared, "gramMatrixFloat: out and matrix must not overlap")
         }
         if case .scalar = backend {
-            unsafe adf_gram_f32_scalar(matrix, rowCount, dimensions, out)
+            unsafe aemi_gram_f32_scalar(matrix, rowCount, dimensions, out)
         } else {
-            unsafe adf_gram_f32(matrix, rowCount, dimensions, out)
+            unsafe aemi_gram_f32(matrix, rowCount, dimensions, out)
         }
     }
 
@@ -127,9 +127,9 @@ extension AemiKernels {
     ) -> Int32 {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_dot_i8_i8_scalar(a, b, count)
+            return unsafe aemi_dot_i8_i8_scalar(a, b, count)
         }
-        return unsafe adf_dot_i8_i8(a, b, count)
+        return unsafe aemi_dot_i8_i8(a, b, count)
     }
 
     /// In-place unnormalized Fast Walsh-Hadamard Transform for power-of-2 `count >= 2` (NEON / SSE2 / scalar).
@@ -141,9 +141,9 @@ extension AemiKernels {
     ) {
         guard count >= 2, (count & (count - 1)) == 0 else { return }
         if case .scalar = backend {
-            unsafe adf_fwht_f32_scalar(data, count)
+            unsafe aemi_fwht_f32_scalar(data, count)
         } else {
-            unsafe adf_fwht_f32(data, count)
+            unsafe aemi_fwht_f32(data, count)
         }
     }
 
@@ -159,9 +159,9 @@ extension AemiKernels {
     ) {
         guard count > 0, width > 0 else { return }
         if case .scalar = backend {
-            unsafe adf_rabitq_scan4_scalar(queryPlanes, corpus, width, count, out)
+            unsafe aemi_rabitq_scan4_scalar(queryPlanes, corpus, width, count, out)
         } else {
-            unsafe adf_rabitq_scan4(queryPlanes, corpus, width, count, out)
+            unsafe aemi_rabitq_scan4(queryPlanes, corpus, width, count, out)
         }
     }
 
@@ -175,9 +175,9 @@ extension AemiKernels {
     ) {
         guard count > 0, width > 0 else { return }
         if case .scalar = backend {
-            unsafe adf_row_popcount_scalar(corpus, width, count, out)
+            unsafe aemi_row_popcount_scalar(corpus, width, count, out)
         } else {
-            unsafe adf_row_popcount(corpus, width, count, out)
+            unsafe aemi_row_popcount(corpus, width, count, out)
         }
     }
 
@@ -190,9 +190,9 @@ extension AemiKernels {
     ) -> UInt32 {
         guard count > 0 else { return adler }
         if case .scalar = backend {
-            return unsafe adf_adler32_update_scalar(adler, base, count)
+            return unsafe aemi_adler32_update_scalar(adler, base, count)
         }
-        return unsafe adf_adler32_update(adler, base, count)
+        return unsafe aemi_adler32_update(adler, base, count)
     }
 
     /// Mode for `csvStage1`.
@@ -204,8 +204,8 @@ extension AemiKernels {
 
         var rawFlags: UInt32 {
             switch self {
-                case .allStructural: ADF_CSV_ALL_STRUCTURAL
-                case .unquotedOnly: ADF_CSV_UNQUOTED_ONLY
+                case .allStructural: AEMI_CSV_ALL_STRUCTURAL
+                case .unquotedOnly: AEMI_CSV_UNQUOTED_ONLY
             }
         }
     }
@@ -228,7 +228,7 @@ extension AemiKernels {
         var consumed = 0
         let written: Int
         if case .scalar = backend {
-            written = unsafe adf_csv_stage1_scalar(
+            written = unsafe aemi_csv_stage1_scalar(
                 base,
                 count,
                 delimiter,
@@ -241,7 +241,7 @@ extension AemiKernels {
                 &consumed
             )
         } else {
-            written = unsafe adf_csv_stage1(
+            written = unsafe aemi_csv_stage1(
                 base,
                 count,
                 delimiter,
@@ -265,8 +265,8 @@ extension AemiKernels {
         backend: Backend = .fastest
     ) -> UInt16 {
         if case .scalar = backend {
-            return unsafe adf_swiss_match16_scalar(ctrl, tag)
+            return unsafe aemi_swiss_match16_scalar(ctrl, tag)
         }
-        return unsafe adf_swiss_match16(ctrl, tag)
+        return unsafe aemi_swiss_match16(ctrl, tag)
     }
 }

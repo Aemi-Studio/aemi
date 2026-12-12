@@ -19,8 +19,8 @@ C_INCLUDES=""
 for target in CAemiCPU CAemiKernels CAemiArgon2; do
     C_INCLUDES="$C_INCLUDES -I$AEMI_ROOT/Sources/$target/include"
 done
-CPU_SOURCES="$AEMI_ROOT/Sources/CAemiCPU/adf_cpu_features.c"
-CPU_TIMING="$AEMI_ROOT/Sources/CAemiCPU/adf_cpu_timing.c"
+CPU_SOURCES="$AEMI_ROOT/Sources/CAemiCPU/aemi_cpu_features.c"
+CPU_TIMING="$AEMI_ROOT/Sources/CAemiCPU/aemi_cpu_timing.c"
 KERNELS_SOURCES=""
 for source in "$AEMI_ROOT"/Sources/CAemiKernels/*.c; do KERNELS_SOURCES="$KERNELS_SOURCES $source"; done
 ARGON2_SOURCES=""

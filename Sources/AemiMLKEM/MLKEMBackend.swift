@@ -16,7 +16,7 @@ public enum MLKEMBackend: Int32, Sendable, CaseIterable {
 
     /// The concrete backend that executes when this backend is requested.
     public var resolved: MLKEMBackend {
-        MLKEMBackend(rawValue: adf_mlkem_resolve(rawValue)) ?? .scalar
+        MLKEMBackend(rawValue: aemi_mlkem_resolve(rawValue)) ?? .scalar
     }
 
     /// Whether this CPU executes this backend directly rather than falling back.

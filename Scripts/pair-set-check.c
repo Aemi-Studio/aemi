@@ -17,7 +17,7 @@ int main(void) {
     for (size_t s = 0; s < sizeof sizes / sizeof sizes[0]; s++) {
         size_t size = sizes[s];
         for (int round = 0; round < 40; round++) {
-            uint8_t table[ADF_PAIR_SET_TABLE_BYTES] = {0};
+            uint8_t table[AEMI_PAIR_SET_TABLE_BYTES] = {0};
             int pairs = 1 + round % 16;
             for (int k = 0; k < pairs; k++) {
                 uint8_t a = (uint8_t)alphabet[next() % 18], b = (uint8_t)alphabet[next() % 18], bucket = (uint8_t)(1u << (k % 8));
@@ -28,7 +28,7 @@ int main(void) {
             memset(buffer + size, 'b', 80);                 // poison past the end
             if (size > 0) buffer[size - 1] = 'a';
             for (size_t from = 0; from <= size; from++) {
-                size_t simd = adf_pair_set_find(table, buffer, size, from), scalar = adf_pair_set_find_scalar(table, buffer, size, from);
+                size_t simd = aemi_pair_set_find(table, buffer, size, from), scalar = aemi_pair_set_find_scalar(table, buffer, size, from);
                 if (simd != scalar) { printf("MISMATCH size %zu from %zu round %d: simd %zu scalar %zu\n", size, from, round, simd, scalar); return 1; }
                 if (simd != SIZE_MAX && (simd < from || simd + 1 >= size)) { printf("OUT OF RANGE %zu (size %zu)\n", simd, size); return 1; }
                 checks++;
@@ -38,14 +38,14 @@ int main(void) {
             for (size_t c = 0; c < sizeof caps / sizeof caps[0]; c++) {
                 size_t cap = caps[c], expected[2048], expected_count = 0;
                 for (size_t from = 0; from < size;) {
-                    size_t r = adf_pair_set_find_scalar(table, buffer, size, from);
+                    size_t r = aemi_pair_set_find_scalar(table, buffer, size, from);
                     if (r == SIZE_MAX) break;
                     expected[expected_count++] = r; from = r + 1;
                 }
                 size_t out[256 + 8], collected[2048], collected_count = 0, resume = 0, from = 0;
                 for (int guard = 0; from < size && guard < 5000; guard++) {
                     for (size_t g = 0; g < cap + 8 && g < 264; g++) out[g] = 0xDEADBEEF;
-                    size_t k = adf_pair_set_candidates(table, buffer, size, from, out, cap, &resume);
+                    size_t k = aemi_pair_set_candidates(table, buffer, size, from, out, cap, &resume);
                     if (k > cap) { printf("BATCH wrote %zu > cap %zu\n", k, cap); return 1; }
                     for (size_t g = cap; g < cap + 8 && g < 264; g++) if (out[g] != 0xDEADBEEF) { printf("BATCH wrote past cap %zu\n", cap); return 1; }
                     for (size_t g = 0; g < k; g++) collected[collected_count++] = out[g];
@@ -63,7 +63,7 @@ int main(void) {
     }
     // Dense case: every position but the last is a candidate, so the output buffer fills in every call.
     {
-        uint8_t table[ADF_PAIR_SET_TABLE_BYTES] = {0};
+        uint8_t table[AEMI_PAIR_SET_TABLE_BYTES] = {0};
         const uint8_t ab[2] = {'a', 'b'};
         for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) {
             uint8_t bucket = (uint8_t)(1u << (2 * x + y));
@@ -76,7 +76,7 @@ int main(void) {
                 size_t cap = caps[c], out[256 + 8], total = 0, resume = 0, from = 0, expected_next = 0;
                 for (int guard = 0; from < size && guard < 5000; guard++) {
                     for (size_t g = 0; g < cap + 8 && g < 264; g++) out[g] = 0xDEADBEEF;
-                    size_t k = adf_pair_set_candidates(table, buffer, size, from, out, cap, &resume);
+                    size_t k = aemi_pair_set_candidates(table, buffer, size, from, out, cap, &resume);
                     if (k > cap) { printf("DENSE wrote %zu > cap %zu\n", k, cap); return 1; }
                     for (size_t g = cap; g < cap + 8 && g < 264; g++) if (out[g] != 0xDEADBEEF) { printf("DENSE wrote past cap %zu (size %zu)\n", cap, size); return 1; }
                     for (size_t g = 0; g < k; g++) { if (out[g] != expected_next++) { printf("DENSE wrong candidate\n"); return 1; } total++; }

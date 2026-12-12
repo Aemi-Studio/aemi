@@ -12,7 +12,7 @@ to move it to ARM assembly kernels, with unrolling and the arm64 features, reusi
 
 ## Decision
 
-- **Intrinsics in C (`adf_base64.c`), not hand-written `.S`.** Every kernel here is C with NEON intrinsics, and the Rust
+- **Intrinsics in C (`aemi_base64.c`), not hand-written `.S`.** Every kernel here is C with NEON intrinsics, and the Rust
   prototype (research note, 2026-10-29) matched them. The disassembly of the decode loop (`objdump -d`) is the loop one would
   write: `ld4`, 4× (`tbl`, `add`, `tbx`), a short `orr` tree, `uqsub`+`umaxv`, `sli`×3, `st3`; no spills. What limits it is
   `tbl`/`tbx` and `ld4`/`st3` throughput, which assembly does not change. A `.S` file would add Mach-O/ELF and `arm64_32`
@@ -110,11 +110,11 @@ AemiProtobuf's `ProtoJSONBase64` now uses this codec instead of its own scalar o
 `.mime` decode was 1.28 GB/s on the i5-8500B and 3.9 on the M3: a 76-symbol line was one kernel call for 64 symbols, 12 symbols
 in the scalar loop, and the line break through the byte engine. Now:
 
-- **Line kernels** (`adf_b64_decode_lines`, `adf_b64_encode_lines`): whole lines of exactly `width` symbols and their LF or CR LF in
+- **Line kernels** (`aemi_b64_decode_lines`, `aemi_b64_encode_lines`): whole lines of exactly `width` symbols and their LF or CR LF in
   one call. Decode stops before any other line (shorter, longer, a bad byte, padding, a lone CR, the end, no room), which the byte
   engine then takes, so every error and offset is still its own. Encode writes every line but the last in place, endings included;
   the last line is written after them, so wrapping no longer moves the text. On x86-64 the line loops are compiled per ISA with the
-  block kernel inlined: through a per-line dispatch (each `adf_cpu_has` is a `pthread_once`) `.mime` encode was 3.1 GB/s, inlined 6.8.
+  block kernel inlined: through a per-line dispatch (each `aemi_cpu_has` is a `pthread_once`) `.mime` encode was 3.1 GB/s, inlined 6.8.
 - **Tails by overlap**: every block kernel now consumes every whole group. The last 4–12 symbols (or 3–45 bytes on encode) are one
   more vector step that ends on the last whole group and rewrites bytes already done with the same values, instead of a scalar loop.
   A block holding a bad byte goes to the scalar reference, so every backend returns exactly the reference's answer, which the checks

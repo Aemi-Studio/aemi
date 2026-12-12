@@ -21,9 +21,9 @@ extension AemiKernels {
             return nil
         }
         var resume = 0
-        let found = unsafe adf_find(hay, haystack.count, pattern, needle.count, &resume)
+        let found = unsafe aemi_find(hay, haystack.count, pattern, needle.count, &resume)
         if found == -1 { return nil }  // SIZE_MAX
-        if found == -2 {  // ADF_FIND_GAVE_UP
+        if found == -2 {  // AEMI_FIND_GAVE_UP
             precondition(
                 resume >= 0 && resume <= haystack.count - needle.count,
                 "the search kernel stopped at \(resume)"

@@ -37,7 +37,7 @@ public enum AemiKernels {
     /// The name of the widest ISA tier selected on this CPU (e.g. `"avx2"`, `"neon+dotprod"`, `"sse4.2"`,
     /// `"scalar"`) — for logging and benchmark labels.
     public static var activeBackend: String {
-        unsafe String(cString: adf_kernels_backend())
+        unsafe String(cString: aemi_kernels_backend())
     }
 
     // MARK: - Date parsing (byte-level, Foundation-free)
@@ -51,7 +51,7 @@ public enum AemiKernels {
     /// Owner/bounds: the caller owns `buf[0..<count]` for the call; it does not escape.
     public static func parseISO8601UTCSeconds(_ buf: UnsafePointer<UInt8>, count: Int) -> Int64? {
         var seconds: Int64 = 0
-        let ok = unsafe adf_parse_iso8601_utc(buf, count, &seconds)
+        let ok = unsafe aemi_parse_iso8601_utc(buf, count, &seconds)
         return ok != 0 ? seconds : nil
     }
 
@@ -74,11 +74,11 @@ public enum AemiKernels {
         let sameBuffer = unsafe UnsafePointer(dst) == src
         precondition(!shared || sameBuffer, "foldASCII: dst and src overlap without being the same buffer")
         switch backend {
-            case .fastest: unsafe adf_fold_ascii(dst, src, count)
-            case .scalar: unsafe adf_fold_ascii_scalar(dst, src, count)
-            case .sse2: unsafe adf_fold_ascii_sse2(dst, src, count)
-            case .avx2: unsafe adf_fold_ascii_avx2(dst, src, count)
-            case .neon: unsafe adf_fold_ascii_neon(dst, src, count)
+            case .fastest: unsafe aemi_fold_ascii(dst, src, count)
+            case .scalar: unsafe aemi_fold_ascii_scalar(dst, src, count)
+            case .sse2: unsafe aemi_fold_ascii_sse2(dst, src, count)
+            case .avx2: unsafe aemi_fold_ascii_avx2(dst, src, count)
+            case .neon: unsafe aemi_fold_ascii_neon(dst, src, count)
         }
     }
 
@@ -126,7 +126,7 @@ public enum AemiKernels {
 
     /// The offset within `base[0..<count]` of the first byte a JSON/wire string reader must stop on —
     /// a control byte (`< 0x20`), a non-ASCII byte (`>= 0x80`), the `quote`, or the `escape` — or
-    /// `count` if every byte is plain ASCII content. Matches ADJSON's `stringStopMask`.
+    /// `count` if every byte is plain ASCII content. Matches AemiJSON's `stringStopMask`.
     ///
     /// Owner/bounds: the caller owns `base[0..<count]` for the call; it never escapes.
     public static func indexOfStringStop(
@@ -138,11 +138,11 @@ public enum AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         switch backend {
-            case .fastest: return unsafe adf_index_of_string_stop(base, count, quote, escape)
-            case .scalar: return unsafe adf_index_of_string_stop_scalar(base, count, quote, escape)
-            case .sse2: return unsafe adf_index_of_string_stop_sse2(base, count, quote, escape)
-            case .avx2: return unsafe adf_index_of_string_stop_avx2(base, count, quote, escape)
-            case .neon: return unsafe adf_index_of_string_stop_neon(base, count, quote, escape)
+            case .fastest: return unsafe aemi_index_of_string_stop(base, count, quote, escape)
+            case .scalar: return unsafe aemi_index_of_string_stop_scalar(base, count, quote, escape)
+            case .sse2: return unsafe aemi_index_of_string_stop_sse2(base, count, quote, escape)
+            case .avx2: return unsafe aemi_index_of_string_stop_avx2(base, count, quote, escape)
+            case .neon: return unsafe aemi_index_of_string_stop_neon(base, count, quote, escape)
         }
     }
 
@@ -206,9 +206,9 @@ public enum AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_index_of_byte_scalar(base, count, needle)
+            return unsafe aemi_index_of_byte_scalar(base, count, needle)
         }
-        return unsafe adf_index_of_byte(base, count, needle)
+        return unsafe aemi_index_of_byte(base, count, needle)
     }
 
     /// The index in `bytes` of the first byte equal to `needle`, or `nil` if absent.
@@ -257,7 +257,7 @@ public enum AemiKernels {
     // The five needles are a fixed-arity SIMD contract, not a parameter list that grew: they load
     // straight into vector lanes, and callers repeat a needle to use fewer. Passing them as a
     // tuple or array would either add an indirection on the hot path or break 18 call sites
-    // across ADJSON / ADHTML / HTTP for a metric.
+    // across AemiJSON / AemiHTML / HTTP for a metric.
     // swiftlint:disable:next function_parameter_count
     public static func firstIndexOfAny(
         base: UnsafePointer<UInt8>,
@@ -271,9 +271,9 @@ public enum AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_index_of_any5_scalar(base, count, n0, n1, n2, n3, n4)
+            return unsafe aemi_index_of_any5_scalar(base, count, n0, n1, n2, n3, n4)
         }
-        return unsafe adf_index_of_any5(base, count, n0, n1, n2, n3, n4)
+        return unsafe aemi_index_of_any5(base, count, n0, n1, n2, n3, n4)
     }
 
     // MARK: - Printable-text validation
@@ -291,9 +291,9 @@ public enum AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_first_disallowed_text_scalar(base, count, minAllowed, allowTab ? 1 : 0)
+            return unsafe aemi_first_disallowed_text_scalar(base, count, minAllowed, allowTab ? 1 : 0)
         }
-        return unsafe adf_first_disallowed_text(base, count, minAllowed, allowTab ? 1 : 0)
+        return unsafe aemi_first_disallowed_text(base, count, minAllowed, allowTab ? 1 : 0)
     }
 
     // MARK: - First control byte or literal (escape-on-write scan)
@@ -315,9 +315,9 @@ public enum AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_index_of_control_or_any5_scalar(base, count, n0, n1, n2, n3, n4)
+            return unsafe aemi_index_of_control_or_any5_scalar(base, count, n0, n1, n2, n3, n4)
         }
-        return unsafe adf_index_of_control_or_any5(base, count, n0, n1, n2, n3, n4)
+        return unsafe aemi_index_of_control_or_any5(base, count, n0, n1, n2, n3, n4)
     }
 
     // MARK: - Hamming distance (bit-vector similarity)
@@ -333,9 +333,9 @@ public enum AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return Int(unsafe adf_hamming_distance_scalar(a, b, count))
+            return Int(unsafe aemi_hamming_distance_scalar(a, b, count))
         }
-        return Int(unsafe adf_hamming_distance(a, b, count))
+        return Int(unsafe aemi_hamming_distance(a, b, count))
     }
 
     /// Batched Hamming scan (the KNN-shortlist hot loop): writes the distance from `query` to each of
@@ -354,7 +354,7 @@ public enum AemiKernels {
         precondition(width <= Int(UInt32.max) / 8, "hammingScan: width \(width) could overflow a UInt32 distance")
         let (bytes, overflow) = width.multipliedReportingOverflow(by: count)
         precondition(!overflow && bytes >= 0, "hammingScan: width * count overflows")
-        unsafe adf_hamming_scan(query, corpus, width, count, out)
+        unsafe aemi_hamming_scan(query, corpus, width, count, out)
     }
 
     /// The same scan over buffers, with the sizes checked: `query` holds `width` bytes, `corpus` holds `count` vectors of

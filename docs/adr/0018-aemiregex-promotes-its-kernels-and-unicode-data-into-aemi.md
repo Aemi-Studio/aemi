@@ -19,7 +19,7 @@ change to be driven by tests seen failing first.
 
 | From AemiRegex | To | Notes |
 |---|---|---|
-| `teddy.c` (`aemire_teddy2_*`) | CAemiKernels `adf_teddy.c` (`adf_pair_set_*`), AemiKernels `PairSet` | aemi's CPU check (`adf_kernels_isa`) replaces `__builtin_cpu_supports`; passes aemi's strict C flags on arm64 and x86-64 |
+| `teddy.c` (`aemire_teddy2_*`) | CAemiKernels `aemi_teddy.c` (`aemi_pair_set_*`), AemiKernels `PairSet` | aemi's CPU check (`aemi_kernels_isa`) replaces `__builtin_cpu_supports`; passes aemi's strict C flags on arm64 and x86-64 |
 | pair scan (Swift SIMD) | AemiKernels `firstIndex(ofPair:_:in:from:)` | inlinable |
 | small-set scan (Swift SIMD compares) | AemiKernels `SmallByteSet` | inlinable; kept beside the C nibble-table kernel, which it beats where a scan is called once per candidate over short spans |
 | single-byte scan | AemiKernels `firstIndexOfByte` (memchr) | replaced, no promotion |

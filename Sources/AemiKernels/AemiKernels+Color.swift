@@ -13,7 +13,7 @@ extension AemiKernels {
         outB: UnsafeMutablePointer<Float>
     ) {
         guard pixelCount > 0 else { return }
-        unsafe adf_rgba8_to_oklab_f32(rgba, pixelCount, outL, outA, outB)
+        unsafe aemi_rgba8_to_oklab_f32(rgba, pixelCount, outL, outA, outB)
     }
 
     /// Scalar reference oracle for ``rgba8ToOKLab(rgba:pixelCount:outL:outA:outB:)``.
@@ -26,6 +26,6 @@ extension AemiKernels {
         outB: UnsafeMutablePointer<Float>
     ) {
         guard pixelCount > 0 else { return }
-        unsafe adf_rgba8_to_oklab_f32_scalar(rgba, pixelCount, outL, outA, outB)
+        unsafe aemi_rgba8_to_oklab_f32_scalar(rgba, pixelCount, outL, outA, outB)
     }
 }

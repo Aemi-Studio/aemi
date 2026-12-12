@@ -75,8 +75,8 @@ public enum Argon2 {
         let lanes = parameters.lanes
         let laneLength = parameters.memoryKiB / (4 * lanes) * 4
         let blocks = laneLength * lanes
-        guard let memory = adf_argon2_allocate(blocks) else { throw .outOfMemory }
-        defer { adf_argon2_release(memory, blocks) }
+        guard let memory = aemi_argon2_allocate(blocks) else { throw .outOfMemory }
+        defer { aemi_argon2_release(memory, blocks) }
         var seed = initialHash(password, salt, secret, associatedData, parameters)
         defer { ConstantTime.wipe(&seed) }
         for lane in 0 ..< lanes {
@@ -88,7 +88,7 @@ public enum Argon2 {
                 ConstantTime.wipe(&input)
             }
         }
-        var fill = adf_argon2_fill_t(
+        var fill = aemi_argon2_fill_t(
             memory: memory,
             lanes: UInt32(lanes),
             lane_length: UInt32(laneLength),
@@ -97,7 +97,7 @@ public enum Argon2 {
             threads: UInt32(clamping: max(1, threads)),
             backend: backend.rawValue
         )
-        adf_argon2_fill(&fill)
+        aemi_argon2_fill(&fill)
         var last = [UInt8](repeating: 0, count: 1024)
         for lane in 0 ..< lanes {
             let block = memory + (lane * laneLength + laneLength - 1) * 128

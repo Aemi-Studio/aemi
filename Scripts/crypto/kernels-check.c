@@ -12,9 +12,9 @@
 #include <string.h>
 
 static void check_mlkem(void) {
-    const int variants[3] = {ADF_MLKEM_512, ADF_MLKEM_768, ADF_MLKEM_1024};
-    const int fastest = adf_mlkem_resolve(ADF_MLKEM_FASTEST);
-    printf("  ML-KEM backend: %s (vs scalar oracle)\n", adf_mlkem_backend_name(fastest));
+    const int variants[3] = {AEMI_MLKEM_512, AEMI_MLKEM_768, AEMI_MLKEM_1024};
+    const int fastest = aemi_mlkem_resolve(AEMI_MLKEM_FASTEST);
+    printf("  ML-KEM backend: %s (vs scalar oracle)\n", aemi_mlkem_backend_name(fastest));
 
     uint64_t a[4][25], b[4][25];
     for (int l = 0; l < 4; l++) {
@@ -22,8 +22,8 @@ static void check_mlkem(void) {
             a[l][i] = b[l][i] = (uint64_t)(l + 1) * 0x9e3779b97f4a7c15ULL + (uint64_t)i * 0xbf58476d1ce4e5b9ULL;
         }
     }
-    adf_keccak_f1600_x4(a[0], a[1], a[2], a[3], ADF_MLKEM_SCALAR);
-    adf_keccak_f1600_x4(b[0], b[1], b[2], b[3], fastest);
+    aemi_keccak_f1600_x4(a[0], a[1], a[2], a[3], AEMI_MLKEM_SCALAR);
+    aemi_keccak_f1600_x4(b[0], b[1], b[2], b[3], fastest);
     assert(memcmp(a, b, sizeof(a)) == 0);
 
     uint8_t seed[64], coins[32];
@@ -32,34 +32,34 @@ static void check_mlkem(void) {
 
     for (int v = 0; v < 3; v++) {
         int var = variants[v];
-        size_t ek_n = adf_mlkem_ek_bytes(var), dk_n = adf_mlkem_dk_bytes(var), ct_n = adf_mlkem_ct_bytes(var);
+        size_t ek_n = aemi_mlkem_ek_bytes(var), dk_n = aemi_mlkem_dk_bytes(var), ct_n = aemi_mlkem_ct_bytes(var);
         uint8_t ek_s[1568], dk_s[3168], ct_s[1568], ss_s[32], ds_s[32], rj_s[32];
         uint8_t ek_f[1568], dk_f[3168], ct_f[1568], ss_f[32], ds_f[32], rj_f[32];
 
-        assert(adf_mlkem_keygen_derand(var, ek_s, ek_n, dk_s, dk_n, seed, ADF_MLKEM_SCALAR) == ADF_MLKEM_OK);
-        assert(adf_mlkem_keygen_derand(var, ek_f, ek_n, dk_f, dk_n, seed, fastest) == ADF_MLKEM_OK);
+        assert(aemi_mlkem_keygen_derand(var, ek_s, ek_n, dk_s, dk_n, seed, AEMI_MLKEM_SCALAR) == AEMI_MLKEM_OK);
+        assert(aemi_mlkem_keygen_derand(var, ek_f, ek_n, dk_f, dk_n, seed, fastest) == AEMI_MLKEM_OK);
         assert(memcmp(ek_s, ek_f, ek_n) == 0 && memcmp(dk_s, dk_f, dk_n) == 0);
 
-        assert(adf_mlkem_encaps_derand(var, ct_s, ct_n, ss_s, ek_s, ek_n, coins, ADF_MLKEM_SCALAR) == ADF_MLKEM_OK);
-        assert(adf_mlkem_encaps_derand(var, ct_f, ct_n, ss_f, ek_f, ek_n, coins, fastest) == ADF_MLKEM_OK);
+        assert(aemi_mlkem_encaps_derand(var, ct_s, ct_n, ss_s, ek_s, ek_n, coins, AEMI_MLKEM_SCALAR) == AEMI_MLKEM_OK);
+        assert(aemi_mlkem_encaps_derand(var, ct_f, ct_n, ss_f, ek_f, ek_n, coins, fastest) == AEMI_MLKEM_OK);
         assert(memcmp(ct_s, ct_f, ct_n) == 0 && memcmp(ss_s, ss_f, 32) == 0);
 
-        assert(adf_mlkem_decaps(var, ds_s, ct_s, ct_n, dk_s, dk_n, ADF_MLKEM_SCALAR) == ADF_MLKEM_OK);
-        assert(adf_mlkem_decaps(var, ds_f, ct_f, ct_n, dk_f, dk_n, fastest) == ADF_MLKEM_OK);
+        assert(aemi_mlkem_decaps(var, ds_s, ct_s, ct_n, dk_s, dk_n, AEMI_MLKEM_SCALAR) == AEMI_MLKEM_OK);
+        assert(aemi_mlkem_decaps(var, ds_f, ct_f, ct_n, dk_f, dk_n, fastest) == AEMI_MLKEM_OK);
         assert(memcmp(ds_s, ss_s, 32) == 0 && memcmp(ds_f, ss_s, 32) == 0);
 
         // Tampered ciphertext -> implicit rejection must match scalar & differ from ss
         ct_s[0] ^= 0x01u;
-        assert(adf_mlkem_decaps(var, rj_s, ct_s, ct_n, dk_s, dk_n, ADF_MLKEM_SCALAR) == ADF_MLKEM_OK);
-        assert(adf_mlkem_decaps(var, rj_f, ct_s, ct_n, dk_f, dk_n, fastest) == ADF_MLKEM_OK);
+        assert(aemi_mlkem_decaps(var, rj_s, ct_s, ct_n, dk_s, dk_n, AEMI_MLKEM_SCALAR) == AEMI_MLKEM_OK);
+        assert(aemi_mlkem_decaps(var, rj_f, ct_s, ct_n, dk_f, dk_n, fastest) == AEMI_MLKEM_OK);
         assert(memcmp(rj_s, rj_f, 32) == 0 && memcmp(rj_s, ss_s, 32) != 0);
     }
 }
 
 static void check_aead(void) {
     printf("  AEAD backends: AES=%s ChaCha=%s (vs scalar oracle)\n",
-           adf_aead_backend_name(adf_aead_resolve_aes(ADF_AEAD_FASTEST)),
-           adf_aead_backend_name(adf_aead_resolve_chacha(ADF_AEAD_FASTEST)));
+           aemi_aead_backend_name(aemi_aead_resolve_aes(AEMI_AEAD_FASTEST)),
+           aemi_aead_backend_name(aemi_aead_resolve_chacha(AEMI_AEAD_FASTEST)));
 
     uint8_t key[32], nonce[12], aad[97], pt[1400], ct_s[1400], ct_f[1400], dec[1400], tag_s[16], tag_f[16];
     for (size_t i = 0; i < 32; i++) key[i] = (uint8_t)(i * 17 + 3);
@@ -71,37 +71,37 @@ static void check_aead(void) {
     const size_t klens[2] = {16, 32};
 
     for (size_t kl = 0; kl < 2; kl++) {
-        adf_aes_gcm_ctx_t cs, cf;
-        assert(adf_aes_gcm_init(&cs, key, klens[kl], ADF_AEAD_SCALAR) == ADF_AEAD_OK);
-        assert(adf_aes_gcm_init(&cf, key, klens[kl], ADF_AEAD_FASTEST) == ADF_AEAD_OK);
+        aemi_aes_gcm_ctx_t cs, cf;
+        assert(aemi_aes_gcm_init(&cs, key, klens[kl], AEMI_AEAD_SCALAR) == AEMI_AEAD_OK);
+        assert(aemi_aes_gcm_init(&cf, key, klens[kl], AEMI_AEAD_FASTEST) == AEMI_AEAD_OK);
         for (size_t li = 0; li < sizeof(lens) / sizeof(lens[0]); li++) {
             size_t n = lens[li];
-            assert(adf_aes_gcm_seal(&cs, nonce, aad, sizeof(aad), pt, n, ct_s, tag_s) == ADF_AEAD_OK);
-            assert(adf_aes_gcm_seal(&cf, nonce, aad, sizeof(aad), pt, n, ct_f, tag_f) == ADF_AEAD_OK);
+            assert(aemi_aes_gcm_seal(&cs, nonce, aad, sizeof(aad), pt, n, ct_s, tag_s) == AEMI_AEAD_OK);
+            assert(aemi_aes_gcm_seal(&cf, nonce, aad, sizeof(aad), pt, n, ct_f, tag_f) == AEMI_AEAD_OK);
             assert(memcmp(ct_s, ct_f, n) == 0 && memcmp(tag_s, tag_f, 16) == 0);
             if (n > 0) memcpy(dec, ct_f, n);
-            assert(adf_aes_gcm_open(&cf, nonce, aad, sizeof(aad), dec, n, tag_f, dec) == ADF_AEAD_OK);
+            assert(aemi_aes_gcm_open(&cf, nonce, aad, sizeof(aad), dec, n, tag_f, dec) == AEMI_AEAD_OK);
             assert(memcmp(dec, pt, n) == 0);
             if (n > 0) {
                 uint8_t bad_tag[16];
                 memcpy(bad_tag, tag_f, 16);
                 bad_tag[15] ^= 1u;
                 memcpy(dec, ct_f, n);
-                assert(adf_aes_gcm_open(&cf, nonce, aad, sizeof(aad), dec, n, bad_tag, dec) == ADF_AEAD_ERR_AUTH_FAILED);
+                assert(aemi_aes_gcm_open(&cf, nonce, aad, sizeof(aad), dec, n, bad_tag, dec) == AEMI_AEAD_ERR_AUTH_FAILED);
                 for (size_t j = 0; j < n; j++) assert(dec[j] == 0u);
             }
         }
-        adf_aes_gcm_wipe(&cs);
-        adf_aes_gcm_wipe(&cf);
+        aemi_aes_gcm_wipe(&cs);
+        aemi_aes_gcm_wipe(&cf);
     }
 
     for (size_t li = 0; li < sizeof(lens) / sizeof(lens[0]); li++) {
         size_t n = lens[li];
-        assert(adf_chacha20_poly1305_seal(key, nonce, aad, sizeof(aad), pt, n, ct_s, tag_s, ADF_AEAD_SCALAR) == ADF_AEAD_OK);
-        assert(adf_chacha20_poly1305_seal(key, nonce, aad, sizeof(aad), pt, n, ct_f, tag_f, ADF_AEAD_FASTEST) == ADF_AEAD_OK);
+        assert(aemi_chacha20_poly1305_seal(key, nonce, aad, sizeof(aad), pt, n, ct_s, tag_s, AEMI_AEAD_SCALAR) == AEMI_AEAD_OK);
+        assert(aemi_chacha20_poly1305_seal(key, nonce, aad, sizeof(aad), pt, n, ct_f, tag_f, AEMI_AEAD_FASTEST) == AEMI_AEAD_OK);
         assert(memcmp(ct_s, ct_f, n) == 0 && memcmp(tag_s, tag_f, 16) == 0);
         if (n > 0) memcpy(dec, ct_f, n);
-        assert(adf_chacha20_poly1305_open(key, nonce, aad, sizeof(aad), dec, n, tag_f, dec, ADF_AEAD_FASTEST) == ADF_AEAD_OK);
+        assert(aemi_chacha20_poly1305_open(key, nonce, aad, sizeof(aad), dec, n, tag_f, dec, AEMI_AEAD_FASTEST) == AEMI_AEAD_OK);
         assert(memcmp(dec, pt, n) == 0);
     }
 }

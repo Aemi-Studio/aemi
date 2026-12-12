@@ -21,9 +21,9 @@ extension AemiKernels {
         var consumed = 0
         let written: Int
         if case .scalar = backend {
-            written = unsafe adf_json_stage1_scalar(base, count, origin, out, capacity, &state, &consumed)
+            written = unsafe aemi_json_stage1_scalar(base, count, origin, out, capacity, &state, &consumed)
         } else {
-            written = unsafe adf_json_stage1(base, count, origin, out, capacity, &state, &consumed)
+            written = unsafe aemi_json_stage1(base, count, origin, out, capacity, &state, &consumed)
         }
         return (written, consumed)
     }

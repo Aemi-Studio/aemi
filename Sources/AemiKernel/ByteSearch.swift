@@ -2,8 +2,8 @@ internal import AemiKernels
 
 /// In-house byte-needle search + split over a `[UInt8]` buffer — the primitive that
 /// `multipart/form-data` boundary scanning and similar wire-format parsing need (MultipartKit is
-/// `vapor/*`, excluded by the dependency rule). Relocated from ADServe's `MultipartParser` so any
-/// AD-family parser can share one scanner instead of re-rolling it; its answers are those of that
+/// `vapor/*`, excluded by the dependency rule). Relocated from AemiHTTP's `MultipartParser` so any
+/// AemiFamily parser can share one scanner instead of re-rolling it; its answers are those of that
 /// original. The search runs on the SIMD kernel of `AemiKernels` (NEON, AVX2, SSE2) and is linear
 /// in the worst case whatever the input: a crafted one falls back to Knuth-Morris-Pratt.
 public enum ByteSearch {

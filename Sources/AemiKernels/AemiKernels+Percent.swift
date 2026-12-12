@@ -12,7 +12,7 @@ extension AemiKernels {
     /// How many bytes of `input` are in `set`.
     package static func count(inSet set: ByteSet, in input: UnsafeBufferPointer<UInt8>) -> Int {
         guard input.count > 0, let base = input.baseAddress else { return 0 }
-        let count = unsafe set.withTables { low, high in Int(unsafe adf_count_in_set(base, input.count, low, high)) }
+        let count = unsafe set.withTables { low, high in Int(unsafe aemi_count_in_set(base, input.count, low, high)) }
         precondition(count >= 0 && count <= input.count, "the set count kernel returned \(count) for \(input.count)")
         return count
     }
@@ -32,7 +32,7 @@ extension AemiKernels {
         let shared = unsafe overlaps(source, input.count, UnsafePointer(target), output.count)
         precondition(!shared, "percent-coding input and output overlap")
         let written = unsafe set.withTables { low, high in
-            unsafe adf_percent_encode(source, input.count, low, high, target, output.count)
+            unsafe aemi_percent_encode(source, input.count, low, high, target, output.count)
         }
         // The kernel writes nothing past `output.count`; SIZE_MAX (or any other answer) means the size was wrong.
         precondition(written == output.count, "percentEncode: the output is not the encoded length")
@@ -52,7 +52,7 @@ extension AemiKernels {
         let shared = unsafe overlaps(source, input.count, UnsafePointer(target), output.count)
         precondition(!shared, "percent-coding input and output overlap")
         var bad = 0
-        let written = unsafe adf_percent_decode(source, input.count, target, plusAsSpace ? 1 : 0, &bad)
+        let written = unsafe aemi_percent_decode(source, input.count, target, plusAsSpace ? 1 : 0, &bad)
         if written == -1 { return nil }  // SIZE_MAX: a malformed escape at `bad`
         precondition(written >= 0 && written <= input.count, "percentDecode returned \(written) for \(input.count)")
         return written

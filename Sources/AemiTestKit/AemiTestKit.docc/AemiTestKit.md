@@ -1,11 +1,11 @@
 # ``AemiTestKit``
 
-The shared testing architecture for the g-cqd AD-family — deterministic time and
+The shared testing architecture for the g-cqd AemiFamily — deterministic time and
 async coordination on one side, property / fuzz / oracle tooling on the other.
 
 ## Overview
 
-Every package in the AD-family (AemiFoundation, ADJSON, ADSQL, ADDB, URLBuilder,
+Every package in the AemiFamily (Aemi, AemiJSON, ADSQL, ADDB, URLBuilder,
 apple-docs) needs the same hard things from its test suite: time it can pin, async
 work it can settle without racing, random corpora it can reproduce byte-for-byte, and
 crash-injection that proves "this never traps." Before AemiTestKit those tools were

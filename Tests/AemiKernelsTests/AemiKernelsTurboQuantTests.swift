@@ -3,9 +3,9 @@ import AemiTestKit
 import Testing
 
 /// Strict differential, bit-exactness, bounds, mask-skip, and layout-roundtrip tests for the
-/// TurboQuant / Extended RaBitQ SIMD kernels (`adf_wht_block_f32`, `adf_permute_scale_f32`,
-/// `adf_tq_score_u4_lut`, `adf_tq_score_u4_smmla`, `adf_tq_score_u2_lut`, `adf_tq_scan_sign1`,
-/// `adf_tq_rescore_f32`).
+/// TurboQuant / Extended RaBitQ SIMD kernels (`aemi_wht_block_f32`, `aemi_permute_scale_f32`,
+/// `aemi_tq_score_u4_lut`, `aemi_tq_score_u4_smmla`, `aemi_tq_score_u2_lut`, `aemi_tq_scan_sign1`,
+/// `aemi_tq_rescore_f32`).
 @Suite("TurboQuant SIMD kernels")
 struct AemiKernelsTurboQuantTests {
     @Test func `whtBlockFloat SIMD matches scalar bit-for-bit across all block sizes`() {

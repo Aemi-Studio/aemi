@@ -2,7 +2,7 @@
 //  AemiKernels+PairSet.swift
 //  AemiKernels
 //
-//  A set of byte pairs that the Teddy kernel scans for (`adf_pair_set_find`), promoted from AemiRegex's literal prefilter (aemi
+//  A set of byte pairs that the Teddy kernel scans for (`aemi_pair_set_find`), promoted from AemiRegex's literal prefilter (aemi
 //  ADR 0018). A position it offers may not be a pair (pairs that share a bucket accept each other's nibbles), but it never skips one
 //  that is. Up to eight pairs are exact apart from nibble cross-products; more only add false candidates.
 //
@@ -16,7 +16,7 @@ extension AemiKernels {
 
         /// - Parameter pairs: the pairs to find. Pair `k` goes to bucket `k % 8`.
         public init(_ pairs: [(first: UInt8, second: UInt8)]) {
-            var table = [UInt8](repeating: 0, count: Int(ADF_PAIR_SET_TABLE_BYTES))
+            var table = [UInt8](repeating: 0, count: Int(AEMI_PAIR_SET_TABLE_BYTES))
             for (index, pair) in pairs.enumerated() {
                 let bucket = UInt8(1) << UInt8(index % 8)
                 table[Int(pair.first & 15)] |= bucket
@@ -39,9 +39,9 @@ extension AemiKernels {
             guard from >= 0, from <= bytes.count, let base = bytes.baseAddress else { return nil }
             let found = table.withUnsafeBufferPointer { table in
                 if case .scalar = backend {
-                    return unsafe adf_pair_set_find_scalar(table.baseAddress, base, bytes.count, from)
+                    return unsafe aemi_pair_set_find_scalar(table.baseAddress, base, bytes.count, from)
                 }
-                return unsafe adf_pair_set_find(table.baseAddress, base, bytes.count, from)
+                return unsafe aemi_pair_set_find(table.baseAddress, base, bytes.count, from)
             }
             // `SIZE_MAX` arrives as -1.
             if found == -1 { return nil }
@@ -68,7 +68,7 @@ extension AemiKernels {
             }
             var resume = 0
             let count = table.withUnsafeBufferPointer {
-                unsafe adf_pair_set_candidates($0.baseAddress, base, bytes.count, from, target, out.count, &resume)
+                unsafe aemi_pair_set_candidates($0.baseAddress, base, bytes.count, from, target, out.count, &resume)
             }
             precondition(count >= 0 && count <= out.count, "the pair-set batch wrote \(count) of \(out.count)")
             precondition(resume > from || resume >= bytes.count, "the pair-set batch made no progress")

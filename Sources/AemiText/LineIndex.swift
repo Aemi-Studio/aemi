@@ -2,7 +2,7 @@ internal import AemiKernels
 
 /// Where each line of a byte buffer starts, so a byte offset becomes a line and a column only when someone asks (ADR 0031):
 /// parsers carry offsets, and a diagnostic is the only reader of positions. The line breaks are found in one pass by the bulk
-/// positions kernel (`adf_positions_of_either`: NEON, AVX2, SSE2), not by a search per line; a lookup is a binary search.
+/// positions kernel (`aemi_positions_of_either`: NEON, AVX2, SSE2), not by a search per line; a lookup is a binary search.
 ///
 /// Promoted from AemiHMMML's `LineIndex`: TOML ends lines at LF and CRLF, YAML also at a lone CR.
 public struct LineIndex: Sendable, Hashable {

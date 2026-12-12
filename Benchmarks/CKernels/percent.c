@@ -61,20 +61,20 @@ static int check(void) {
                           : (uint8_t)('a' + rand() % 26);
                     if (density == 1 && rand() % 40 == 0) in[i] = '/';
                 }
-                const size_t count = adf_count_in_set(in, n, lo[s], hi[s]);
+                const size_t count = aemi_count_in_set(in, n, lo[s], hi[s]);
                 checks++;
-                if (count != adf_count_in_set_scalar(in, n, lo[s], hi[s])) bad++;
+                if (count != aemi_count_in_set_scalar(in, n, lo[s], hi[s])) bad++;
                 const size_t cap = n + 2 * count;
                 uint8_t *o1 = malloc(cap ? cap : 1), *o2 = malloc(cap ? cap : 1);
-                const size_t w1 = adf_percent_encode(in, n, lo[s], hi[s], o1, cap);
-                const size_t w2 = adf_percent_encode_scalar(in, n, lo[s], hi[s], o2, cap);
+                const size_t w1 = aemi_percent_encode(in, n, lo[s], hi[s], o1, cap);
+                const size_t w2 = aemi_percent_encode_scalar(in, n, lo[s], hi[s], o2, cap);
                 checks++;
                 if (w1 != cap || w2 != cap || memcmp(o1, o2, cap) != 0) bad++;
                 // One byte short: both refuse, and neither writes past the smaller capacity.
                 if (cap > 0) {
                     uint8_t *small = malloc(cap - 1 ? cap - 1 : 1);
                     checks++;
-                    if (adf_percent_encode(in, n, lo[s], hi[s], small, cap - 1) != SIZE_MAX) bad++;
+                    if (aemi_percent_encode(in, n, lo[s], hi[s], small, cap - 1) != SIZE_MAX) bad++;
                     free(small);
                 }
                 // Decode what was encoded (sometimes damaged), as a form and not.
@@ -84,8 +84,8 @@ static int check(void) {
                     if (cap && rep % 3 == 2) text[(size_t)rand() % cap] = (uint8_t)"%G+z"[rand() % 4];
                     uint8_t *d1 = malloc(cap ? cap : 1), *d2 = malloc(cap ? cap : 1);
                     size_t b1 = 0, b2 = 0;
-                    const size_t r1 = adf_percent_decode(text, cap, d1, plus, &b1);
-                    const size_t r2 = adf_percent_decode_scalar(text, cap, d2, plus, &b2);
+                    const size_t r1 = aemi_percent_decode(text, cap, d1, plus, &b1);
+                    const size_t r2 = aemi_percent_decode_scalar(text, cap, d2, plus, &b2);
                     checks++;
                     if (r1 != r2 || (r1 == SIZE_MAX ? b1 != b2 : memcmp(d1, d2, r1) != 0)) bad++;
                     if (s == 0 && rep % 3 != 2 && !plus && (r1 != n || memcmp(d1, in, n) != 0)) bad++;  // set 1 leaves `%` unescaped
@@ -95,7 +95,7 @@ static int check(void) {
             }
         }
     }
-    printf("percent kernels, host %s: %ld checks, %ld mismatches\n", adf_kernels_backend(), checks, bad);
+    printf("percent kernels, host %s: %ld checks, %ld mismatches\n", aemi_kernels_backend(), checks, bad);
     return bad != 0;
 }
 
@@ -103,27 +103,27 @@ static void bench(void) {
     uint8_t lo[16], hi[16];
     make_set(reserved, lo, hi);
     const size_t n = 1 << 20;
-    printf("host %s; 1 MiB, GB/s of input\n", adf_kernels_backend());
+    printf("host %s; 1 MiB, GB/s of input\n", aemi_kernels_backend());
     for (int density = 0; density < 3; density++) {
         uint8_t *in = malloc(n), *out = malloc(3 * n), *back = malloc(3 * n);
         for (size_t i = 0; i < n; i++) in[i] = (uint8_t)('a' + (int)(i % 26));
         if (density == 1) for (size_t i = 7; i < n; i += 8) in[i] = ' ';
         if (density == 2) for (size_t i = 0; i < n; i += 2) in[i] = '/';
-        const size_t cap = n + 2 * adf_count_in_set_scalar(in, n, lo, hi);
+        const size_t cap = n + 2 * aemi_count_in_set_scalar(in, n, lo, hi);
         double best[4] = {1e9, 1e9, 1e9, 1e9};
         size_t bad = 0;
         for (int round = 0; round < 7; round++) {
             double t = now();
-            adf_percent_encode_scalar(in, n, lo, hi, out, cap);
+            aemi_percent_encode_scalar(in, n, lo, hi, out, cap);
             t = now() - t; if (t < best[0]) best[0] = t;
             t = now();
-            adf_percent_encode(in, n, lo, hi, out, cap);
+            aemi_percent_encode(in, n, lo, hi, out, cap);
             t = now() - t; if (t < best[1]) best[1] = t;
             t = now();
-            adf_percent_decode_scalar(out, cap, back, 0, &bad);
+            aemi_percent_decode_scalar(out, cap, back, 0, &bad);
             t = now() - t; if (t < best[2]) best[2] = t;
             t = now();
-            adf_percent_decode(out, cap, back, 0, &bad);
+            aemi_percent_decode(out, cap, back, 0, &bad);
             t = now() - t; if (t < best[3]) best[3] = t;
         }
         printf("%s  encode scalar %5.2f simd %5.2f | decode scalar %5.2f simd %5.2f\n",

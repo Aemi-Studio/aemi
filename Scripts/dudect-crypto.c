@@ -131,17 +131,17 @@ static int run_dudect(const char *name, size_t n_trials, int inner_reps, trial_f
 
 // 1. ML-KEM-768 decaps: valid ciphertext vs tampered ciphertext (implicit rejection)
 typedef struct {
-    uint8_t dk[ADF_MLKEM768_DK_BYTES];
-    uint8_t ct_valid[ADF_MLKEM768_CT_BYTES];
-    uint8_t ct_bad[ADF_MLKEM768_CT_BYTES];
+    uint8_t dk[AEMI_MLKEM768_DK_BYTES];
+    uint8_t ct_valid[AEMI_MLKEM768_CT_BYTES];
+    uint8_t ct_bad[AEMI_MLKEM768_CT_BYTES];
 } mlkem_ctx_t;
 
 static void trial_mlkem_decaps(int cls, void *p) {
     mlkem_ctx_t *c = (mlkem_ctx_t *)p;
     uint8_t ss[32];
-    int rc = adf_mlkem_decaps(
-        ADF_MLKEM_768, ss, cls ? c->ct_bad : c->ct_valid,
-        ADF_MLKEM768_CT_BYTES, c->dk, ADF_MLKEM768_DK_BYTES, ADF_MLKEM_FASTEST
+    int rc = aemi_mlkem_decaps(
+        AEMI_MLKEM_768, ss, cls ? c->ct_bad : c->ct_valid,
+        AEMI_MLKEM768_CT_BYTES, c->dk, AEMI_MLKEM768_DK_BYTES, AEMI_MLKEM_FASTEST
     );
     sink_val ^= (uint64_t)ss[0] ^ (uint64_t)rc;
 }
@@ -155,24 +155,24 @@ typedef struct {
 
 static void trial_mlkem_eq(int cls, void *p) {
     eq_ctx_t *c = (eq_ctx_t *)p;
-    sink_val ^= (uint64_t)adf_mlkem_equal(c->a, cls ? c->b_diff0 : c->b_eq, 64);
+    sink_val ^= (uint64_t)aemi_mlkem_equal(c->a, cls ? c->b_diff0 : c->b_eq, 64);
 }
 static void trial_aead_eq(int cls, void *p) {
     eq_ctx_t *c = (eq_ctx_t *)p;
-    sink_val ^= (uint64_t)adf_aead_equal(c->a, cls ? c->b_diff0 : c->b_eq, 64);
+    sink_val ^= (uint64_t)aemi_aead_equal(c->a, cls ? c->b_diff0 : c->b_eq, 64);
 }
 static void trial_argon2_eq(int cls, void *p) {
     eq_ctx_t *c = (eq_ctx_t *)p;
-    sink_val ^= (uint64_t)adf_crypto_equal(c->a, cls ? c->b_diff0 : c->b_eq, 64);
+    sink_val ^= (uint64_t)aemi_crypto_equal(c->a, cls ? c->b_diff0 : c->b_eq, 64);
 }
 static void trial_kernels_eq(int cls, void *p) {
     eq_ctx_t *c = (eq_ctx_t *)p;
-    sink_val ^= (uint64_t)adf_ct_memeq(c->a, cls ? c->b_diff0 : c->b_eq, 64);
+    sink_val ^= (uint64_t)aemi_ct_memeq(c->a, cls ? c->b_diff0 : c->b_eq, 64);
 }
 
 // 3. AES-128-GCM open: tag mismatch at byte 0 vs tag mismatch at byte 15
 typedef struct {
-    adf_aes_gcm_ctx_t aes;
+    aemi_aes_gcm_ctx_t aes;
     uint8_t key[32];
     uint8_t nonce[12];
     uint8_t aad[24];
@@ -187,7 +187,7 @@ typedef struct {
 static void trial_aes_gcm_open_tag(int cls, void *p) {
     aead_ctx_t *c = (aead_ctx_t *)p;
     uint8_t out[1200];
-    int rc = adf_aes_gcm_open(
+    int rc = aemi_aes_gcm_open(
         &c->aes, c->nonce, c->aad, sizeof(c->aad), c->ct, sizeof(c->ct),
         cls ? c->tag_bad15 : c->tag_bad0, out
     );
@@ -197,9 +197,9 @@ static void trial_aes_gcm_open_tag(int cls, void *p) {
 static void trial_chacha_open_tag(int cls, void *p) {
     aead_ctx_t *c = (aead_ctx_t *)p;
     uint8_t out[1200];
-    int rc = adf_chacha20_poly1305_open(
+    int rc = aemi_chacha20_poly1305_open(
         c->key, c->nonce, c->aad, sizeof(c->aad), c->cc_ct, sizeof(c->cc_ct),
-        cls ? c->cc_tag_bad15 : c->cc_tag_bad0, out, ADF_AEAD_FASTEST
+        cls ? c->cc_tag_bad15 : c->cc_tag_bad0, out, AEMI_AEAD_FASTEST
     );
     sink_val ^= (uint64_t)rc ^ (uint64_t)out[0];
 }
@@ -209,11 +209,11 @@ int main(void) {
     int fails = 0;
 
     mlkem_ctx_t mctx;
-    uint8_t seed[64], coins[32], ek[ADF_MLKEM768_EK_BYTES], ss[32];
+    uint8_t seed[64], coins[32], ek[AEMI_MLKEM768_EK_BYTES], ss[32];
     for (int i = 0; i < 64; i++) seed[i] = (uint8_t)(i * 19 + 7);
     for (int i = 0; i < 32; i++) coins[i] = (uint8_t)(i * 31 + 3);
-    adf_mlkem_keygen_derand(ADF_MLKEM_768, ek, sizeof(ek), mctx.dk, sizeof(mctx.dk), seed, ADF_MLKEM_FASTEST);
-    adf_mlkem_encaps_derand(ADF_MLKEM_768, mctx.ct_valid, sizeof(mctx.ct_valid), ss, ek, sizeof(ek), coins, ADF_MLKEM_FASTEST);
+    aemi_mlkem_keygen_derand(AEMI_MLKEM_768, ek, sizeof(ek), mctx.dk, sizeof(mctx.dk), seed, AEMI_MLKEM_FASTEST);
+    aemi_mlkem_encaps_derand(AEMI_MLKEM_768, mctx.ct_valid, sizeof(mctx.ct_valid), ss, ek, sizeof(ek), coins, AEMI_MLKEM_FASTEST);
     memcpy(mctx.ct_bad, mctx.ct_valid, sizeof(mctx.ct_valid));
     mctx.ct_bad[0] ^= 0x80u;
     fails += run_dudect("ML-KEM-768 decaps (valid vs tampered)", 20000, 1, trial_mlkem_decaps, &mctx);
@@ -221,10 +221,10 @@ int main(void) {
     eq_ctx_t ectx;
     for (int i = 0; i < 64; i++) ectx.a[i] = ectx.b_eq[i] = ectx.b_diff0[i] = (uint8_t)(i * 13 + 5);
     ectx.b_diff0[0] ^= 0x01u;
-    fails += run_dudect("adf_mlkem_equal (64B eq vs byte0 diff)", 40000, 16, trial_mlkem_eq, &ectx);
-    fails += run_dudect("adf_aead_equal  (64B eq vs byte0 diff)", 40000, 16, trial_aead_eq, &ectx);
-    fails += run_dudect("adf_crypto_equal (64B eq vs byte0 diff)", 40000, 16, trial_argon2_eq, &ectx);
-    fails += run_dudect("adf_ct_memeq    (64B eq vs byte0 diff)", 40000, 16, trial_kernels_eq, &ectx);
+    fails += run_dudect("aemi_mlkem_equal (64B eq vs byte0 diff)", 40000, 16, trial_mlkem_eq, &ectx);
+    fails += run_dudect("aemi_aead_equal  (64B eq vs byte0 diff)", 40000, 16, trial_aead_eq, &ectx);
+    fails += run_dudect("aemi_crypto_equal (64B eq vs byte0 diff)", 40000, 16, trial_argon2_eq, &ectx);
+    fails += run_dudect("aemi_ct_memeq    (64B eq vs byte0 diff)", 40000, 16, trial_kernels_eq, &ectx);
 
     aead_ctx_t actx;
     for (int i = 0; i < 32; i++) actx.key[i] = (uint8_t)(i + 1);
@@ -232,19 +232,19 @@ int main(void) {
     for (int i = 0; i < 24; i++) actx.aad[i] = (uint8_t)(i + 20);
     uint8_t pt[1200];
     for (int i = 0; i < 1200; i++) pt[i] = (uint8_t)(i & 0xff);
-    adf_aes_gcm_init(&actx.aes, actx.key, 16, ADF_AEAD_FASTEST);
+    aemi_aes_gcm_init(&actx.aes, actx.key, 16, AEMI_AEAD_FASTEST);
     uint8_t tag[16];
-    adf_aes_gcm_seal(&actx.aes, actx.nonce, actx.aad, sizeof(actx.aad), pt, sizeof(pt), actx.ct, tag);
+    aemi_aes_gcm_seal(&actx.aes, actx.nonce, actx.aad, sizeof(actx.aad), pt, sizeof(pt), actx.ct, tag);
     memcpy(actx.tag_bad0, tag, 16); actx.tag_bad0[0] ^= 0x01u;
     memcpy(actx.tag_bad15, tag, 16); actx.tag_bad15[15] ^= 0x01u;
     fails += run_dudect("AES-128-GCM open (tag0 vs tag15 diff)", 30000, 4, trial_aes_gcm_open_tag, &actx);
 
-    adf_chacha20_poly1305_seal(actx.key, actx.nonce, actx.aad, sizeof(actx.aad), pt, sizeof(pt), actx.cc_ct, tag, ADF_AEAD_FASTEST);
+    aemi_chacha20_poly1305_seal(actx.key, actx.nonce, actx.aad, sizeof(actx.aad), pt, sizeof(pt), actx.cc_ct, tag, AEMI_AEAD_FASTEST);
     memcpy(actx.cc_tag_bad0, tag, 16); actx.cc_tag_bad0[0] ^= 0x01u;
     memcpy(actx.cc_tag_bad15, tag, 16); actx.cc_tag_bad15[15] ^= 0x01u;
     fails += run_dudect("ChaCha20-Poly1305 open (tag0 vs tag15)", 20000, 2, trial_chacha_open_tag, &actx);
 
-    adf_aes_gcm_wipe(&actx.aes);
+    aemi_aes_gcm_wipe(&actx.aes);
     printf("=== Summary: %d/%d constant-time checks within |t| < 4.5 ===\n", 7 - fails, 7);
     return fails == 0 ? 0 : 1;
 }

@@ -2,7 +2,7 @@
 //  AemiKernels+Positions.swift
 //  AemiKernels
 //
-//  Every position of either of two bytes, in one pass, written in bulk (`adf_positions_of_either`, ADR 0031): line starts, field
+//  Every position of either of two bytes, in one pass, written in bulk (`aemi_positions_of_either`, ADR 0031): line starts, field
 //  separators. The kernel writes into room the caller gives and says how far it got, so it never writes out of bounds and never
 //  needs an output as large as the input.
 //
@@ -30,9 +30,9 @@ extension AemiKernels {
         var consumed = 0
         let written =
             if case .scalar = backend {
-                unsafe adf_positions_of_either_scalar(bytes, count, a, b, base, out, capacity, &consumed)
+                unsafe aemi_positions_of_either_scalar(bytes, count, a, b, base, out, capacity, &consumed)
             } else {
-                unsafe adf_positions_of_either(bytes, count, a, b, base, out, capacity, &consumed)
+                unsafe aemi_positions_of_either(bytes, count, a, b, base, out, capacity, &consumed)
             }
         return (written, consumed)
     }

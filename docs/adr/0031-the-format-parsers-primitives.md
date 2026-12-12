@@ -21,8 +21,8 @@ all of it in aemi, with SIMD kernels where a byte scan benefits, and the consume
 | Ranged, safe scans | `ByteScan`: `firstIndexOfAny`, `firstIndex(of:)`, `indexOfControlOrAny`, `firstIndex(inSet:)`, `firstIndex(notInSet:)`, `firstIndexNotEither`, `firstInvalidUTF8` over `[UInt8]` (and `ContiguousArray`) with `from:to:` and absolute indices; consumers hold no pointer | AemiKernel |
 | Short-run front | the first 32 bytes searched with SWAR before a kernel call | `ByteScan` |
 | Exact SWAR lanes | `SWAR.nonZeroLanes`, `equalLanes`, `neitherLanes`: exact in every lane (no borrow crosses lanes) | AemiKernel |
-| Complement set scan | `adf_index_not_in_set` (NEON `tbl` + `cmeq #0`, SSSE3 `pshufb`), `AemiKernels.firstIndex(notInSet:)` | CAemiKernels |
-| Bulk positions | `adf_positions_of_either` (NEON 64-byte blocks, AVX2, SSE2): every offset of either of two bytes written into room the caller gives, resumable; `AemiKernels.appendPositions` | CAemiKernels |
+| Complement set scan | `aemi_index_not_in_set` (NEON `tbl` + `cmeq #0`, SSSE3 `pshufb`), `AemiKernels.firstIndex(notInSet:)` | CAemiKernels |
+| Bulk positions | `aemi_positions_of_either` (NEON 64-byte blocks, AVX2, SSE2): every offset of either of two bytes written into room the caller gives, resumable; `AemiKernels.appendPositions` | CAemiKernels |
 | Decimals | `DecimalScanner` / `DecimalLiteral`: sign, digits, point, exponent and an optional separator in one pass, eight digits at a time with SWAR (simdjson's method), padded zeros free; `DecimalFloat.double(_:in:)`: Clinger, Eisel-Lemire, then `LongDecimal` (768 digits and a sticky one) for `Double(String)`. Promoted from AemiJSON | AemiKernel |
 | Dates and times | `RFC3339DateTime` with `Syntax` options (TOML's local forms, a space separator, optional seconds), ranges checked, `unixSeconds` | AemiKernel |
 | Line index | `LineIndex` over bytes with LF/CRLF or also lone CR breaks, built by the positions kernel; line and column (scalars and bytes) on demand | AemiText |

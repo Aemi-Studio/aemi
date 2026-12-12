@@ -4,7 +4,7 @@ import AemiTestKit
 import Testing
 
 /// Strict differential, edge-case, guard-page, and precision tests for the dense vector SIMD kernels
-/// (`adf_dot_f32`, `adf_l2_norm_sq_f32`, `adf_scale_f32`, `adf_dot_i8_f32`, `adf_gram_f32`) and
+/// (`aemi_dot_f32`, `aemi_l2_norm_sq_f32`, `aemi_scale_f32`, `aemi_dot_i8_f32`, `aemi_gram_f32`) and
 /// `AemiKernel.VectorMath`.
 @Suite("Vector SIMD kernels")
 struct AemiKernelsVectorTests {

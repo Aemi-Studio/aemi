@@ -16,8 +16,8 @@ extension AemiKernels {
         -> UInt32
     {
         guard count > 0 else { return crc }
-        if case .scalar = backend { return unsafe adf_crc32c_update_scalar(crc, base, count) }
-        return unsafe adf_crc32c_update(crc, base, count)
+        if case .scalar = backend { return unsafe aemi_crc32c_update_scalar(crc, base, count) }
+        return unsafe aemi_crc32c_update(crc, base, count)
     }
 
     /// IEEE 802.3 / ISO-HDLC / gzip CRC-32 (RFC 1952 §8; reflected polynomial `0xEDB88320`) of
@@ -32,8 +32,8 @@ extension AemiKernels {
         backend: Backend = .fastest
     ) -> UInt32 {
         guard count > 0 else { return crc }
-        if case .scalar = backend { return unsafe adf_crc32_ieee_update_scalar(crc, base, count) }
-        return unsafe adf_crc32_ieee_update(crc, base, count)
+        if case .scalar = backend { return unsafe aemi_crc32_ieee_update_scalar(crc, base, count) }
+        return unsafe aemi_crc32_ieee_update(crc, base, count)
     }
 
     /// Applies a repeating 4-byte XOR mask in place (`base[i] ^= mask[i & 3]`) using NEON/SSE2
@@ -53,9 +53,9 @@ extension AemiKernels {
         withUnsafeBytes(of: &key) { raw in
             guard let ptr = unsafe raw.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
             if case .scalar = backend {
-                unsafe adf_xor_mask4_scalar(base, count, ptr)
+                unsafe aemi_xor_mask4_scalar(base, count, ptr)
             } else {
-                unsafe adf_xor_mask4(base, count, ptr)
+                unsafe aemi_xor_mask4(base, count, ptr)
             }
         }
     }
@@ -74,17 +74,17 @@ extension AemiKernels {
     ) {
         guard count > 0 else { return }
         if case .scalar = backend {
-            unsafe adf_xor_accumulate_scalar(destination, source, count)
+            unsafe aemi_xor_accumulate_scalar(destination, source, count)
         } else {
-            unsafe adf_xor_accumulate(destination, source, count)
+            unsafe aemi_xor_accumulate(destination, source, count)
         }
     }
 
     /// The number of set bits in `base[0..<count]`. `.scalar` forces the reference.
     public static func bitCount(_ base: UnsafePointer<UInt8>, count: Int, backend: Backend = .fastest) -> Int {
         guard count > 0 else { return 0 }
-        if case .scalar = backend { return Int(unsafe adf_bit_count_scalar(base, count)) }
-        return Int(unsafe adf_bit_count(base, count))
+        if case .scalar = backend { return Int(unsafe aemi_bit_count_scalar(base, count)) }
+        return Int(unsafe aemi_bit_count(base, count))
     }
 
     /// How many of the `units` UTF-16LE code units at `utf16LE` are below 0x80 before the first that is not, each copied
@@ -96,7 +96,7 @@ extension AemiKernels {
         backend: Backend = .fastest
     ) -> Int {
         guard units > 0 else { return 0 }
-        if case .scalar = backend { return Int(unsafe adf_utf16le_ascii_prefix_scalar(base, units, ascii)) }
-        return Int(unsafe adf_utf16le_ascii_prefix(base, units, ascii))
+        if case .scalar = backend { return Int(unsafe aemi_utf16le_ascii_prefix_scalar(base, units, ascii)) }
+        return Int(unsafe aemi_utf16le_ascii_prefix(base, units, ascii))
     }
 }

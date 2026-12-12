@@ -33,11 +33,11 @@ for source in $KERNELS_SOURCES $CPU_SOURCES; do
     # shellcheck disable=SC2086
     cc -Os $C_STRICT $C_INCLUDES "$source" -o "$out/$(basename "$source" .c).o"
 done
-git -C "$root" show '8651f1a^:Sources/CAemiKernels/adf_fold.c' | sed 's/adf_fold_ascii/prev_fold_ascii/g' > "$out/prev_fold.c"
+git -C "$root" show '8651f1a^:Sources/CAemiKernels/aemi_fold.c' | sed 's/aemi_fold_ascii/prev_fold_ascii/g' > "$out/prev_fold.c"
 cc -Os -std=c11 -I"$kernels/include" "$out/prev_fold.c" -o "$out/prev_fold.o"
 # The scanners as they were before the small-input work (SMALL_BASE), under other names: "before" in --small.
 SMALL_BASE=d8e848d^
-git -C "$root" show "$SMALL_BASE:Sources/CAemiKernels/adf_scan.c" | sed 's/adf_index_of/prev_index_of/g; s/adf_first_/prev_first_/g' > "$out/prev_scan.c"
+git -C "$root" show "$SMALL_BASE:Sources/CAemiKernels/aemi_scan.c" | sed 's/aemi_index_of/prev_index_of/g; s/aemi_first_/prev_first_/g' > "$out/prev_scan.c"
 cc -Os -std=c11 -I"$kernels/include" "$out/prev_scan.c" -o "$out/prev_scan.o"
 cc -O2 -std=c11 -I"$kernels/include" "$root/Benchmarks/CKernels/small_inputs.c" -o "$out/small_inputs.o"
 cc -Os -std=c11 -DVARIANT=Os "$root/Benchmarks/CKernels/scalar_ref.c" -o "$out/ref_Os.o"

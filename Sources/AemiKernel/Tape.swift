@@ -9,10 +9,10 @@
 //   bits  0..31  low   (32 bits) — a byte offset into the source, or a next-sibling tape index
 //
 // Offsets are bounded by both the 32-bit `low` field and the platform's Int range; `aux` at 2^28-1.
-// Callers needing those bounds enforced reject oversized inputs at build time (as ADJSON's `TapeBuilder` does).
+// Callers needing those bounds enforced reject oversized inputs at build time (as AemiJSON's `TapeBuilder` does).
 //
-// This is the kernel ADJSON's `Slot` (value tape) and ADHTML's `HTMLTape` (DOM tape) both build on:
-// ADJSON's `scalar(tag, offset, length, flags)` is `make(tag:, aux: (length << 2) | flags, low: offset)`
+// This is the kernel AemiJSON's `Slot` (value tape) and AemiHTML's `HTMLTape` (DOM tape) both build on:
+// AemiJSON's `scalar(tag, offset, length, flags)` is `make(tag:, aux: (length << 2) | flags, low: offset)`
 // and its `container(tag, count, next)` is `make(tag:, aux: count, low: next)`. Promoted here (RFC: AD*
 // foundation mutualization) so a single definition serves every tape in the family.
 public enum TapeSlot {

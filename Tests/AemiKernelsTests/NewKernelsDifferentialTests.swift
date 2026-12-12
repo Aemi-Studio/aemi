@@ -11,7 +11,7 @@ struct NewKernelsDifferentialTests {
     ]
 
     @Test(
-        "adf_escape_html_text and adf_escape_html_attr match scalar byte-for-byte across all sizes, caps, and fuzz inputs"
+        "aemi_escape_html_text and aemi_escape_html_attr match scalar byte-for-byte across all sizes, caps, and fuzz inputs"
     )
     func htmlEscapeDifferential() {
         var rng = SeededRNG(seed: 0xE5CA_9E01_2026)
@@ -156,7 +156,7 @@ struct NewKernelsDifferentialTests {
         #expect(simdAcc == scalarAcc)
     }
 
-    @Test("adf_bitset_and/or_popcnt_u64 matches scalar bit-for-bit and cardinality across all word counts")
+    @Test("aemi_bitset_and/or_popcnt_u64 matches scalar bit-for-bit and cardinality across all word counts")
     func bitsetAndOrPopcountDifferential() {
         var rng = SeededRNG(seed: 0xB175_E702_2026)
         let wordCounts = [0, 1, 2, 3, 4, 7, 8, 9, 15, 16, 31, 64, 127, 240, 248, 512, 1024, 1025]
@@ -221,7 +221,7 @@ struct NewKernelsDifferentialTests {
         #expect(uni.cardinality == 8000)
     }
 
-    @Test("adf_rgba8_to_oklab_f32 matches scalar oracle and Double AemiColor.OKLab within 2e-6 across RGB cube")
+    @Test("aemi_rgba8_to_oklab_f32 matches scalar oracle and Double AemiColor.OKLab within 2e-6 across RGB cube")
     func rgba8ToOKLabDifferential() {
         // Test 16x16x16 = 4,096 RGB cube points + exact black/white/primaries + odd tail lengths.
         var rgba: [UInt8] = []

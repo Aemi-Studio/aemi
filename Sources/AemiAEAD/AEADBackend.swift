@@ -17,12 +17,12 @@ public enum AEADBackend: Int32, Sendable, CaseIterable {
 
     /// Concrete AES-GCM backend that runs when this backend is requested.
     public var resolvedForAES: AEADBackend {
-        AEADBackend(rawValue: adf_aead_resolve_aes(rawValue)) ?? .scalar
+        AEADBackend(rawValue: aemi_aead_resolve_aes(rawValue)) ?? .scalar
     }
 
     /// Concrete ChaCha20-Poly1305 backend that runs when this backend is requested.
     public var resolvedForChaCha: AEADBackend {
-        AEADBackend(rawValue: adf_aead_resolve_chacha(rawValue)) ?? .scalar
+        AEADBackend(rawValue: aemi_aead_resolve_chacha(rawValue)) ?? .scalar
     }
 
     /// Whether this CPU executes this backend directly for AES-GCM.

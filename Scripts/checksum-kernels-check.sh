@@ -9,7 +9,7 @@ AEMI_ROOT=$(cd .. && pwd)
 . "$AEMI_ROOT/Scripts/lib/c-targets.sh"
 OUT="${TMPDIR:-/tmp}/aemi-checksum-kernels-check"
 CC="${CC:-cc}"
-KERNEL_FILES="$(kernels adf_crc32c adf_numeric adf_utf16 adf_cpu) $CPU_SOURCES"
+KERNEL_FILES="$(kernels aemi_crc32c aemi_numeric aemi_utf16 aemi_cpu) $CPU_SOURCES"
 FILES="checksum-kernels-check.c $KERNEL_FILES"
 CHECK="-O2 -std=c11 -Wall -Wextra -Werror $C_INCLUDES"
 SANITIZE="-fsanitize=address,undefined -fno-sanitize-recover=all"

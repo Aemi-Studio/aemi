@@ -9,7 +9,7 @@ CC="${CC:-cc}"
 mkdir -p "$OUT"
 
 INCLUDES="-I$AEMI_ROOT/Sources/CAemiCPU/include -I$AEMI_ROOT/Sources/CAemiMLKEM/include -I$AEMI_ROOT/Sources/CAemiAEAD/include"
-SOURCES="$AEMI_ROOT/Sources/CAemiCPU/adf_cpu_features.c $AEMI_ROOT/Sources/CAemiCPU/adf_cpu_timing.c"
+SOURCES="$AEMI_ROOT/Sources/CAemiCPU/aemi_cpu_features.c $AEMI_ROOT/Sources/CAemiCPU/aemi_cpu_timing.c"
 for f in "$AEMI_ROOT"/Sources/CAemiMLKEM/*.c "$AEMI_ROOT"/Sources/CAemiAEAD/*.c; do
     SOURCES="$SOURCES $f"
 done

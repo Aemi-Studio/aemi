@@ -2,7 +2,7 @@
 //  AemiKernels+ByteSet.swift
 //  AemiKernels
 //
-//  A set of bytes that a SIMD kernel can scan for, in the two nibble tables of `adf_index_of_set`: a byte is in the set iff
+//  A set of bytes that a SIMD kernel can scan for, in the two nibble tables of `aemi_index_of_set`: a byte is in the set iff
 //  `low[b & 15] & high[b >> 4] != 0`. The tables hold up to eight distinct "rows" (the lower nibbles that occur with one upper
 //  nibble), each row a bit; any set that has at most eight distinct rows is held exactly, and the characters a tokenizer stops at
 //  usually do. A set that does not fit is refused, never approximated.
@@ -64,9 +64,9 @@ extension AemiKernels {
                 let lowPointer = unsafe lowBase.assumingMemoryBound(to: UInt8.self)
                 let highPointer = unsafe highBase.assumingMemoryBound(to: UInt8.self)
                 if case .scalar = backend {
-                    return unsafe adf_index_of_set_scalar(base, count, lowPointer, highPointer)
+                    return unsafe aemi_index_of_set_scalar(base, count, lowPointer, highPointer)
                 }
-                return unsafe adf_index_of_set(base, count, lowPointer, highPointer)
+                return unsafe aemi_index_of_set(base, count, lowPointer, highPointer)
             }
         }
     }
@@ -91,9 +91,9 @@ extension AemiKernels {
                 let lowPointer = unsafe lowBase.assumingMemoryBound(to: UInt8.self)
                 let highPointer = unsafe highBase.assumingMemoryBound(to: UInt8.self)
                 if case .scalar = backend {
-                    return unsafe adf_index_not_in_set_scalar(base, count, lowPointer, highPointer)
+                    return unsafe aemi_index_not_in_set_scalar(base, count, lowPointer, highPointer)
                 }
-                return unsafe adf_index_not_in_set(base, count, lowPointer, highPointer)
+                return unsafe aemi_index_not_in_set(base, count, lowPointer, highPointer)
             }
         }
         // The kernel never returns more than `count`; the clamp (one conditional select) also gives this body a shape of its own.

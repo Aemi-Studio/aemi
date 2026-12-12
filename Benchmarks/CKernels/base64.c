@@ -74,7 +74,7 @@ static long check_with(const char *name, EncodeFn encode, DecodeFn decode, long 
                 free(probe);
                 uint8_t *fast = malloc(consumed / 3 * 4 + 1), *slow = malloc(consumed / 3 * 4 + 1);
                 const size_t again = encode(a->table, a->tail, in, n, fast);
-                const size_t reference = adf_b64_encode_blocks_scalar(a->table, in, consumed, slow);
+                const size_t reference = aemi_b64_encode_blocks_scalar(a->table, in, consumed, slow);
                 checks++;
                 if (consumed % 3 != 0 || consumed > n || again != consumed || reference != consumed ||
                     memcmp(fast, slow, consumed / 3 * 4) != 0)
@@ -93,7 +93,7 @@ static long check_with(const char *name, EncodeFn encode, DecodeFn decode, long 
                 // Exact-size output: m / 4 * 3 bytes is the contract's room.
                 uint8_t *e1 = malloc(m / 4 * 3 ? m / 4 * 3 : 1);
                 const size_t r1 = decode(a->lut, a->tail, text, m, e1);
-                const size_t r2 = adf_b64_decode_blocks_scalar(a->lut, text, m, d2);
+                const size_t r2 = aemi_b64_decode_blocks_scalar(a->lut, text, m, d2);
                 memcpy(d1, e1, r1 / 4 * 3);
                 checks++;
                 // Never past the scalar's stop, on a group edge, with the same bytes up to it...
@@ -141,7 +141,7 @@ static long check_lines(LinesFn lines, long *checks_out) {
             uint8_t *o1 = malloc(cap ? cap : 1), *o2 = malloc(cap ? cap : 1);
             size_t w1 = 0, w2 = 0;
             const size_t c1 = lines(a.lut, a.tail, exact, len, o1, cap, width, &w1);
-            const size_t c2 = adf_b64_decode_lines_scalar(a.lut, exact, len, o2, cap, width, &w2);
+            const size_t c2 = aemi_b64_decode_lines_scalar(a.lut, exact, len, o2, cap, width, &w2);
             checks++;
             if (c1 != c2 || w1 != w2 || w1 > cap || c1 > len || memcmp(o1, o2, w1) != 0) bad++;
             free(text); free(exact); free(o1); free(o2);
@@ -167,8 +167,8 @@ static long check_encode_lines(long *checks_out) {
                 const size_t cap = rand() % 3 == 0 ? (size_t)rand() % (full + 1) : full;
                 uint8_t *o1 = malloc(cap ? cap : 1), *o2 = malloc(cap ? cap : 1);
                 size_t w1 = 0, w2 = 0;
-                const size_t c1 = adf_b64_encode_lines(a.table, a.tail, in, n, o1, cap, widths[w], crlf, &w1);
-                const size_t c2 = adf_b64_encode_lines_scalar(a.table, in, n, o2, cap, widths[w], crlf, &w2);
+                const size_t c1 = aemi_b64_encode_lines(a.table, a.tail, in, n, o1, cap, widths[w], crlf, &w1);
+                const size_t c2 = aemi_b64_encode_lines_scalar(a.table, in, n, o2, cap, widths[w], crlf, &w2);
                 checks++;
                 if (c1 != c2 || w1 != w2 || w1 > cap || c1 > n || memcmp(o1, o2, w1) != 0) bad++;
                 free(in); free(o1); free(o2);
@@ -181,23 +181,23 @@ static long check_encode_lines(long *checks_out) {
 
 static int check(void) {
     const struct { const char *name; EncodeFn encode; DecodeFn decode; } backends[] = {
-        {"dispatched", adf_b64_encode_blocks, adf_b64_decode_blocks},
-        {"ssse3", adf_b64_encode_blocks_ssse3, adf_b64_decode_blocks_ssse3},
-        {"avx2", adf_b64_encode_blocks_avx2, adf_b64_decode_blocks_avx2},
+        {"dispatched", aemi_b64_encode_blocks, aemi_b64_decode_blocks},
+        {"ssse3", aemi_b64_encode_blocks_ssse3, aemi_b64_decode_blocks_ssse3},
+        {"avx2", aemi_b64_encode_blocks_avx2, aemi_b64_decode_blocks_avx2},
     };
     long total = 0;
     for (int i = 0; i < 3; i++) {
         long checks = 0;
         const long bad = check_with(backends[i].name, backends[i].encode, backends[i].decode, &checks);
-        printf("base64 kernels, host %s, backend %s: %ld checks, %ld mismatches\n", adf_kernels_backend(), backends[i].name, checks, bad);
+        printf("base64 kernels, host %s, backend %s: %ld checks, %ld mismatches\n", aemi_kernels_backend(), backends[i].name, checks, bad);
         total += bad;
     }
     long checks = 0;
-    const long bad = check_lines(adf_b64_decode_lines, &checks);
-    printf("base64 lines, host %s: %ld checks, %ld mismatches\n", adf_kernels_backend(), checks, bad);
+    const long bad = check_lines(aemi_b64_decode_lines, &checks);
+    printf("base64 lines, host %s: %ld checks, %ld mismatches\n", aemi_kernels_backend(), checks, bad);
     long encodeChecks = 0;
     const long encodeBad = check_encode_lines(&encodeChecks);
-    printf("base64 encode lines, host %s: %ld checks, %ld mismatches\n", adf_kernels_backend(), encodeChecks, encodeBad);
+    printf("base64 encode lines, host %s: %ld checks, %ld mismatches\n", aemi_kernels_backend(), encodeChecks, encodeBad);
     return total + bad + encodeBad != 0;
 }
 
@@ -216,25 +216,25 @@ typedef struct { EncodeFn encode; DecodeFn decode; const Alphabet *a; const uint
 static void run_encode(void *p) { Job *j = p; j->encode(j->a->table, j->a->tail, j->in, j->n, j->out); __asm__ volatile("" ::"r"(j->out) : "memory"); }
 static void run_decode(void *p) { Job *j = p; j->decode(j->a->lut, j->a->tail, j->text, j->m, j->out); __asm__ volatile("" ::"r"(j->out) : "memory"); }
 
-static size_t encode_scalar(const uint8_t *t, uint16_t tail, const uint8_t *in, size_t n, uint8_t *out) { (void)tail; return adf_b64_encode_blocks_scalar(t, in, n, out); }
-static size_t decode_scalar(const uint8_t *l, uint16_t tail, const uint8_t *in, size_t n, uint8_t *out) { (void)tail; return adf_b64_decode_blocks_scalar(l, in, n, out); }
+static size_t encode_scalar(const uint8_t *t, uint16_t tail, const uint8_t *in, size_t n, uint8_t *out) { (void)tail; return aemi_b64_encode_blocks_scalar(t, in, n, out); }
+static size_t decode_scalar(const uint8_t *l, uint16_t tail, const uint8_t *in, size_t n, uint8_t *out) { (void)tail; return aemi_b64_decode_blocks_scalar(l, in, n, out); }
 
 static void bench(void) {
     Alphabet a;
     make(&a, '+', '/', 0);
     const struct { const char *name; EncodeFn encode; DecodeFn decode; } backends[] = {
         {"scalar", encode_scalar, decode_scalar},
-        {"dispatched", adf_b64_encode_blocks, adf_b64_decode_blocks},
-        {"ssse3", adf_b64_encode_blocks_ssse3, adf_b64_decode_blocks_ssse3},
-        {"avx2", adf_b64_encode_blocks_avx2, adf_b64_decode_blocks_avx2},
+        {"dispatched", aemi_b64_encode_blocks, aemi_b64_decode_blocks},
+        {"ssse3", aemi_b64_encode_blocks_ssse3, aemi_b64_decode_blocks_ssse3},
+        {"avx2", aemi_b64_encode_blocks_avx2, aemi_b64_decode_blocks_avx2},
     };
-    printf("host %s; GB/s of input (encode) and of decoded output (decode)\n", adf_kernels_backend());
+    printf("host %s; GB/s of input (encode) and of decoded output (decode)\n", aemi_kernels_backend());
     const size_t sizes[] = {64, 1024, 65536, 1 << 20};
     for (int k = 0; k < 4; k++) {
         const size_t n = sizes[k];
         uint8_t *in = malloc(n), *enc = malloc(n * 2), *out = malloc(n * 2);
         for (size_t i = 0; i < n; i++) in[i] = (uint8_t)rand();
-        const size_t m = adf_b64_encode_blocks_scalar(a.table, in, n, enc) / 3 * 4;
+        const size_t m = aemi_b64_encode_blocks_scalar(a.table, in, n, enc) / 3 * 4;
         const int reps = (int)(1e8 / (double)n) + 1;
         printf("%8zu B ", n);
         for (int i = 0; i < 4; i++) {

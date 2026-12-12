@@ -24,8 +24,8 @@ int main(void) {
         size_t length = (trial < 4000) ? trial % 4000 : ((size_t)next_byte() << 8 | next_byte()) % (size - 16);
         const uint8_t *p = data + offset;
         uint32_t seed = (uint32_t)trial * 2654435761u;
-        failures += adf_crc32c_update(seed, p, length) != adf_crc32c_update_scalar(seed, p, length);
-        failures += adf_bit_count(p, length) != adf_bit_count_scalar(p, length);
+        failures += aemi_crc32c_update(seed, p, length) != aemi_crc32c_update_scalar(seed, p, length);
+        failures += aemi_bit_count(p, length) != aemi_bit_count_scalar(p, length);
         // Mostly ASCII text with an occasional wide unit, so the prefix ends at varied places.
         uint8_t *text = data + 16;
         size_t units = length / 2;
@@ -36,14 +36,14 @@ int main(void) {
             size_t at = next_byte() % (units < 4000 ? units : 4000);
             if (trial & 4) text[2 * at + 1] = 1; else text[2 * at] = (uint8_t)(0x80 | next_byte());
         }
-        size_t a = adf_utf16le_ascii_prefix(text, units < 4000 ? units : 4000, ascii);
-        size_t b = adf_utf16le_ascii_prefix_scalar(text, units < 4000 ? units : 4000, expected);
+        size_t a = aemi_utf16le_ascii_prefix(text, units < 4000 ? units : 4000, ascii);
+        size_t b = aemi_utf16le_ascii_prefix_scalar(text, units < 4000 ? units : 4000, expected);
         failures += a != b;
         for (size_t i = 0; i < a && i < b; i++) failures += ascii[i] != expected[i];
         for (size_t i = 0; i < size; i++) if (i >= 16 && i < 16 + 8000) data[i] = next_byte();
         checks += 3;
     }
-    printf("  %s: %zu checks, %zu failures (crc32c+pmull: %d)\n", adf_kernels_backend(), checks, failures, adf_kernels_has_crc32_pmull());
+    printf("  %s: %zu checks, %zu failures (crc32c+pmull: %d)\n", aemi_kernels_backend(), checks, failures, aemi_kernels_has_crc32_pmull());
     free(data); free(ascii); free(expected);
     return failures == 0 ? 0 : 1;
 }

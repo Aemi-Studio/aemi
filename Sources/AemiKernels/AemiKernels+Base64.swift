@@ -38,9 +38,9 @@ extension AemiKernels {
         precondition(!shared, "Base64 input and output overlap")
         let consumed: Int
         if case .scalar = backend {
-            consumed = Int(unsafe adf_b64_encode_blocks_scalar(tablePointer, source, input.count, target))
+            consumed = Int(unsafe aemi_b64_encode_blocks_scalar(tablePointer, source, input.count, target))
         } else {
-            consumed = Int(unsafe adf_b64_encode_blocks(tablePointer, tail, source, input.count, target))
+            consumed = Int(unsafe aemi_b64_encode_blocks(tablePointer, tail, source, input.count, target))
         }
         precondition(
             consumed == input.count / 3 * 3,
@@ -70,9 +70,9 @@ extension AemiKernels {
         precondition(!shared, "Base64 input and output overlap")
         let consumed: Int
         if case .scalar = backend {
-            consumed = Int(unsafe adf_b64_decode_blocks_scalar(tablePointer, source, input.count, target))
+            consumed = Int(unsafe aemi_b64_decode_blocks_scalar(tablePointer, source, input.count, target))
         } else {
-            consumed = Int(unsafe adf_b64_decode_blocks(tablePointer, tail, source, input.count, target))
+            consumed = Int(unsafe aemi_b64_decode_blocks(tablePointer, tail, source, input.count, target))
         }
         precondition(
             consumed >= 0 && consumed <= input.count && consumed % 4 == 0,
@@ -106,7 +106,7 @@ extension AemiKernels {
         let consumed: Int
         if case .scalar = backend {
             consumed = Int(
-                unsafe adf_b64_encode_lines_scalar(
+                unsafe aemi_b64_encode_lines_scalar(
                     tablePointer,
                     source,
                     input.count,
@@ -119,7 +119,7 @@ extension AemiKernels {
             )
         } else {
             consumed = Int(
-                unsafe adf_b64_encode_lines(
+                unsafe aemi_b64_encode_lines(
                     tablePointer,
                     tail,
                     source,
@@ -163,7 +163,7 @@ extension AemiKernels {
         let consumed: Int
         if case .scalar = backend {
             consumed = Int(
-                unsafe adf_b64_decode_lines_scalar(
+                unsafe aemi_b64_decode_lines_scalar(
                     tablePointer,
                     source,
                     input.count,
@@ -175,7 +175,7 @@ extension AemiKernels {
             )
         } else {
             consumed = Int(
-                unsafe adf_b64_decode_lines(
+                unsafe aemi_b64_decode_lines(
                     tablePointer,
                     tail,
                     source,

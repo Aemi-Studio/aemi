@@ -43,7 +43,7 @@ struct AEADAdversarialTests {
         key.withUnsafeBufferPointer { kBuf in
             nonce.withUnsafeBufferPointer { nBuf in
                 out.withUnsafeMutableBufferPointer { oBuf in
-                    adf_chacha20_block(oBuf.baseAddress, kBuf.baseAddress, 1, nBuf.baseAddress)
+                    aemi_chacha20_block(oBuf.baseAddress, kBuf.baseAddress, 1, nBuf.baseAddress)
                 }
             }
         }
@@ -61,30 +61,30 @@ struct AEADAdversarialTests {
         var pt = [UInt8](repeating: 0, count: 523)
         for i in 0 ..< pt.count { pt[i] = UInt8(truncatingIfNeeded: i &* 37 &+ 5) }
 
-        var ctx = adf_aes_gcm_ctx_t()
-        #expect(adf_aes_gcm_init(&ctx, keyBytes, 32, backend.rawValue) == ADF_AEAD_OK.rawValue)
-        defer { adf_aes_gcm_wipe(&ctx) }
+        var ctx = aemi_aes_gcm_ctx_t()
+        #expect(aemi_aes_gcm_init(&ctx, keyBytes, 32, backend.rawValue) == AEMI_AEAD_OK.rawValue)
+        defer { aemi_aes_gcm_wipe(&ctx) }
 
         // Separate-buffer reference
         var refCT = [UInt8](repeating: 0, count: pt.count)
         var refTag = [UInt8](repeating: 0, count: 16)
-        #expect(adf_aes_gcm_seal(&ctx, nonce, aad, aad.count, pt, pt.count, &refCT, &refTag) == ADF_AEAD_OK.rawValue)
+        #expect(aemi_aes_gcm_seal(&ctx, nonce, aad, aad.count, pt, pt.count, &refCT, &refTag) == AEMI_AEAD_OK.rawValue)
 
         // In-place seal (in == out)
         var buf = pt
         var tag = [UInt8](repeating: 0, count: 16)
         let rcSeal = buf.withUnsafeMutableBufferPointer { b in
-            adf_aes_gcm_seal(&ctx, nonce, aad, aad.count, b.baseAddress, b.count, b.baseAddress, &tag)
+            aemi_aes_gcm_seal(&ctx, nonce, aad, aad.count, b.baseAddress, b.count, b.baseAddress, &tag)
         }
-        #expect(rcSeal == ADF_AEAD_OK.rawValue)
+        #expect(rcSeal == AEMI_AEAD_OK.rawValue)
         #expect(buf == refCT)
         #expect(tag == refTag)
 
         // In-place open (in == out)
         let rcOpen = buf.withUnsafeMutableBufferPointer { b in
-            adf_aes_gcm_open(&ctx, nonce, aad, aad.count, b.baseAddress, b.count, tag, b.baseAddress)
+            aemi_aes_gcm_open(&ctx, nonce, aad, aad.count, b.baseAddress, b.count, tag, b.baseAddress)
         }
-        #expect(rcOpen == ADF_AEAD_OK.rawValue)
+        #expect(rcOpen == AEMI_AEAD_OK.rawValue)
         #expect(buf == pt)
 
         // In-place open with bad tag MUST wipe `buf` to all zeros (never leave ciphertext or plaintext!)
@@ -92,9 +92,9 @@ struct AEADAdversarialTests {
         badTag[0] ^= 0x80
         buf = refCT
         let rcBad = buf.withUnsafeMutableBufferPointer { b in
-            adf_aes_gcm_open(&ctx, nonce, aad, aad.count, b.baseAddress, b.count, badTag, b.baseAddress)
+            aemi_aes_gcm_open(&ctx, nonce, aad, aad.count, b.baseAddress, b.count, badTag, b.baseAddress)
         }
-        #expect(rcBad == ADF_AEAD_ERR_AUTH_FAILED.rawValue)
+        #expect(rcBad == AEMI_AEAD_ERR_AUTH_FAILED.rawValue)
         #expect(buf == [UInt8](repeating: 0, count: pt.count))
     }
 
@@ -171,33 +171,33 @@ struct AEADAdversarialTests {
 
     @Test("Enforces NIST SP 800-38D and RFC 8439 max plaintext/AAD length limits before touching buffers")
     func enforcesSpecMaxLengthLimits() {
-        var ctx = adf_aes_gcm_ctx_t()
+        var ctx = aemi_aes_gcm_ctx_t()
         let key = [UInt8](repeating: 1, count: 32)
         let nonce = [UInt8](repeating: 2, count: 12)
         let dummyIn: [UInt8] = [0]
         var dummyOut: [UInt8] = [0]
         var tag = [UInt8](repeating: 0, count: 16)
-        #expect(adf_aes_gcm_init(&ctx, key, 16, AEADBackend.fastest.rawValue) == ADF_AEAD_OK.rawValue)
-        defer { adf_aes_gcm_wipe(&ctx) }
+        #expect(aemi_aes_gcm_init(&ctx, key, 16, AEADBackend.fastest.rawValue) == AEMI_AEAD_OK.rawValue)
+        defer { aemi_aes_gcm_wipe(&ctx) }
 
         #if arch(arm64) || arch(x86_64)
-            let tooLongGCM = Int(ADF_AES_GCM_MAX_PLAINTEXT_BYTES) + 1
-            let tooLongAAD = Int(ADF_AES_GCM_MAX_AAD_BYTES) + 1
-            let tooLongCC = Int(ADF_CHACHA20_MAX_PLAINTEXT_BYTES) + 1
+            let tooLongGCM = Int(AEMI_AES_GCM_MAX_PLAINTEXT_BYTES) + 1
+            let tooLongAAD = Int(AEMI_AES_GCM_MAX_AAD_BYTES) + 1
+            let tooLongCC = Int(AEMI_CHACHA20_MAX_PLAINTEXT_BYTES) + 1
             #expect(
-                adf_aes_gcm_seal(&ctx, nonce, dummyIn, 0, dummyIn, tooLongGCM, &dummyOut, &tag)
-                    == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
+                aemi_aes_gcm_seal(&ctx, nonce, dummyIn, 0, dummyIn, tooLongGCM, &dummyOut, &tag)
+                    == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
-                adf_aes_gcm_open(&ctx, nonce, dummyIn, 0, dummyIn, tooLongGCM, tag, &dummyOut)
-                    == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
+                aemi_aes_gcm_open(&ctx, nonce, dummyIn, 0, dummyIn, tooLongGCM, tag, &dummyOut)
+                    == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
-                adf_aes_gcm_seal(&ctx, nonce, dummyIn, tooLongAAD, dummyIn, 0, &dummyOut, &tag)
-                    == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
+                aemi_aes_gcm_seal(&ctx, nonce, dummyIn, tooLongAAD, dummyIn, 0, &dummyOut, &tag)
+                    == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
-                adf_chacha20_poly1305_seal(
+                aemi_chacha20_poly1305_seal(
                     key,
                     nonce,
                     dummyIn,
@@ -207,10 +207,10 @@ struct AEADAdversarialTests {
                     &dummyOut,
                     &tag,
                     AEADBackend.fastest.rawValue
-                ) == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
+                ) == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
             #expect(
-                adf_chacha20_poly1305_open(
+                aemi_chacha20_poly1305_open(
                     key,
                     nonce,
                     dummyIn,
@@ -220,7 +220,7 @@ struct AEADAdversarialTests {
                     tag,
                     &dummyOut,
                     AEADBackend.fastest.rawValue
-                ) == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue
+                ) == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue
             )
         #endif
     }

@@ -1,6 +1,6 @@
 # Canonical SwiftLint configuration for the g-cqd AD-family — METRICS ONLY.
 #
-# swift-format (driven by ADBuildTools' Format/Lint plugins) owns ALL style and formatting.
+# swift-format owns ALL style and formatting.
 # SwiftLint is added ONLY for the size/complexity metrics swift-format cannot express:
 # file length, type/function body length, cyclomatic complexity, tuple/parameter arity, nesting.
 # `only_rules` guarantees no SwiftLint style rule can ever fight swift-format.
@@ -35,9 +35,8 @@ excluded:
   - Tests        # test suites are out of the metrics gate for the initial roll-out (revisit in WS3)
   - Benchmarks   # ordo-one statistical benchmark suites, not shipped source
   - Plugins      # build/command plugins (BenchCompare, Lint, …) are tooling, not shipped library
-  - "**/ADSQLBench/**"  # ADDB's SQL benchmark executable harness (scenario tables), like Benchmarks/ — not a shipped library
-  - "**/Generated/**"   # machine-generated sources (e.g. ADHTML's DOM codegen) — not hand-authored, regenerate at the source
-  - "**/GeneratedUnicodeTables.swift"  # generated Unicode tables (ADFoundation) — not hand-authored
+  - "**/Generated/**"   # machine-generated sources (e.g. AemiHTML's DOM codegen) — not hand-authored, regenerate at the source
+  - "**/GeneratedUnicodeTables.swift"  # generated Unicode tables (AemiUnicode) — not hand-authored
 
 file_length:
   warning: 500

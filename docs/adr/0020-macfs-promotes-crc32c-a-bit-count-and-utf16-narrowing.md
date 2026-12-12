@@ -10,18 +10,18 @@ date: 2026-10-30
 MacFS (read-only Btrfs, NTFS and ext readers for macOS) wrote three kernels that are not about file systems: CRC-32C (Btrfs node and
 data checksums, ext4 metadata checksums; also iSCSI, Snappy framing, and the page checksums storage engines such as ADSQL's would
 carry), the set bits of a buffer (allocation bitmaps), and the ASCII prefix of UTF-16LE text (NTFS names; any Windows format). aemi
-had none of the three; `adf_hamming_distance` is the nearest, and the bit count is it without the XOR. The owner asked that MacFS's
+had none of the three; `aemi_hamming_distance` is the nearest, and the bit count is it without the XOR. The owner asked that MacFS's
 improvements be promoted into aemi where they belong.
 
 ## Decision
 
 | Kernel | Where | Backends |
 |---|---|---|
-| `adf_crc32c_update` (raw: no inversion) | `adf_crc32c.c`, `AemiKernels.crc32c` | arm64 with CRC32 and PMULL: eight 128-bit accumulators folded with PMULL from 256 bytes; x86-64 SSE4.2 `crc32`; a byte table |
-| `adf_bit_count` | `adf_numeric.c`, `AemiKernels.bitCount` | NEON `cnt` with widening pairwise adds (Hamming's flush rule); POPCNT-lowered words |
-| `adf_utf16le_ascii_prefix` | `adf_utf16.c`, `AemiKernels.asciiPrefix` | NEON `umaxv` and `xtn`; SSE2 mask and `packus`; scalar |
+| `aemi_crc32c_update` (raw: no inversion) | `aemi_crc32c.c`, `AemiKernels.crc32c` | arm64 with CRC32 and PMULL: eight 128-bit accumulators folded with PMULL from 256 bytes; x86-64 SSE4.2 `crc32`; a byte table |
+| `aemi_bit_count` | `aemi_numeric.c`, `AemiKernels.bitCount` | NEON `cnt` with widening pairwise adds (Hamming's flush rule); POPCNT-lowered words |
+| `aemi_utf16le_ascii_prefix` | `aemi_utf16.c`, `AemiKernels.asciiPrefix` | NEON `umaxv` and `xtn`; SSE2 mask and `packus`; scalar |
 
-`adf_kernels_has_crc32_pmull()` joins `adf_kernels_isa()` in `adf_cpu.c`: neither feature is implied by arm64 (sysctl on Darwin,
+`aemi_kernels_has_crc32_pmull()` joins `aemi_kernels_isa()` in `aemi_cpu.c`: neither feature is implied by arm64 (sysctl on Darwin,
 `HWCAP_CRC32`/`HWCAP_PMULL` on Linux). C intrinsics, like every aemi kernel: MacFS's hand-written arm64 assembly for the same fold
 is 13% faster at `-O3` (58.7 against 52.1 GB/s) and stays in MacFS (its ADR-0011) until a measurement here says otherwise.
 

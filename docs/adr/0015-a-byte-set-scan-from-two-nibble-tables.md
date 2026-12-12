@@ -13,8 +13,8 @@ control-byte check stops at the C0 controls except tab, line feed and carriage r
 
 ## Decision
 
-- `adf_index_of_set(buf, len, lo[16], hi[16])`: the first byte `b` with `lo[b & 15] & hi[b >> 4] != 0`. On arm64 each table is one `tbl` lookup and the loop is
-  `adf_neon_scan.h` (ADR-0014: 64 bytes a step, overlapping tail, hit located from the mask). On x86-64 with SSE4.2 (which implies SSSE3) `pshufb` does it with a
+- `aemi_index_of_set(buf, len, lo[16], hi[16])`: the first byte `b` with `lo[b & 15] & hi[b >> 4] != 0`. On arm64 each table is one `tbl` lookup and the loop is
+  `aemi_neon_scan.h` (ADR-0014: 64 bytes a step, overlapping tail, hit located from the mask). On x86-64 with SSE4.2 (which implies SSSE3) `pshufb` does it with a
   16-byte loop; elsewhere the scalar reference runs. The x86-64 kernel was checked under Rosetta (differential check, 0 mismatches) and not timed.
 - `AemiKernels.ByteSet` builds the tables from a set of bytes. The tables are exact for a set whose upper nibbles show at most eight distinct rows (the lower nibbles that
   occur with one upper nibble), each row one bit; `init?` returns nil for any other set, so a set is never approximated. Markdown's eleven bytes are six rows.
@@ -40,4 +40,4 @@ reference column; the kernel's p10 is the steady figure. "Before" is the scalar 
 
 ## Found on the way, not fixed here
 
-`CAemiKernels` does not compile for x86-64 macOS under its own strict C settings: `adf_sysctl_flag` in `adf_cpu.c` is unused there and `-Werror` makes that an error.
+`CAemiKernels` does not compile for x86-64 macOS under its own strict C settings: `aemi_sysctl_flag` in `aemi_cpu.c` is unused there and `-Werror` makes that an error.

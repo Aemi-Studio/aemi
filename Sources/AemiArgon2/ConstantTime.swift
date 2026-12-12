@@ -7,17 +7,17 @@ public enum ConstantTime {
         guard a.count == b.count else { return false }
         return a.withUnsafeBufferPointer { left in
             b.withUnsafeBufferPointer { right in
-                adf_crypto_equal(left.baseAddress, right.baseAddress, left.count) == 1
+                aemi_crypto_equal(left.baseAddress, right.baseAddress, left.count) == 1
             }
         }
     }
 
     /// Zeroes `bytes` in place, in a way the optimiser does not remove.
     public static func wipe(_ bytes: inout [UInt8]) {
-        bytes.withUnsafeMutableBytes { adf_crypto_wipe($0.baseAddress, $0.count) }
+        bytes.withUnsafeMutableBytes { aemi_crypto_wipe($0.baseAddress, $0.count) }
     }
 
     static func wipe(_ words: inout [UInt64]) {
-        words.withUnsafeMutableBytes { adf_crypto_wipe($0.baseAddress, $0.count) }
+        words.withUnsafeMutableBytes { aemi_crypto_wipe($0.baseAddress, $0.count) }
     }
 }

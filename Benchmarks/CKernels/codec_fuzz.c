@@ -55,25 +55,25 @@ static void fuzz_base64(const uint8_t *data, size_t n, uint8_t selector, uint8_t
     // Decode the input as text, every backend.
     uint8_t *text = copy(data, n);
     uint8_t *reference = malloc(n / 4 * 3 + 1), *out = malloc(n / 4 * 3 + 1);
-    const size_t expected = adf_b64_decode_blocks_scalar(a.lut, text, n, reference);
-    REQUIRE(adf_b64_decode_blocks(a.lut, a.tail, text, n, out) == expected && memcmp(out, reference, expected / 4 * 3) == 0);
-    REQUIRE(adf_b64_decode_blocks_ssse3(a.lut, a.tail, text, n, out) == expected && memcmp(out, reference, expected / 4 * 3) == 0);
-    REQUIRE(adf_b64_decode_blocks_avx2(a.lut, a.tail, text, n, out) == expected && memcmp(out, reference, expected / 4 * 3) == 0);
+    const size_t expected = aemi_b64_decode_blocks_scalar(a.lut, text, n, reference);
+    REQUIRE(aemi_b64_decode_blocks(a.lut, a.tail, text, n, out) == expected && memcmp(out, reference, expected / 4 * 3) == 0);
+    REQUIRE(aemi_b64_decode_blocks_ssse3(a.lut, a.tail, text, n, out) == expected && memcmp(out, reference, expected / 4 * 3) == 0);
+    REQUIRE(aemi_b64_decode_blocks_avx2(a.lut, a.tail, text, n, out) == expected && memcmp(out, reference, expected / 4 * 3) == 0);
     // As wrapped text of some width.
     const size_t width = (size_t)width_byte;
     uint8_t *lines = malloc(n + 1), *linesRef = malloc(n + 1);
     size_t w1 = 0, w2 = 0;
-    const size_t c1 = adf_b64_decode_lines(a.lut, a.tail, text, n, lines, n, width, &w1);
-    const size_t c2 = adf_b64_decode_lines_scalar(a.lut, text, n, linesRef, n, width, &w2);
+    const size_t c1 = aemi_b64_decode_lines(a.lut, a.tail, text, n, lines, n, width, &w1);
+    const size_t c2 = aemi_b64_decode_lines_scalar(a.lut, text, n, linesRef, n, width, &w2);
     REQUIRE(c1 == c2 && w1 == w2 && memcmp(lines, linesRef, w1) == 0);
     // Encode the input as bytes, every backend, then decode it back.
     uint8_t *symbols = malloc(n / 3 * 4 + 1), *symbolsRef = malloc(n / 3 * 4 + 1);
-    adf_b64_encode_blocks_scalar(a.table, text, n, symbolsRef);
-    REQUIRE(adf_b64_encode_blocks(a.table, a.tail, text, n, symbols) == n / 3 * 3 && memcmp(symbols, symbolsRef, n / 3 * 4) == 0);
-    REQUIRE(adf_b64_encode_blocks_ssse3(a.table, a.tail, text, n, symbols) == n / 3 * 3 && memcmp(symbols, symbolsRef, n / 3 * 4) == 0);
-    REQUIRE(adf_b64_encode_blocks_avx2(a.table, a.tail, text, n, symbols) == n / 3 * 3 && memcmp(symbols, symbolsRef, n / 3 * 4) == 0);
+    aemi_b64_encode_blocks_scalar(a.table, text, n, symbolsRef);
+    REQUIRE(aemi_b64_encode_blocks(a.table, a.tail, text, n, symbols) == n / 3 * 3 && memcmp(symbols, symbolsRef, n / 3 * 4) == 0);
+    REQUIRE(aemi_b64_encode_blocks_ssse3(a.table, a.tail, text, n, symbols) == n / 3 * 3 && memcmp(symbols, symbolsRef, n / 3 * 4) == 0);
+    REQUIRE(aemi_b64_encode_blocks_avx2(a.table, a.tail, text, n, symbols) == n / 3 * 3 && memcmp(symbols, symbolsRef, n / 3 * 4) == 0);
     uint8_t *back = malloc(n / 3 * 3 + 1);
-    REQUIRE(adf_b64_decode_blocks(a.lut, a.tail, symbols, n / 3 * 4, back) == n / 3 * 4 && memcmp(back, text, n / 3 * 3) == 0);
+    REQUIRE(aemi_b64_decode_blocks(a.lut, a.tail, symbols, n / 3 * 4, back) == n / 3 * 4 && memcmp(back, text, n / 3 * 3) == 0);
     // Wrapped encoding, then its lines decoded back.
     const size_t lineWidth = (width / 4) * 4;
     if (lineWidth > 0) {
@@ -81,12 +81,12 @@ static void fuzz_base64(const uint8_t *data, size_t n, uint8_t selector, uint8_t
         const size_t cap = n / 3 * 4 + 4 + (n / (lineWidth / 4 * 3) + 1) * 2;
         uint8_t *wrapped = malloc(cap), *wrappedRef = malloc(cap);
         size_t e1 = 0, e2 = 0;
-        const size_t k1 = adf_b64_encode_lines(a.table, a.tail, text, n, wrapped, cap, lineWidth, crlf, &e1);
-        const size_t k2 = adf_b64_encode_lines_scalar(a.table, text, n, wrappedRef, cap, lineWidth, crlf, &e2);
+        const size_t k1 = aemi_b64_encode_lines(a.table, a.tail, text, n, wrapped, cap, lineWidth, crlf, &e1);
+        const size_t k2 = aemi_b64_encode_lines_scalar(a.table, text, n, wrappedRef, cap, lineWidth, crlf, &e2);
         REQUIRE(k1 == k2 && e1 == e2 && memcmp(wrapped, wrappedRef, e1) == 0);
         uint8_t *unwrapped = malloc(k1 + 1);
         size_t d = 0;
-        REQUIRE(adf_b64_decode_lines(a.lut, a.tail, wrapped, e1, unwrapped, k1, lineWidth, &d) == e1 && d == k1);
+        REQUIRE(aemi_b64_decode_lines(a.lut, a.tail, wrapped, e1, unwrapped, k1, lineWidth, &d) == e1 && d == k1);
         REQUIRE(memcmp(unwrapped, text, k1) == 0);
         free(wrapped);
         free(wrappedRef);
@@ -98,20 +98,20 @@ static void fuzz_base64(const uint8_t *data, size_t n, uint8_t selector, uint8_t
 static void fuzz_hex(const uint8_t *data, size_t n, uint8_t selector) {
     uint8_t *text = copy(data, n);
     uint8_t *reference = malloc(n / 2 + 1), *out = malloc(n / 2 + 1);
-    const size_t expected = adf_hex_decode_scalar(text, n, reference);
-    REQUIRE(adf_hex_decode(text, n, out) == expected && memcmp(out, reference, expected / 2) == 0);
-    REQUIRE(adf_hex_decode_ssse3(text, n, out) == expected && memcmp(out, reference, expected / 2) == 0);
-    REQUIRE(adf_hex_decode_avx2(text, n, out) == expected && memcmp(out, reference, expected / 2) == 0);
+    const size_t expected = aemi_hex_decode_scalar(text, n, reference);
+    REQUIRE(aemi_hex_decode(text, n, out) == expected && memcmp(out, reference, expected / 2) == 0);
+    REQUIRE(aemi_hex_decode_ssse3(text, n, out) == expected && memcmp(out, reference, expected / 2) == 0);
+    REQUIRE(aemi_hex_decode_avx2(text, n, out) == expected && memcmp(out, reference, expected / 2) == 0);
     const int upper = selector & 1;
     uint8_t *digits = malloc(2 * n + 1), *digitsRef = malloc(2 * n + 1), *back = malloc(n + 1);
-    adf_hex_encode_scalar(text, n, digitsRef, upper);
-    adf_hex_encode(text, n, digits, upper);
+    aemi_hex_encode_scalar(text, n, digitsRef, upper);
+    aemi_hex_encode(text, n, digits, upper);
     REQUIRE(memcmp(digits, digitsRef, 2 * n) == 0);
-    adf_hex_encode_ssse3(text, n, digits, upper);
+    aemi_hex_encode_ssse3(text, n, digits, upper);
     REQUIRE(memcmp(digits, digitsRef, 2 * n) == 0);
-    adf_hex_encode_avx2(text, n, digits, upper);
+    aemi_hex_encode_avx2(text, n, digits, upper);
     REQUIRE(memcmp(digits, digitsRef, 2 * n) == 0);
-    REQUIRE(adf_hex_decode(digits, 2 * n, back) == 2 * n && memcmp(back, text, n) == 0);
+    REQUIRE(aemi_hex_decode(digits, 2 * n, back) == 2 * n && memcmp(back, text, n) == 0);
     free(text); free(reference); free(out); free(digits); free(digitsRef); free(back);
 }
 
@@ -132,18 +132,18 @@ static void fuzz_percent(const uint8_t *data, size_t n, uint8_t selector) {
         }
     }
     uint8_t *text = copy(data, n);
-    const size_t count = adf_count_in_set(text, n, lo, hi);
-    REQUIRE(count == adf_count_in_set_scalar(text, n, lo, hi));
+    const size_t count = aemi_count_in_set(text, n, lo, hi);
+    REQUIRE(count == aemi_count_in_set_scalar(text, n, lo, hi));
     const size_t cap = n + 2 * count;
     uint8_t *enc = malloc(cap + 1), *encRef = malloc(cap + 1);
-    REQUIRE(adf_percent_encode(text, n, lo, hi, enc, cap) == cap);
-    REQUIRE(adf_percent_encode_scalar(text, n, lo, hi, encRef, cap) == cap && memcmp(enc, encRef, cap) == 0);
-    if (cap > 0) REQUIRE(adf_percent_encode(text, n, lo, hi, enc, cap - 1) == SIZE_MAX);
+    REQUIRE(aemi_percent_encode(text, n, lo, hi, enc, cap) == cap);
+    REQUIRE(aemi_percent_encode_scalar(text, n, lo, hi, encRef, cap) == cap && memcmp(enc, encRef, cap) == 0);
+    if (cap > 0) REQUIRE(aemi_percent_encode(text, n, lo, hi, enc, cap - 1) == SIZE_MAX);
     for (int plus = 0; plus < 2; plus++) {
         uint8_t *out = malloc(n + 1), *outRef = malloc(n + 1);
         size_t b1 = 0, b2 = 0;
-        const size_t r1 = adf_percent_decode(text, n, out, plus, &b1);
-        const size_t r2 = adf_percent_decode_scalar(text, n, outRef, plus, &b2);
+        const size_t r1 = aemi_percent_decode(text, n, out, plus, &b1);
+        const size_t r2 = aemi_percent_decode_scalar(text, n, outRef, plus, &b2);
         REQUIRE(r1 == r2 && (r1 == SIZE_MAX ? b1 == b2 : memcmp(out, outRef, r1) == 0));
         free(out);
         free(outRef);
@@ -154,12 +154,12 @@ static void fuzz_percent(const uint8_t *data, size_t n, uint8_t selector) {
 static void fuzz_find(const uint8_t *data, size_t n, uint8_t split) {
     const size_t nlen = n == 0 ? 0 : (size_t)split % (n + 1);
     uint8_t *needle = copy(data, nlen), *hay = copy(data + nlen, n - nlen);
-    const size_t expected = adf_find_scalar(hay, n - nlen, needle, nlen);
-    size_t (*const finders[])(const uint8_t *, size_t, const uint8_t *, size_t, size_t *) = {adf_find, adf_find_sse2, adf_find_avx2};
+    const size_t expected = aemi_find_scalar(hay, n - nlen, needle, nlen);
+    size_t (*const finders[])(const uint8_t *, size_t, const uint8_t *, size_t, size_t *) = {aemi_find, aemi_find_sse2, aemi_find_avx2};
     for (int f = 0; f < 3; f++) {
         size_t resume = 0;
         const size_t got = finders[f](hay, n - nlen, needle, nlen, &resume);
-        if (got == ADF_FIND_GAVE_UP) {
+        if (got == AEMI_FIND_GAVE_UP) {
             REQUIRE(resume + nlen <= n - nlen && (expected == SIZE_MAX || expected >= resume));
         } else {
             REQUIRE(got == expected);

@@ -1,8 +1,8 @@
 // libFuzzer target for the cryptographic kernels: BLAKE2b's F and Argon2's G on every backend this CPU runs against the
-// scalar reference, from fuzzed states, blocks, counters and flags; `adf_crypto_equal` against a plain comparison; and
-// `adf_crypto_wipe` zeroing exactly its bytes. Run by Scripts/kernels-fuzz.sh.
+// scalar reference, from fuzzed states, blocks, counters and flags; `aemi_crypto_equal` against a plain comparison; and
+// `aemi_crypto_wipe` zeroing exactly its bytes. Run by Scripts/kernels-fuzz.sh.
 #include "CAemiArgon2.h"
-#include "../../Sources/CAemiArgon2/adf_argon2_internal.h"
+#include "../../Sources/CAemiArgon2/aemi_argon2_internal.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -34,12 +34,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             const uint64_t low = state[0] ^ block[3], high = (uint64_t)(kind >> 7);
             const int last = (kind >> 6) & 1;
             memcpy(expected, state, sizeof state);
-            adf_blake2b_compress(expected, block, low, high, last, ADF_CRYPTO_SCALAR);
-            for (int backend = ADF_CRYPTO_SCALAR; backend <= ADF_CRYPTO_AVX2; backend++) {
-                if (adf_crypto_resolve(backend) != backend) continue;
+            aemi_blake2b_compress(expected, block, low, high, last, AEMI_CRYPTO_SCALAR);
+            for (int backend = AEMI_CRYPTO_SCALAR; backend <= AEMI_CRYPTO_AVX2; backend++) {
+                if (aemi_crypto_resolve(backend) != backend) continue;
                 uint64_t actual[8];
                 memcpy(actual, state, sizeof state);
-                adf_blake2b_compress(actual, block, low, high, last, backend);
+                aemi_blake2b_compress(actual, block, low, high, last, backend);
                 REQUIRE(memcmp(actual, expected, sizeof actual) == 0);
             }
             break;
@@ -51,11 +51,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             words(start, 128, data + size / 2, size - size / 2);
             const int with_xor = kind >> 7;
             memcpy(expected, start, 1024);
-            adf_argon2_block_scalar(expected, prev, ref, with_xor);
-            for (int backend = ADF_CRYPTO_SCALAR; backend <= ADF_CRYPTO_AVX2; backend++) {
-                if (adf_crypto_resolve(backend) != backend) continue;
+            aemi_argon2_block_scalar(expected, prev, ref, with_xor);
+            for (int backend = AEMI_CRYPTO_SCALAR; backend <= AEMI_CRYPTO_AVX2; backend++) {
+                if (aemi_crypto_resolve(backend) != backend) continue;
                 memcpy(actual, start, 1024);
-                adf_argon2_block(actual, prev, ref, with_xor, backend);
+                aemi_argon2_block(actual, prev, ref, with_xor, backend);
                 REQUIRE(memcmp(actual, expected, 1024) == 0);
             }
             free(prev); free(ref); free(start); free(expected); free(actual);
@@ -66,8 +66,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             uint8_t *a = malloc(half ? half : 1), *b = malloc(half ? half : 1);
             memcpy(a, data, half);
             memcpy(b, data + half, half);
-            REQUIRE(adf_crypto_equal(a, b, half) == (memcmp(a, b, half) == 0));
-            REQUIRE(adf_crypto_equal(a, a, half) == 1);
+            REQUIRE(aemi_crypto_equal(a, b, half) == (memcmp(a, b, half) == 0));
+            REQUIRE(aemi_crypto_equal(a, a, half) == 1);
             free(a);
             free(b);
             break;
@@ -76,7 +76,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
             uint8_t *buffer = malloc(size);
             memcpy(buffer, data, size);
             const size_t from = (size_t)data[0] % size, length = size - from;
-            adf_crypto_wipe(buffer + from, length);
+            aemi_crypto_wipe(buffer + from, length);
             for (size_t i = 0; i < size; i++) REQUIRE(i < from ? buffer[i] == data[i] : buffer[i] == 0);
             free(buffer);
             break;

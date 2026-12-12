@@ -21,7 +21,7 @@ public enum AESGCM {
     public final class Key: @unchecked Sendable, CustomStringConvertible,
         CustomDebugStringConvertible
     {
-        private var ctx = adf_aes_gcm_ctx_t()
+        private var ctx = aemi_aes_gcm_ctx_t()
 
         /// Redacted textual description (never exposes expanded AES round keys).
         public var description: String { "<AESGCM.Key redacted>" }
@@ -40,16 +40,16 @@ public enum AESGCM {
                 throw .invalidKeyLength(actual: rawKey.count)
             }
             let status = rawKey.withUnsafeBufferPointer { keyBuf in
-                adf_aes_gcm_init(&ctx, keyBuf.baseAddress, keyBuf.count, backend.rawValue)
+                aemi_aes_gcm_init(&ctx, keyBuf.baseAddress, keyBuf.count, backend.rawValue)
             }
-            guard status == ADF_AEAD_OK.rawValue else {
-                adf_aes_gcm_wipe(&ctx)
+            guard status == AEMI_AEAD_OK.rawValue else {
+                aemi_aes_gcm_wipe(&ctx)
                 throw .invalidKeyLength(actual: rawKey.count)
             }
         }
 
         deinit {
-            adf_aes_gcm_wipe(&ctx)
+            aemi_aes_gcm_wipe(&ctx)
         }
 
         /// Encrypts one 16-byte sample block with AES-ECB (RFC 9001 §5.4.3 QUIC header protection).
@@ -60,7 +60,7 @@ public enum AESGCM {
             var out = [UInt8](repeating: 0, count: 16)
             sample.withUnsafeBufferPointer { src in
                 out.withUnsafeMutableBufferPointer { dst in
-                    adf_aes_ecb_block(&ctx, dst.baseAddress, src.baseAddress)
+                    aemi_aes_ecb_block(&ctx, dst.baseAddress, src.baseAddress)
                 }
             }
             return out
@@ -102,7 +102,7 @@ public enum AESGCM {
                     plaintext.withUnsafeBufferPointer { ptBuf in
                         ciphertext.withUnsafeMutableBufferPointer { ctBuf in
                             tag.withUnsafeMutableBufferPointer { tagBuf in
-                                adf_aes_gcm_seal(
+                                aemi_aes_gcm_seal(
                                     &ctx,
                                     nonceBuf.baseAddress,
                                     aadBuf.baseAddress,
@@ -117,10 +117,10 @@ public enum AESGCM {
                     }
                 }
             }
-            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+            if status == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue {
                 throw .inputTooLong
             }
-            guard status == ADF_AEAD_OK.rawValue else {
+            guard status == AEMI_AEAD_OK.rawValue else {
                 throw .authenticationFailed
             }
         }
@@ -161,7 +161,7 @@ public enum AESGCM {
                     ciphertext.withUnsafeBufferPointer { ctBuf in
                         tag.withUnsafeBufferPointer { tagBuf in
                             plaintext.withUnsafeMutableBufferPointer { ptBuf in
-                                adf_aes_gcm_open(
+                                aemi_aes_gcm_open(
                                     &ctx,
                                     nonceBuf.baseAddress,
                                     aadBuf.baseAddress,
@@ -176,10 +176,10 @@ public enum AESGCM {
                     }
                 }
             }
-            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+            if status == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue {
                 throw .inputTooLong
             }
-            guard status == ADF_AEAD_OK.rawValue else {
+            guard status == AEMI_AEAD_OK.rawValue else {
                 throw .authenticationFailed
             }
         }

@@ -37,8 +37,8 @@ cross() {
         for level in -O0 -O2; do
             for kernel in $codec_kernels; do
                 # shellcheck disable=SC2086
-                clang --target=$target -ffreestanding $level $C_STRICT $C_INCLUDES -c "$root/Sources/CAemiKernels/adf_$kernel.c" \
-                    -o "$out/cross.o" || { echo "[FAIL] adf_$kernel.c for $target $level"; exit 1; }
+                clang --target=$target -ffreestanding $level $C_STRICT $C_INCLUDES -c "$root/Sources/CAemiKernels/aemi_$kernel.c" \
+                    -o "$out/cross.o" || { echo "[FAIL] aemi_$kernel.c for $target $level"; exit 1; }
             done
         done
     done

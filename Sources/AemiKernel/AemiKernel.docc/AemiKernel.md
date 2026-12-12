@@ -25,7 +25,7 @@ processing, existentials or key paths is guarded by `#if !hasFeature(Embedded)` 
 `HTTPDateParser`, the `Character` helpers of `ASCII`, `LongDecimal` and the `DecimalFloat.double(_:in:)` that ends in
 it, `RFC3339DateTime`'s text form, and `KeyedHash.process`'s reading of the environment). `Scripts/check-embedded.sh`, run by CI, builds both for arm64
 and x86_64 and fails when the objects need any symbol beyond libc and compiler-rt's CPU model. A consumer outside
-SwiftPM compiles `Sources/CAemiKernels/*.c` and `Sources/CAemiCPU/adf_cpu_features.c` with both targets' `include`
+SwiftPM compiles `Sources/CAemiKernels/*.c` and `Sources/CAemiCPU/aemi_cpu_features.c` with both targets' `include`
 directories, and imports `CAemiKernels` through its shipped module map.
 
 ## Topics

@@ -20,15 +20,15 @@ static double now(void) {
 
 /// Checks one search: an exact answer equals the reference; a give-up rules out exactly the starts before `resume`.
 typedef size_t (*FindFn)(const uint8_t *, size_t, const uint8_t *, size_t, size_t *);
-static const FindFn finders[] = {adf_find, adf_find_sse2, adf_find_avx2};
+static const FindFn finders[] = {aemi_find, aemi_find_sse2, aemi_find_avx2};
 
 /// Checks one search on every backend: an exact answer equals the reference; a give-up rules out exactly the starts before `resume`.
 static int agrees(const uint8_t *hay, size_t hlen, const uint8_t *needle, size_t nlen) {
-    const size_t expected = adf_find_scalar(hay, hlen, needle, nlen);
+    const size_t expected = aemi_find_scalar(hay, hlen, needle, nlen);
     for (int f = 0; f < 3; f++) {
         size_t resume = 0;
         const size_t found = finders[f](hay, hlen, needle, nlen, &resume);
-        if (found != ADF_FIND_GAVE_UP) {
+        if (found != AEMI_FIND_GAVE_UP) {
             if (found != expected) return 0;
             continue;
         }
@@ -71,8 +71,8 @@ static int check(void) {
             needle[nlen / 2] = 'b';
             checks++;
             size_t resume = 0;
-            const size_t found = adf_find(hay, hlen, needle, nlen, &resume);
-            if (found == ADF_FIND_GAVE_UP) gaveUp++;
+            const size_t found = aemi_find(hay, hlen, needle, nlen, &resume);
+            if (found == AEMI_FIND_GAVE_UP) gaveUp++;
             if (!agrees(hay, hlen, needle, nlen)) bad++;
             memcpy(hay + hlen - nlen, needle, nlen);
             checks++;
@@ -89,7 +89,7 @@ static int check(void) {
         memset(needle, 'a', nlen);
         needle[nlen / 2] = 'b';
         size_t first = 0;
-        if (adf_find(hay, hlen, needle, nlen, &first) != ADF_FIND_GAVE_UP) {  // a short needle stays inside the budget
+        if (aemi_find(hay, hlen, needle, nlen, &first) != AEMI_FIND_GAVE_UP) {  // a short needle stays inside the budget
             free(hay);
             free(needle);
             continue;
@@ -104,7 +104,7 @@ static int check(void) {
         free(hay);
         free(needle);
     }
-    printf("find kernels, host %s: %ld checks, %ld mismatches (%ld adversarial searches gave up, as designed)\n", adf_kernels_backend(),
+    printf("find kernels, host %s: %ld checks, %ld mismatches (%ld adversarial searches gave up, as designed)\n", aemi_kernels_backend(),
            checks, bad, gaveUp);
     return bad != 0 || gaveUp == 0;
 }
@@ -114,17 +114,17 @@ static void bench(void) {
     uint8_t *hay = malloc(n);
     for (size_t i = 0; i < n; i++) hay[i] = (uint8_t)("abcdefghijklmnopqrstuvwxyz \n"[i % 28]);
     const char *needles[] = {"zz", "needle!", "a much longer needle that is not there at all"};
-    printf("host %s; 1 MiB of text, no match, GB/s\n", adf_kernels_backend());
+    printf("host %s; 1 MiB of text, no match, GB/s\n", aemi_kernels_backend());
     for (int k = 0; k < 3; k++) {
         const size_t nlen = strlen(needles[k]);
         double best[3] = {1e9, 1e9, 1e9};
         for (int round = 0; round < 7; round++) {
             size_t resume;
             double t = now();
-            if (adf_find(hay, n, (const uint8_t *)needles[k], nlen, &resume) != SIZE_MAX) printf("!");
+            if (aemi_find(hay, n, (const uint8_t *)needles[k], nlen, &resume) != SIZE_MAX) printf("!");
             t = now() - t; if (t < best[0]) best[0] = t;
             t = now();
-            if (adf_find_scalar(hay, n, (const uint8_t *)needles[k], nlen) != SIZE_MAX) printf("!");
+            if (aemi_find_scalar(hay, n, (const uint8_t *)needles[k], nlen) != SIZE_MAX) printf("!");
             t = now() - t; if (t < best[1]) best[1] = t;
             t = now();
             if (memmem(hay, n, needles[k], nlen) != NULL) printf("!");

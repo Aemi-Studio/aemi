@@ -3,7 +3,7 @@ internal import CAemiKernels
 extension AemiKernels {
     /// Compiler-proof constant-time equality over two equal-length byte buffers.
     ///
-    /// Delegates to `CAemiKernels/adf_ct_memeq` (inline-asm barrier preventing LLVM `-O` branch lowering,
+    /// Delegates to `CAemiKernels/aemi_ct_memeq` (inline-asm barrier preventing LLVM `-O` branch lowering,
     /// Simon, Chisnall & Anderson, IEEE EuroS&P 2018). Returns `false` immediately on length mismatch.
     @inline(__always)
     public static func constantTimeEqual(
@@ -12,7 +12,7 @@ extension AemiKernels {
         count: Int
     ) -> Bool {
         guard count > 0 else { return true }
-        return unsafe adf_ct_memeq(lhs, rhs, count) != 0
+        return unsafe aemi_ct_memeq(lhs, rhs, count) != 0
     }
 
     /// Compiler-proof constant-time equality over two byte arrays.
@@ -22,7 +22,7 @@ extension AemiKernels {
         return lhs.withUnsafeBufferPointer { lBuf in
             rhs.withUnsafeBufferPointer { rBuf in
                 guard let lBase = lBuf.baseAddress, let rBase = rBuf.baseAddress else { return true }
-                return unsafe adf_ct_memeq(lBase, rBase, lhs.count) != 0
+                return unsafe aemi_ct_memeq(lBase, rBase, lhs.count) != 0
             }
         }
     }
@@ -32,7 +32,7 @@ extension AemiKernels {
     @inline(__always)
     public static func secureZero(_ base: UnsafeMutableRawPointer, count: Int) {
         guard count > 0 else { return }
-        unsafe adf_secure_zero(base, count)
+        unsafe aemi_secure_zero(base, count)
     }
 
     /// Securely wipes every byte of `buffer` in place.
@@ -40,7 +40,7 @@ extension AemiKernels {
         guard !buffer.isEmpty else { return }
         buffer.withUnsafeMutableBytes { raw in
             guard let base = raw.baseAddress else { return }
-            unsafe adf_secure_zero(base, raw.count)
+            unsafe aemi_secure_zero(base, raw.count)
         }
     }
 }

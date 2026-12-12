@@ -7,21 +7,21 @@ This document defines the security inputs, trust boundaries, attacker profiles, 
 | Input | Trust | Limit | Tests |
 | --- | --- | --- | --- |
 | ML-KEM encapsulation keys & ciphertexts (`AemiMLKEM`) | Untrusted network bytes | FIPS 203 exact lengths (`800`/`1184`/`1568` B ek; `768`/`1088`/`1568` B ct) & 12-bit coeff `< 3329` | `MLKEMAdversarialTests`, `MLKEMInteropTests` |
-| ML-KEM decapsulation keys & seeds (`AemiMLKEM`) | Secret / caller-supplied | Exact FIPS 203 lengths + constant-time `H(ek)` check; wiped via `SecretBox` + `adf_mlkem_wipe` | `MLKEMConstantTimeTests`, `MLKEMAdversarialTests` |
+| ML-KEM decapsulation keys & seeds (`AemiMLKEM`) | Secret / caller-supplied | Exact FIPS 203 lengths + constant-time `H(ek)` check; wiped via `SecretBox` + `aemi_mlkem_wipe` | `MLKEMConstantTimeTests`, `MLKEMAdversarialTests` |
 | AES-128/256-GCM nonce, AAD, plaintext, ciphertext & tag (`AemiAEAD`) | Untrusted network bytes | 12 B nonce, 16 B tag, `plaintext ≤ 2³⁶ - 32` B, `AAD ≤ 2⁶¹ - 1` B (NIST SP 800-38D §5.2.1.1) | `AEADTests`, `AEADAdversarialTests` |
 | ChaCha20-Poly1305 nonce, AAD, plaintext, ciphertext & tag (`AemiAEAD`) | Untrusted network bytes | 12 B nonce, 16 B tag, `plaintext ≤ (2³² - 1) × 64` B (RFC 8439 §2.4) | `AEADTests`, `AEADAdversarialTests`, `AEADConstantTimeTests` |
-| Argon2id password, salt & parameters (`AemiArgon2`) | Untrusted / secret bytes | RFC 9106 parameter bounds (`m`, `t`, `p`, tag length), `PSTATE.DIT` & `adf_crypto_secure_zero` | `Argon2Tests` |
-| Secret key buffers & IVs (`AemiKernels.SecretBuffer` / `SecretBox`, `XORNonceSequencer`) | Secret bytes | CoW-immune `mlock` + `adf_secure_zero` on `deinit`; `sequence < min(limit, 2⁶⁴ - 2)` | `SecretBufferTests`, `AEADProtocolAndSequencerTests`, `ConstantTimeAndSecretBufferTests` |
+| Argon2id password, salt & parameters (`AemiArgon2`) | Untrusted / secret bytes | RFC 9106 parameter bounds (`m`, `t`, `p`, tag length), `PSTATE.DIT` & `aemi_crypto_secure_zero` | `Argon2Tests` |
+| Secret key buffers & IVs (`AemiKernels.SecretBuffer` / `SecretBox`, `XORNonceSequencer`) | Secret bytes | CoW-immune `mlock` + `aemi_secure_zero` on `deinit`; `sequence < min(limit, 2⁶⁴ - 2)` | `SecretBufferTests`, `AEADProtocolAndSequencerTests`, `ConstantTimeAndSecretBufferTests` |
 | Rate-limited event charges (`AemiRuntime.RollingRateBudget`) | Untrusted peer events | Non-negative `limit`, monotonic `RollingWindow`, saturating `Int` addition | `RollingRateBudgetTests` |
 
 ## Trust boundaries
 
 1. **Swift API → C11 SIMD/scalar kernels (`CAemiKernels`, `CAemiMLKEM`, `CAemiAEAD`, `CAemiArgon2`):**
    - Swift wrappers enforce exact slice/key/nonce/tag sizes and buffer capacities before entering C.
-   - C entrypoints re-enforce spec-mandated max input lengths (`ADF_AEAD_ERR_INPUT_TOO_LONG`), enter `PSTATE.DIT` (`adf_cpu_timing_safe_begin/end`), perform zero secret-dependent branches/divisions/lookup tables, and wipe stack/output buffers via `noinline` volatile-pointer wipes before returning.
+   - C entrypoints re-enforce spec-mandated max input lengths (`AEMI_AEAD_ERR_INPUT_TOO_LONG`), enter `PSTATE.DIT` (`aemi_cpu_timing_safe_begin/end`), perform zero secret-dependent branches/divisions/lookup tables, and wipe stack/output buffers via `noinline` volatile-pointer wipes before returning.
 2. **Untrusted network ciphertext → Decrypted plaintext:**
-   - AEAD `openInto` verifies the 128-bit tag in constant time (`adf_aead_equal`) and unconditionally wipes the destination buffer on authentication failure (zero unauthenticated plaintext release).
-   - ML-KEM `decapsulate` re-encrypts and selects `K` vs implicit-rejection `SHAKE256(z || ct)` via branchless `adf_mlkem_equal` + `adf_mlkem_cmov` with zero timing difference.
+   - AEAD `openInto` verifies the 128-bit tag in constant time (`aemi_aead_equal`) and unconditionally wipes the destination buffer on authentication failure (zero unauthenticated plaintext release).
+   - ML-KEM `decapsulate` re-encrypts and selects `K` vs implicit-rejection `SHAKE256(z || ct)` via branchless `aemi_mlkem_equal` + `aemi_mlkem_cmov` with zero timing difference.
 3. **Secret memory → General heap, swap & diagnostic logs (CWE-316):**
    - `SecretBuffer` (`~Copyable`) and `SecretBox` allocate raw heap storage outside Swift `Array` (immune to Copy-on-Write cloning), lock pages via `mlock` when permitted, scrub via `AemiKernels.secureZero` before `munlock`/`deallocate`, and redact `description`/`debugDescription`.
 4. **Explicit Trusted Computing Base (TCB) & Formal Proofs:**

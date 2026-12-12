@@ -89,7 +89,7 @@ public struct BLAKE2b: Sendable {
         let (low, high, backend) = (countLow, countHigh, backend.rawValue)
         state.withUnsafeMutableBufferPointer { state in
             block.withUnsafeBufferPointer {
-                adf_blake2b_compress(state.baseAddress, $0.baseAddress, low, high, last ? 1 : 0, backend)
+                aemi_blake2b_compress(state.baseAddress, $0.baseAddress, low, high, last ? 1 : 0, backend)
             }
         }
         ConstantTime.wipe(&block)

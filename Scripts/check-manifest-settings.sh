@@ -25,14 +25,14 @@ check() {
 }
 
 # The canonical strict set every first-party target compiles under (safe SwiftSettings, so they never
-# block version-based resolution). Aligned with ADFoundation / ADJSON / ADSQL / ADServe / apple-docs.
+# block version-based resolution). Aligned with Aemi / AemiJSON / AemiHTML / AemiHTTP / apple-docs.
 check 'swiftLanguageMode(.v6)'
 check 'enableUpcomingFeature("ExistentialAny")'
 check 'enableUpcomingFeature("InferIsolatedConformances")'
 check 'enableUpcomingFeature("InternalImportsByDefault")'
 check 'enableUpcomingFeature("MemberImportVisibility")'
 
-# warnings-as-errors: most packages set `treatAllWarnings(as: .error)` always-on; ADDB / ADSQL instead
+# warnings-as-errors: most packages set `treatAllWarnings(as: .error)` always-on; legacy SQL packages instead
 # gate `-warnings-as-errors` behind *_WERROR while the SE-0458 unsafe-construct shrink is in progress.
 # Accept either form, but require one to be present.
 if ! grep -qF -- 'treatAllWarnings(as: .error)' "$manifest" && ! grep -qF -- '-warnings-as-errors' "$manifest"; then

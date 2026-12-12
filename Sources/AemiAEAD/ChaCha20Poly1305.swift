@@ -51,14 +51,14 @@ public enum ChaCha20Poly1305 {
             var block = [UInt8](repeating: 0, count: 64)
             defer {
                 block.withUnsafeMutableBytes { buf in
-                    adf_aead_wipe(buf.baseAddress, buf.count)
+                    aemi_aead_wipe(buf.baseAddress, buf.count)
                 }
             }
             keyBox.withUnsafeBytes { keyBuf in
                 sample.withUnsafeBufferPointer { sampBuf in
                     block.withUnsafeMutableBufferPointer { outBuf in
                         if let sampBase = sampBuf.baseAddress {
-                            adf_chacha20_block(
+                            aemi_chacha20_block(
                                 outBuf.baseAddress,
                                 keyBuf.baseAddress,
                                 counter,
@@ -106,7 +106,7 @@ public enum ChaCha20Poly1305 {
                         plaintext.withUnsafeBufferPointer { ptBuf in
                             ciphertext.withUnsafeMutableBufferPointer { ctBuf in
                                 tag.withUnsafeMutableBufferPointer { tagBuf in
-                                    adf_chacha20_poly1305_seal(
+                                    aemi_chacha20_poly1305_seal(
                                         keyBuf.baseAddress,
                                         nonceBuf.baseAddress,
                                         aadBuf.baseAddress,
@@ -123,10 +123,10 @@ public enum ChaCha20Poly1305 {
                     }
                 }
             }
-            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+            if status == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue {
                 throw .inputTooLong
             }
-            guard status == ADF_AEAD_OK.rawValue else {
+            guard status == AEMI_AEAD_OK.rawValue else {
                 throw .authenticationFailed
             }
         }
@@ -166,7 +166,7 @@ public enum ChaCha20Poly1305 {
                         ciphertext.withUnsafeBufferPointer { ctBuf in
                             tag.withUnsafeBufferPointer { tagBuf in
                                 plaintext.withUnsafeMutableBufferPointer { ptBuf in
-                                    adf_chacha20_poly1305_open(
+                                    aemi_chacha20_poly1305_open(
                                         keyBuf.baseAddress,
                                         nonceBuf.baseAddress,
                                         aadBuf.baseAddress,
@@ -183,10 +183,10 @@ public enum ChaCha20Poly1305 {
                     }
                 }
             }
-            if status == ADF_AEAD_ERR_INPUT_TOO_LONG.rawValue {
+            if status == AEMI_AEAD_ERR_INPUT_TOO_LONG.rawValue {
                 throw .inputTooLong
             }
-            guard status == ADF_AEAD_OK.rawValue else {
+            guard status == AEMI_AEAD_OK.rawValue else {
                 throw .authenticationFailed
             }
         }

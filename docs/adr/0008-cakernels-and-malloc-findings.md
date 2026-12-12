@@ -28,7 +28,7 @@ Every kernel family was compared against its `_scalar` reference over:
 
 ## CAemiKernels — performance: one real defect
 
-`adf_fold_ascii`'s hand-written NEON path is **slower than the scalar reference compiled at `-O2`** —
+`aemi_fold_ascii`'s hand-written NEON path is **slower than the scalar reference compiled at `-O2`** —
 which is how Aemi actually builds.
 
 | Baseline | fold_ascii speedup |
@@ -76,7 +76,7 @@ trustworthy on a single thread, and that restriction is currently undocumented a
 
 Each of these produced a confident wrong answer first, and each is worth remembering:
 
-1. **Dead-code elimination.** `adf_fold_ascii_scalar` is inlinable; clang deleted its stores, making
+1. **Dead-code elimination.** `aemi_fold_ascii_scalar` is inlinable; clang deleted its stores, making
    it report 53 GB/s — impossible for the branchy code it emits. Fixed by consuming the output.
 2. **The same trap again**, with a worker's `malloc`/`free` pair elided entirely.
 3. **Measuring before the subject runs.** The concurrency probe read 0 because the worker had been

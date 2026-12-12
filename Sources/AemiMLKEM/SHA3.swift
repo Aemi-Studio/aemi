@@ -7,7 +7,7 @@ public enum SHA3 {
         var out = [UInt8](repeating: 0, count: 32)
         data.withUnsafeBufferPointer { src in
             out.withUnsafeMutableBufferPointer { dst in
-                adf_sha3_256(dst.baseAddress, src.baseAddress, src.count)
+                aemi_sha3_256(dst.baseAddress, src.baseAddress, src.count)
             }
         }
         return out
@@ -18,7 +18,7 @@ public enum SHA3 {
         var out = [UInt8](repeating: 0, count: 64)
         data.withUnsafeBufferPointer { src in
             out.withUnsafeMutableBufferPointer { dst in
-                adf_sha3_512(dst.baseAddress, src.baseAddress, src.count)
+                aemi_sha3_512(dst.baseAddress, src.baseAddress, src.count)
             }
         }
         return out
@@ -30,7 +30,7 @@ public enum SHA3 {
         var out = [UInt8](repeating: 0, count: outputLength)
         data.withUnsafeBufferPointer { src in
             out.withUnsafeMutableBufferPointer { dst in
-                adf_shake128(dst.baseAddress, dst.count, src.baseAddress, src.count)
+                aemi_shake128(dst.baseAddress, dst.count, src.baseAddress, src.count)
             }
         }
         return out
@@ -42,7 +42,7 @@ public enum SHA3 {
         var out = [UInt8](repeating: 0, count: outputLength)
         data.withUnsafeBufferPointer { src in
             out.withUnsafeMutableBufferPointer { dst in
-                adf_shake256(dst.baseAddress, dst.count, src.baseAddress, src.count)
+                aemi_shake256(dst.baseAddress, dst.count, src.baseAddress, src.count)
             }
         }
         return out

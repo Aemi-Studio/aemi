@@ -28,28 +28,28 @@ struct MLKEMBackendTests {
 
         var nttRef = polyA
         var nttGot = polyA
-        adf_mlkem_ntt(&nttRef, MLKEMBackend.scalar.rawValue)
-        adf_mlkem_ntt(&nttGot, backend.rawValue)
+        aemi_mlkem_ntt(&nttRef, MLKEMBackend.scalar.rawValue)
+        aemi_mlkem_ntt(&nttGot, backend.rawValue)
         #expect(nttGot == nttRef)
 
         var nttB = polyB
-        adf_mlkem_ntt(&nttB, backend.rawValue)
+        aemi_mlkem_ntt(&nttB, backend.rawValue)
 
         var prodRef = [Int16](repeating: 0, count: 256)
         var prodGot = [Int16](repeating: 0, count: 256)
-        adf_mlkem_basemul_acc(&prodRef, nttRef, nttB, 0, MLKEMBackend.scalar.rawValue)
-        adf_mlkem_basemul_acc(&prodGot, nttGot, nttB, 0, backend.rawValue)
+        aemi_mlkem_basemul_acc(&prodRef, nttRef, nttB, 0, MLKEMBackend.scalar.rawValue)
+        aemi_mlkem_basemul_acc(&prodGot, nttGot, nttB, 0, backend.rawValue)
         #expect(prodGot == prodRef)
 
         // Accumulate mode
-        adf_mlkem_basemul_acc(&prodRef, nttRef, nttB, 1, MLKEMBackend.scalar.rawValue)
-        adf_mlkem_basemul_acc(&prodGot, nttGot, nttB, 1, backend.rawValue)
+        aemi_mlkem_basemul_acc(&prodRef, nttRef, nttB, 1, MLKEMBackend.scalar.rawValue)
+        aemi_mlkem_basemul_acc(&prodGot, nttGot, nttB, 1, backend.rawValue)
         #expect(prodGot == prodRef)
 
         var invRef = prodRef
         var invGot = prodGot
-        adf_mlkem_invntt(&invRef, MLKEMBackend.scalar.rawValue)
-        adf_mlkem_invntt(&invGot, backend.rawValue)
+        aemi_mlkem_invntt(&invRef, MLKEMBackend.scalar.rawValue)
+        aemi_mlkem_invntt(&invGot, backend.rawValue)
         #expect(invGot == invRef)
     }
 

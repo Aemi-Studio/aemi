@@ -21,9 +21,9 @@ extension AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_first_invalid_utf8_scalar(base, count)
+            return unsafe aemi_first_invalid_utf8_scalar(base, count)
         }
-        return unsafe adf_first_invalid_utf8(base, count)
+        return unsafe aemi_first_invalid_utf8(base, count)
     }
 
     /// The index of the first byte in `bytes` that breaks UTF-8 well-formedness, or `nil` if the whole
@@ -68,11 +68,11 @@ extension AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         switch backend {
-            case .fastest: return unsafe adf_index_of_nonascii(base, count)
-            case .scalar: return unsafe adf_index_of_nonascii_scalar(base, count)
-            case .sse2: return unsafe adf_index_of_nonascii_sse2(base, count)
-            case .avx2: return unsafe adf_index_of_nonascii_avx2(base, count)
-            case .neon: return unsafe adf_index_of_nonascii_neon(base, count)
+            case .fastest: return unsafe aemi_index_of_nonascii(base, count)
+            case .scalar: return unsafe aemi_index_of_nonascii_scalar(base, count)
+            case .sse2: return unsafe aemi_index_of_nonascii_sse2(base, count)
+            case .avx2: return unsafe aemi_index_of_nonascii_avx2(base, count)
+            case .neon: return unsafe aemi_index_of_nonascii_neon(base, count)
         }
     }
 

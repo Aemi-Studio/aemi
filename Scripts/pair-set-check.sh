@@ -8,7 +8,7 @@ AEMI_ROOT=$(cd .. && pwd)
 . "$AEMI_ROOT/Scripts/lib/c-targets.sh"
 OUT="${TMPDIR:-/tmp}/aemi-pair-set-check"
 CC="${CC:-cc}"
-KERNEL_FILES="$(kernels adf_teddy adf_cpu) $CPU_SOURCES"
+KERNEL_FILES="$(kernels aemi_teddy aemi_cpu) $CPU_SOURCES"
 FILES="pair-set-check.c $KERNEL_FILES"
 CHECK="-O2 -std=c11 -Wall -Wextra -Werror $C_INCLUDES -fsanitize=address,undefined -fno-sanitize-recover=all"
 mkdir -p "$OUT"

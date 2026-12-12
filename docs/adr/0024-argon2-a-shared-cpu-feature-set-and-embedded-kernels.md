@@ -10,7 +10,7 @@ date: 2026-11-01
 - **ask needs a key from a password** to encrypt sessions (ask ADR-0138, roadmap 0182). The owner chose Argon2id and
   asked for NEON kernels, every feature that makes them faster, timing safety, red-first tests, mutation runs, and an
   attack on the result. Neither CryptoKit nor CommonCrypto has Argon2.
-- **CAemiKernels detected the CPU itself** (`adf_cpu.c`), as a single tier. Argon2 needs other features (SHA3's `xar`,
+- **CAemiKernels detected the CPU itself** (`aemi_cpu.c`), as a single tier. Argon2 needs other features (SHA3's `xar`,
   DIT), and a second copy of detection had already drifted: it lacked the Rosetta guard.
 - **WineKit asked for AemiKernel and AemiKernels to build as Embedded Swift** (2026-11-01), so they can link into
   Wine's `ntdll`, which can carry nothing beyond libc.
@@ -28,11 +28,11 @@ date: 2026-11-01
   - whether the process is translated. Under Rosetta, CPUID is trusted: it reports AVX2 and BMI2 only when the
     process starts with `ROSETTA_ADVERTISE_AVX=1`, and AVX-512 never.
 - **Where the answers come from:** `sysctl` on Darwin, `getauxval` on Linux, `__builtin_cpu_supports` on x86-64.
-- **`ADF_CPU_HAS(NAME)`** folds to 1 where the target guarantees the feature.
-- **CAemiKernels' interface is unchanged.** `adf_kernels_isa`, `adf_kernels_has_crc32_pmull` and
-  `adf_kernels_backend` now read the set, and choose the same tiers as before: NEON+I8MM with CRC and PMULL natively,
+- **`AEMI_CPU_HAS(NAME)`** folds to 1 where the target guarantees the feature.
+- **CAemiKernels' interface is unchanged.** `aemi_kernels_isa`, `aemi_kernels_has_crc32_pmull` and
+  `aemi_kernels_backend` now read the set, and choose the same tiers as before: NEON+I8MM with CRC and PMULL natively,
   SSE4.2 under Rosetta.
-- **`adf_cpu_timing_safe_begin` and `end`**, in their own file, turn data-independent timing on for a thread:
+- **`aemi_cpu_timing_safe_begin` and `end`**, in their own file, turn data-independent timing on for a thread:
   - Apple's `timingsafe_enable_if_supported` from macOS 15.2, which also limits speculation;
   - otherwise PSTATE.DIT, written directly;
   - a no-op on x86-64, whose DOITM only the kernel can set.
@@ -50,7 +50,7 @@ date: 2026-11-01
   - the reference lane is found by a multiply (Lemire's fastmod) rather than a division, and the reference area by
     masks;
   - every public entry point, and each fill thread, runs with DIT on;
-  - `ConstantTime.equal` and `adf_crypto_equal` compare in a time set by the length;
+  - `ConstantTime.equal` and `aemi_crypto_equal` compare in a time set by the length;
   - every buffer that held a secret is wiped by a `memset` the optimiser cannot drop.
   What Argon2 itself reveals stays: Argon2d, and Argon2id after its first half pass, read blocks chosen by the data
   (RFC 9106, 3.4).
@@ -110,8 +110,8 @@ date: 2026-11-01
 
 ## Consequences
 
-- **A new C kernel** dispatches on `ADF_CPU_HAS`, and is added to `Scripts/lib/c-targets.sh`, not to each script.
-- **An Embedded consumer** now also compiles `Sources/CAemiCPU/adf_cpu_features.c`, with that target's `include`.
+- **A new C kernel** dispatches on `AEMI_CPU_HAS`, and is added to `Scripts/lib/c-targets.sh`, not to each script.
+- **An Embedded consumer** now also compiles `Sources/CAemiCPU/aemi_cpu_features.c`, with that target's `include`.
 - **The DIT scope is a separate file**, so CAemiKernels links no `timingsafe` call.
 - **Timing checks stay local:** CI runners are too noisy for a t-test.
 - **A tool that reads Argon2 parameters from a file** must bound them itself. RFC 9106 allows 4 TiB, and the library

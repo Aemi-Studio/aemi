@@ -66,9 +66,9 @@ static const uint8_t filler_lo[16] = {1, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 0, 
 
 static void scanners(void) {
     const uint8_t lo[16] = {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0, 0}, hi[16] = {0, 0, 1, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    const Scan2 stops[] = {adf_index_of_string_stop, adf_index_of_string_stop_sse2, adf_index_of_string_stop_avx2,
-                           adf_index_of_string_stop_neon};
-    const Scan0 nonascii[] = {adf_index_of_nonascii, adf_index_of_nonascii_sse2, adf_index_of_nonascii_avx2, adf_index_of_nonascii_neon};
+    const Scan2 stops[] = {aemi_index_of_string_stop, aemi_index_of_string_stop_sse2, aemi_index_of_string_stop_avx2,
+                           aemi_index_of_string_stop_neon};
+    const Scan0 nonascii[] = {aemi_index_of_nonascii, aemi_index_of_nonascii_sse2, aemi_index_of_nonascii_avx2, aemi_index_of_nonascii_neon};
     for (size_t k = 0; k < LENGTHS; k++) {
         const size_t len = lengths[k];
         for (int end = 0; end < 2; end++) {
@@ -81,28 +81,28 @@ static void scanners(void) {
                 for (int e = 0; e < (every ? 256 : (int)sizeof edges); e++) {
                     const int v = every ? e : edges[e];
                     buf.bytes[p] = (uint8_t)v;
-                    const size_t stop = adf_index_of_string_stop_scalar(buf.bytes, len, '"', '\\');
+                    const size_t stop = aemi_index_of_string_stop_scalar(buf.bytes, len, '"', '\\');
                     for (int b = 0; b < 4; b++) EXPECT(stops[b](buf.bytes, len, '"', '\\') == stop, "string stop %d len %zu pos %zu byte %d", b, len, p, v);
-                    const size_t na = adf_index_of_nonascii_scalar(buf.bytes, len);
+                    const size_t na = aemi_index_of_nonascii_scalar(buf.bytes, len);
                     for (int b = 0; b < 4; b++) EXPECT(nonascii[b](buf.bytes, len) == na, "nonascii %d len %zu pos %zu byte %d", b, len, p, v);
-                    EXPECT(adf_index_of_any5(buf.bytes, len, '"', '\\', '<', '>', '&') ==
-                               adf_index_of_any5_scalar(buf.bytes, len, '"', '\\', '<', '>', '&'),
+                    EXPECT(aemi_index_of_any5(buf.bytes, len, '"', '\\', '<', '>', '&') ==
+                               aemi_index_of_any5_scalar(buf.bytes, len, '"', '\\', '<', '>', '&'),
                            "any5 len %zu pos %zu byte %d", len, p, v);
-                    EXPECT(adf_index_of_control_or_any5(buf.bytes, len, '"', '\\', '<', '>', '&') ==
-                               adf_index_of_control_or_any5_scalar(buf.bytes, len, '"', '\\', '<', '>', '&'),
+                    EXPECT(aemi_index_of_control_or_any5(buf.bytes, len, '"', '\\', '<', '>', '&') ==
+                               aemi_index_of_control_or_any5_scalar(buf.bytes, len, '"', '\\', '<', '>', '&'),
                            "control or any5 len %zu pos %zu byte %d", len, p, v);
                     for (int tab = 0; tab < 2; tab++) {
                         for (int min = 0x20; min <= 0x21; min++) {
-                            EXPECT(adf_first_disallowed_text(buf.bytes, len, (uint8_t)min, tab) ==
-                                       adf_first_disallowed_text_scalar(buf.bytes, len, (uint8_t)min, tab),
+                            EXPECT(aemi_first_disallowed_text(buf.bytes, len, (uint8_t)min, tab) ==
+                                       aemi_first_disallowed_text_scalar(buf.bytes, len, (uint8_t)min, tab),
                                    "disallowed text len %zu pos %zu byte %d", len, p, v);
                         }
                     }
-                    EXPECT(adf_index_of_byte(buf.bytes, len, (uint8_t)(v ^ 1)) == adf_index_of_byte_scalar(buf.bytes, len, (uint8_t)(v ^ 1)),
+                    EXPECT(aemi_index_of_byte(buf.bytes, len, (uint8_t)(v ^ 1)) == aemi_index_of_byte_scalar(buf.bytes, len, (uint8_t)(v ^ 1)),
                            "byte len %zu pos %zu byte %d", len, p, v);
-                    EXPECT(adf_index_of_set(buf.bytes, len, lo, hi) == adf_index_of_set_scalar(buf.bytes, len, lo, hi), "set len %zu pos %zu byte %d", len, p, v);
+                    EXPECT(aemi_index_of_set(buf.bytes, len, lo, hi) == aemi_index_of_set_scalar(buf.bytes, len, lo, hi), "set len %zu pos %zu byte %d", len, p, v);
                     // The complement: a set holding the filler 'a' (and the set above), so only a placed byte can end the run.
-                    EXPECT(adf_index_not_in_set(buf.bytes, len, filler_lo, filler_hi) == adf_index_not_in_set_scalar(buf.bytes, len, filler_lo, filler_hi),
+                    EXPECT(aemi_index_not_in_set(buf.bytes, len, filler_lo, filler_hi) == aemi_index_not_in_set_scalar(buf.bytes, len, filler_lo, filler_hi),
                            "not in set len %zu pos %zu byte %d", len, p, v);
                 }
                 buf.bytes[p] = 'a';
@@ -116,8 +116,8 @@ static void scanners(void) {
         for (int v = 0; v < 256; v++) all[v] = (uint8_t)v;
         for (size_t start = 0; start < 256; start += 17) {
             for (int tab = 0; tab < 2; tab++) {
-                EXPECT(adf_first_disallowed_text(all + start, 256 - start, (uint8_t)min, tab) ==
-                           adf_first_disallowed_text_scalar(all + start, 256 - start, (uint8_t)min, tab),
+                EXPECT(aemi_first_disallowed_text(all + start, 256 - start, (uint8_t)min, tab) ==
+                           aemi_first_disallowed_text_scalar(all + start, 256 - start, (uint8_t)min, tab),
                        "disallowed min %d start %zu tab %d", min, start, tab);
             }
         }
@@ -128,14 +128,14 @@ static void scanners(void) {
 
 static void folding(void) {
     typedef void (*Fold)(uint8_t *, const uint8_t *, size_t);
-    const Fold folds[] = {adf_fold_ascii, adf_fold_ascii_sse2, adf_fold_ascii_avx2, adf_fold_ascii_neon};
+    const Fold folds[] = {aemi_fold_ascii, aemi_fold_ascii_sse2, aemi_fold_ascii_avx2, aemi_fold_ascii_neon};
     for (size_t k = 0; k < LENGTHS; k++) {
         const size_t len = lengths[k];
         Guarded src = guarded(len, 1), dst = guarded(len, 0);
         uint8_t *reference = malloc(len + 1);
         for (int round = 0; round < 256; round++) {
             for (size_t i = 0; i < len; i++) src.bytes[i] = (uint8_t)(round + (int)i * 13);
-            adf_fold_ascii_scalar(reference, src.bytes, len);
+            aemi_fold_ascii_scalar(reference, src.bytes, len);
             for (int b = 0; b < 4; b++) {
                 folds[b](dst.bytes, src.bytes, len);
                 EXPECT(memcmp(dst.bytes, reference, len) == 0, "fold %d len %zu round %d", b, len, round);
@@ -179,7 +179,7 @@ static void utf8(void) {
             buf.bytes[p] = b0;
             if (p + 1 < len) buf.bytes[p + 1] = b1 ? b1 : buf.bytes[p + 1];
             if (p + 2 < len) buf.bytes[p + 2] = b2 ? b2 : buf.bytes[p + 2];
-            EXPECT(adf_first_invalid_utf8(buf.bytes, len) == adf_first_invalid_utf8_scalar(buf.bytes, len), "utf8 at %zu: %02x %02x %02x",
+            EXPECT(aemi_first_invalid_utf8(buf.bytes, len) == aemi_first_invalid_utf8_scalar(buf.bytes, len), "utf8 at %zu: %02x %02x %02x",
                    p, b0, b1, b2);
         }
         // Four-byte leads with every continuation triple drawn from the boundary values.
@@ -191,7 +191,7 @@ static void utf8(void) {
                 if (p + 1 < len) buf.bytes[p + 1] = cont[x];
                 if (p + 2 < len) buf.bytes[p + 2] = cont[y];
                 if (p + 3 < len) buf.bytes[p + 3] = cont[z];
-                EXPECT(adf_first_invalid_utf8(buf.bytes, len) == adf_first_invalid_utf8_scalar(buf.bytes, len), "utf8 4-byte at %zu", p);
+                EXPECT(aemi_first_invalid_utf8(buf.bytes, len) == aemi_first_invalid_utf8_scalar(buf.bytes, len), "utf8 4-byte at %zu", p);
             }
         }
     }
@@ -204,7 +204,7 @@ static void utf8(void) {
         const uint8_t leads[] = {0xC3, 0xE2, 0x82, 0xF0, 0x9F, 0x98};
         for (size_t cut = 1; cut <= 3 && cut <= n; cut++) {
             memcpy(tail.bytes + n - cut, leads + (cut == 1 ? 0 : cut == 2 ? 1 : 3), cut);
-            EXPECT(adf_first_invalid_utf8(tail.bytes, n) == adf_first_invalid_utf8_scalar(tail.bytes, n), "utf8 truncated len %zu cut %zu", n, cut);
+            EXPECT(aemi_first_invalid_utf8(tail.bytes, n) == aemi_first_invalid_utf8_scalar(tail.bytes, n), "utf8 truncated len %zu cut %zu", n, cut);
         }
         release(tail);
     }
@@ -228,8 +228,8 @@ static void numeric(void) {
                     in.bytes[2 * p] = (uint8_t)units[u];
                     in.bytes[2 * p + 1] = (uint8_t)(units[u] >> 8);
                 }
-                const size_t expected = adf_utf16le_ascii_prefix_scalar(in.bytes, count, reference);
-                const size_t got = adf_utf16le_ascii_prefix(in.bytes, count, out.bytes);
+                const size_t expected = aemi_utf16le_ascii_prefix_scalar(in.bytes, count, reference);
+                const size_t got = aemi_utf16le_ascii_prefix(in.bytes, count, out.bytes);
                 EXPECT(got == expected && memcmp(out.bytes, reference, got) == 0, "utf16 count %zu pos %zu unit %04x", count, p, units[u]);
             }
         }
@@ -240,18 +240,18 @@ static void numeric(void) {
     for (size_t len = 0; len <= 8300; len += (len < 600 ? 1 : len < 4000 ? 61 : 7)) {
         Guarded buf = guarded(len, (int)(len & 1));
         for (size_t i = 0; i < len; i++) buf.bytes[i] = (uint8_t)(i * 151 + 3);
-        const uint32_t whole = adf_crc32c_update_scalar(0xFFFFFFFFu, buf.bytes, len);
-        EXPECT(adf_crc32c_update(0xFFFFFFFFu, buf.bytes, len) == whole, "crc32c len %zu", len);
+        const uint32_t whole = aemi_crc32c_update_scalar(0xFFFFFFFFu, buf.bytes, len);
+        EXPECT(aemi_crc32c_update(0xFFFFFFFFu, buf.bytes, len) == whole, "crc32c len %zu", len);
         if (len <= 300) {
             for (size_t split = 0; split <= len; split++) {
-                const uint32_t first = adf_crc32c_update(0xFFFFFFFFu, buf.bytes, split);
-                EXPECT(adf_crc32c_update(first, buf.bytes + split, len - split) == whole, "crc32c len %zu split %zu", len, split);
+                const uint32_t first = aemi_crc32c_update(0xFFFFFFFFu, buf.bytes, split);
+                EXPECT(aemi_crc32c_update(first, buf.bytes + split, len - split) == whole, "crc32c len %zu split %zu", len, split);
             }
         }
         release(buf);
     }
     // The CRC-32C check value: "123456789" -> 0xE3069283 (after the final inversion).
-    EXPECT((adf_crc32c_update(0xFFFFFFFFu, (const uint8_t *)"123456789", 9) ^ 0xFFFFFFFFu) == 0xE3069283u, "crc32c check value");
+    EXPECT((aemi_crc32c_update(0xFFFFFFFFu, (const uint8_t *)"123456789", 9) ^ 0xFFFFFFFFu) == 0xE3069283u, "crc32c check value");
     // Bit counts and Hamming: every length to 300, and across the u16 accumulators' flush (2048 * 16 bytes) with every bit set.
     const size_t big[] = {32767, 32768, 32769, 65536, 100003};
     for (size_t k = 0; k < 300 + 5; k++) {
@@ -262,8 +262,8 @@ static void numeric(void) {
                 a.bytes[i] = pattern == 0 ? 0xFF : (uint8_t)(i * 37 + 1);
                 b.bytes[i] = pattern == 0 ? 0x00 : pattern == 1 ? (uint8_t)(i * 11) : 0xFF;
             }
-            EXPECT(adf_bit_count(a.bytes, len) == adf_bit_count_scalar(a.bytes, len), "bit count len %zu pattern %d", len, pattern);
-            EXPECT(adf_hamming_distance(a.bytes, b.bytes, len) == adf_hamming_distance_scalar(a.bytes, b.bytes, len),
+            EXPECT(aemi_bit_count(a.bytes, len) == aemi_bit_count_scalar(a.bytes, len), "bit count len %zu pattern %d", len, pattern);
+            EXPECT(aemi_hamming_distance(a.bytes, b.bytes, len) == aemi_hamming_distance_scalar(a.bytes, b.bytes, len),
                    "hamming len %zu pattern %d", len, pattern);
         }
         release(a);
@@ -276,9 +276,9 @@ static void numeric(void) {
         for (size_t i = 0; i < width; i++) query.bytes[i] = (uint8_t)(i * 7);
         for (size_t i = 0; i < width * count; i++) corpus.bytes[i] = (uint8_t)(i * 13 + 5);
         uint32_t *out = malloc(count * sizeof(uint32_t));
-        adf_hamming_scan(query.bytes, corpus.bytes, width, count, out);
+        aemi_hamming_scan(query.bytes, corpus.bytes, width, count, out);
         for (size_t v = 0; v < count; v++) {
-            EXPECT(out[v] == adf_hamming_distance_scalar(query.bytes, corpus.bytes + v * width, width), "hamming scan width %zu vector %zu", width, v);
+            EXPECT(out[v] == aemi_hamming_distance_scalar(query.bytes, corpus.bytes + v * width, width), "hamming scan width %zu vector %zu", width, v);
         }
         free(out);
         release(query);
@@ -328,7 +328,7 @@ static void dates(void) {
                     day > 1 && day < 28) continue;  // every day of a sample of years, the month edges of all
                 snprintf(text, sizeof text, "%04d-%02d-%02dT%02d:%02d:%02dZ", year, month, day, (year * 7) % 24, (day * 3) % 60, (month * 5) % 60);
                 int64_t got = 0, expected = 0;
-                const int ok = adf_parse_iso8601_utc((const uint8_t *)text, 20, &got);
+                const int ok = aemi_parse_iso8601_utc((const uint8_t *)text, 20, &got);
                 const int ref = reference_date(year, month, day, (year * 7) % 24, (day * 3) % 60, (month * 5) % 60, &expected);
                 EXPECT(ok == ref && (!ok || got == expected), "date %s: %d %lld vs %d %lld", text, ok, (long long)got, ref, (long long)expected);
             }
@@ -342,7 +342,7 @@ static void dates(void) {
             memcpy(buf.bytes, base, 20);
             buf.bytes[p] = (uint8_t)v;
             int64_t got = 0, expected = 0;
-            const int ok = adf_parse_iso8601_utc(buf.bytes, 20, &got);
+            const int ok = aemi_parse_iso8601_utc(buf.bytes, 20, &got);
             int fields[6], valid = 1;
             const int at[6][2] = {{0, 4}, {5, 2}, {8, 2}, {11, 2}, {14, 2}, {17, 2}};
             for (int f = 0; f < 6; f++) {
@@ -361,7 +361,7 @@ static void dates(void) {
     }
     for (size_t len = 0; len <= 21; len++) {
         int64_t out = 0;
-        if (len != 20) EXPECT(adf_parse_iso8601_utc((const uint8_t *)"2026-11-02T13:45:59Z!", len, &out) == 0, "date length %zu", len);
+        if (len != 20) EXPECT(aemi_parse_iso8601_utc((const uint8_t *)"2026-11-02T13:45:59Z!", len, &out) == 0, "date length %zu", len);
     }
     release(buf);
 }
@@ -382,7 +382,7 @@ static void positions(void) {
                         buf.bytes[i] = hit ? (i % 2 ? '\n' : '\r') : (uint8_t)('a' + i % 13);
                     }
                     size_t want_consumed = 0;
-                    const size_t want_n = adf_positions_of_either_scalar(buf.bytes, len, '\n', '\r', 7, want, len + 1, &want_consumed);
+                    const size_t want_n = aemi_positions_of_either_scalar(buf.bytes, len, '\n', '\r', 7, want, len + 1, &want_consumed);
                     EXPECT(want_consumed == len, "positions reference len %zu", len);
                     static const size_t caps[] = {1, 2, 15, 16, 17, 31, 32, 33, 63, 64, 65, 200, SIZE_MAX};
                     for (size_t c = 0; c < sizeof caps / sizeof caps[0]; c++) {
@@ -391,7 +391,7 @@ static void positions(void) {
                         uint32_t *room = malloc(cap * sizeof(uint32_t));
                         while (at < len && rounds++ <= len + 1) {
                             size_t consumed = 0;
-                            const size_t n = adf_positions_of_either(buf.bytes + at, len - at, '\n', '\r', 7 + (uint32_t)at, room, cap, &consumed);
+                            const size_t n = aemi_positions_of_either(buf.bytes + at, len - at, '\n', '\r', 7 + (uint32_t)at, room, cap, &consumed);
                             EXPECT(n <= cap && consumed <= len - at, "positions bounds len %zu cap %zu", len, cap);
                             EXPECT(n > 0 || consumed == len - at, "positions progress len %zu cap %zu", len, cap);
                             if (total + n <= len + 1) memcpy(got + total, room, n * sizeof(uint32_t));
@@ -433,16 +433,16 @@ static void vectors(void) {
                 fb[i] = (float)((int)((i * 53 + 7) % 89) - 44) / 16.0f;
                 fi8[i] = (int8_t)(((i * 29 + 5) % 251) - 125);
             }
-            const float df = adf_dot_f32(fa, fb, n), ds = adf_dot_f32_scalar(fa, fb, n);
+            const float df = aemi_dot_f32(fa, fb, n), ds = aemi_dot_f32_scalar(fa, fb, n);
             EXPECT(approx_f32(df, ds), "dot_f32 len %zu: %f vs %f", n, (double)df, (double)ds);
-            const float nf = adf_l2_norm_sq_f32(fa, n), ns = adf_l2_norm_sq_f32_scalar(fa, n);
+            const float nf = aemi_l2_norm_sq_f32(fa, n), ns = aemi_l2_norm_sq_f32_scalar(fa, n);
             EXPECT(approx_f32(nf, ns), "l2_norm_sq len %zu: %f vs %f", n, (double)nf, (double)ns);
-            const float qf = adf_dot_i8_f32(fa, fi8, n), qs = adf_dot_i8_f32_scalar(fa, fi8, n);
+            const float qf = aemi_dot_i8_f32(fa, fi8, n), qs = aemi_dot_i8_f32_scalar(fa, fi8, n);
             EXPECT(approx_f32(qf, qs), "dot_i8_f32 len %zu: %f vs %f", n, (double)qf, (double)qs);
             if (n > 0) {
                 Guarded go = guarded(bytes, end);
                 float *fo = (float *)(void *)go.bytes;
-                adf_scale_f32(fo, fa, n, 0.25f);
+                aemi_scale_f32(fo, fa, n, 0.25f);
                 for (size_t i = 0; i < n; i++) {
                     EXPECT(fo[i] == fa[i] * 0.25f, "scale_f32 len %zu at %zu", n, i);
                 }
@@ -461,8 +461,8 @@ static void vectors(void) {
         Guarded gs = guarded(rows * rows * sizeof(float), 1);
         float *m = (float *)(void *)gm.bytes, *cf = (float *)(void *)gf.bytes, *cs = (float *)(void *)gs.bytes;
         for (size_t i = 0; i < rows * dims; i++) m[i] = (float)((int)((i * 19 + 3) % 71) - 35) / 16.0f;
-        adf_gram_f32(m, rows, dims, cf);
-        adf_gram_f32_scalar(m, rows, dims, cs);
+        aemi_gram_f32(m, rows, dims, cf);
+        aemi_gram_f32_scalar(m, rows, dims, cs);
         for (size_t i = 0; i < rows * rows; i++) {
             EXPECT(approx_f32(cf[i], cs[i]), "gram %zux%zu at %zu: %f vs %f", rows, dims, i, (double)cf[i], (double)cs[i]);
         }
@@ -482,8 +482,8 @@ static void copy_until_scanners(void) {
             Guarded dst_ref = guarded(len, end);
             for (size_t i = 0; i < len; i++) src.bytes[i] = (uint8_t)('a' + (i % 26));
             // Clean run
-            size_t nf = adf_copy_until_control_or_any5(dst_fast.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
-            size_t nr = adf_copy_until_control_or_any5_scalar(dst_ref.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+            size_t nf = aemi_copy_until_control_or_any5(dst_fast.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+            size_t nr = aemi_copy_until_control_or_any5_scalar(dst_ref.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
             EXPECT(nf == nr && nf == len, "copy_ctrlany clean len=%zu: %zu vs %zu", len, nf, nr);
             if (len > 0) EXPECT(memcmp(dst_fast.bytes, dst_ref.bytes, len) == 0, "copy_ctrlany clean bytes len=%zu", len);
             // Every stop position with canary past stop
@@ -494,8 +494,8 @@ static void copy_until_scanners(void) {
                     src.bytes[pos] = stops[si];
                     memset(dst_fast.bytes, 0xCC, len);
                     memset(dst_ref.bytes, 0xCC, len);
-                    nf = adf_copy_until_control_or_any5(dst_fast.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
-                    nr = adf_copy_until_control_or_any5_scalar(dst_ref.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+                    nf = aemi_copy_until_control_or_any5(dst_fast.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
+                    nr = aemi_copy_until_control_or_any5_scalar(dst_ref.bytes, src.bytes, len, '"', '\\', '<', '>', '&');
                     EXPECT(nf == nr && nf == pos, "copy_ctrlany stop len=%zu pos=%zu: %zu vs %zu", len, pos, nf, nr);
                     if (pos > 0) EXPECT(memcmp(dst_fast.bytes, dst_ref.bytes, pos) == 0, "copy_ctrlany prefix mismatch");
                     EXPECT(dst_fast.bytes[pos] == 0xCC, "copy_ctrlany overwrote stop byte at %zu", pos);
@@ -526,11 +526,11 @@ static void json_stage1_scanners(void) {
                 uint8_t st_f = 0, st_r = 0;
                 size_t cf = 0, cr = 0, pos = 0;
                 while (pos < len) {
-                    const size_t nf = adf_json_stage1(g.bytes + pos, len - pos, (uint32_t)pos, out_fast, cap, &st_f, &cf);
+                    const size_t nf = aemi_json_stage1(g.bytes + pos, len - pos, (uint32_t)pos, out_fast, cap, &st_f, &cf);
                     // Feed the exact same consumed slice to scalar to verify chunk equivalence, AND verify whole-buffer equivalence below!
                     uint8_t st_r_chunk = st_r;
                     size_t cr_chunk = 0;
-                    const size_t nr = adf_json_stage1_scalar(g.bytes + pos, cf, (uint32_t)pos, out_ref, 512, &st_r_chunk, &cr_chunk);
+                    const size_t nr = aemi_json_stage1_scalar(g.bytes + pos, cf, (uint32_t)pos, out_ref, 512, &st_r_chunk, &cr_chunk);
                     EXPECT(cr_chunk == cf, "stage1 chunk consumed len=%zu pos=%zu: %zu vs %zu", len, pos, cf, cr_chunk);
                     EXPECT(nf == nr && st_f == st_r_chunk, "stage1 chunk len=%zu cap=%zu: n=%zu/%zu st=%u/%u", len, cap, nf, nr, st_f, st_r_chunk);
                     if (nf == nr && nf > 0) {
@@ -554,8 +554,8 @@ static void json_stage1_scanners(void) {
                     if (start + run + 2 < len) g.bytes[start + run + 2] = '1';
                     uint8_t sf = 0, sr = 0;
                     size_t cf = 0, cr = 0;
-                    const size_t nf = adf_json_stage1(g.bytes, len, 0, out_fast, 512, &sf, &cf);
-                    const size_t nr = adf_json_stage1_scalar(g.bytes, len, 0, out_ref, 512, &sr, &cr);
+                    const size_t nf = aemi_json_stage1(g.bytes, len, 0, out_fast, 512, &sf, &cf);
+                    const size_t nr = aemi_json_stage1_scalar(g.bytes, len, 0, out_ref, 512, &sr, &cr);
                     EXPECT(nf == nr && cf == cr && sf == sr, "stage1 bs run=%zu: n=%zu/%zu st=%u/%u", run, nf, nr, sf, sr);
                     if (nf == nr && nf > 0) {
                         EXPECT(memcmp(out_fast, out_ref, nf * sizeof(uint32_t)) == 0, "stage1 bs run=%zu positions", run);
@@ -571,8 +571,8 @@ static void json_stage1_scanners(void) {
     uint32_t of[256], or_[256];
     uint8_t sf = 0, sr = 0;
     size_t cf = 0, cr = 0;
-    const size_t nf = adf_json_stage1(all.bytes, 256, 0, of, 256, &sf, &cf);
-    const size_t nr = adf_json_stage1_scalar(all.bytes, 256, 0, or_, 256, &sr, &cr);
+    const size_t nf = aemi_json_stage1(all.bytes, 256, 0, of, 256, &sf, &cf);
+    const size_t nr = aemi_json_stage1_scalar(all.bytes, 256, 0, or_, 256, &sr, &cr);
     EXPECT(nf == nr && cf == 256 && cr == 256 && sf == sr, "stage1 all256: %zu vs %zu", nf, nr);
     if (nf == nr) EXPECT(memcmp(of, or_, nf * sizeof(uint32_t)) == 0, "stage1 all256 mismatch");
     release(all);
@@ -580,7 +580,7 @@ static void json_stage1_scanners(void) {
 
 static void wave_a1_kernels(void) {
     // 1. IEEE CRC-32 (8-way PMULL + 3-stream __crc32d hybrid): check value + every boundary around 256 & 4096.
-    EXPECT((adf_crc32_ieee_update(0xFFFFFFFFu, (const uint8_t *)"123456789", 9) ^ 0xFFFFFFFFu) == 0xCBF43926u, "crc32 ieee check value");
+    EXPECT((aemi_crc32_ieee_update(0xFFFFFFFFu, (const uint8_t *)"123456789", 9) ^ 0xFFFFFFFFu) == 0xCBF43926u, "crc32 ieee check value");
     const size_t crc_lens[] = {0, 1, 7, 8, 15, 16, 63, 64, 127, 128, 255, 256, 257, 511, 512, 1024, 4095, 4096, 4097, 8192, 12345, 32771};
     for (size_t k = 0; k < sizeof(crc_lens) / sizeof(crc_lens[0]); k++) {
         const size_t len = crc_lens[k];
@@ -588,13 +588,13 @@ static void wave_a1_kernels(void) {
             Guarded g = guarded(len, high);
             for (size_t i = 0; i < len; i++) g.bytes[i] = (uint8_t)((i * 73 + 19) & 0xFF);
             uint32_t seed = 0x12345678u ^ (uint32_t)len;
-            EXPECT(adf_crc32_ieee_update(seed, g.bytes, len) == adf_crc32_ieee_update_scalar(seed, g.bytes, len),
+            EXPECT(aemi_crc32_ieee_update(seed, g.bytes, len) == aemi_crc32_ieee_update_scalar(seed, g.bytes, len),
                    "crc32 ieee len=%zu high=%d", len, high);
-            EXPECT(adf_adler32_update(1u, g.bytes, len) == adf_adler32_update_scalar(1u, g.bytes, len),
+            EXPECT(aemi_adler32_update(1u, g.bytes, len) == aemi_adler32_update_scalar(1u, g.bytes, len),
                    "adler32 len=%zu high=%d", len, high);
             // Also test all-0xFF (worst-case overflow stress around NMAX=5552)
             memset(g.bytes, 0xFF, len);
-            EXPECT(adf_adler32_update(0xFFF0FFF0u, g.bytes, len) == adf_adler32_update_scalar(0xFFF0FFF0u, g.bytes, len),
+            EXPECT(aemi_adler32_update(0xFFF0FFF0u, g.bytes, len) == aemi_adler32_update_scalar(0xFFF0FFF0u, g.bytes, len),
                    "adler32 0xFF len=%zu high=%d", len, high);
             release(g);
         }
@@ -617,9 +617,9 @@ static void wave_a1_kernels(void) {
                     size_t pos = 0;
                     while (pos < len) {
                         size_t cf = 0, cr = 0;
-                        size_t nf = adf_csv_stage1(g.bytes + pos, len - pos, ',', '"', mode, (uint32_t)pos, of, cap, &qf, &cf);
+                        size_t nf = aemi_csv_stage1(g.bytes + pos, len - pos, ',', '"', mode, (uint32_t)pos, of, cap, &qf, &cf);
                         uint8_t qr_c = qr;
-                        size_t nr = adf_csv_stage1_scalar(g.bytes + pos, cf, ',', '"', mode, (uint32_t)pos, or_, 512, &qr_c, &cr);
+                        size_t nr = aemi_csv_stage1_scalar(g.bytes + pos, cf, ',', '"', mode, (uint32_t)pos, or_, 512, &qr_c, &cr);
                         EXPECT(cr == cf && nf == nr && qf == qr_c, "csv_stage1 len=%zu mode=%u cap=%zu: n=%zu/%zu q=%u/%u",
                                len, mode, cap, nf, nr, qf, qr_c);
                         if (nf == nr && nf > 0) {
@@ -644,8 +644,8 @@ static void wave_a1_kernels(void) {
             a.bytes[i] = (uint8_t)((i * 29 + 7) & 0xFF);
             b.bytes[i] = (uint8_t)((i * 53 + 11) & 0xFF);
         }
-        int32_t got = adf_dot_i8_i8((const int8_t *)a.bytes, (const int8_t *)b.bytes, len);
-        int32_t ref = adf_dot_i8_i8_scalar((const int8_t *)a.bytes, (const int8_t *)b.bytes, len);
+        int32_t got = aemi_dot_i8_i8((const int8_t *)a.bytes, (const int8_t *)b.bytes, len);
+        int32_t ref = aemi_dot_i8_i8_scalar((const int8_t *)a.bytes, (const int8_t *)b.bytes, len);
         EXPECT(got == ref, "dot_i8_i8 len=%zu: %d vs %d", len, got, ref);
         release(a);
         release(b);
@@ -659,8 +659,8 @@ static void wave_a1_kernels(void) {
             float v = (float)((int)(i % 17) - 8) * 0.25f;
             f1[i] = v; f2[i] = v;
         }
-        adf_fwht_f32(f1, len);
-        adf_fwht_f32_scalar(f2, len);
+        aemi_fwht_f32(f1, len);
+        aemi_fwht_f32_scalar(f2, len);
         for (size_t i = 0; i < len; i++) {
             float d = f1[i] - f2[i]; if (d < 0) d = -d;
             EXPECT(d <= 1e-4f, "fwht len=%zu idx=%zu: %f vs %f", len, i, f1[i], f2[i]);
@@ -675,8 +675,8 @@ static void wave_a1_kernels(void) {
         for (size_t i = 0; i < 4 * w; i++) qp.bytes[i] = (uint8_t)((i * 41 + 3) & 0xFF);
         for (size_t i = 0; i < cnt * w; i++) cp.bytes[i] = (uint8_t)((i * 67 + 9) & 0xFF);
         uint32_t og[7], ore[7];
-        adf_rabitq_scan4(qp.bytes, cp.bytes, w, cnt, og);
-        adf_rabitq_scan4_scalar(qp.bytes, cp.bytes, w, cnt, ore);
+        aemi_rabitq_scan4(qp.bytes, cp.bytes, w, cnt, og);
+        aemi_rabitq_scan4_scalar(qp.bytes, cp.bytes, w, cnt, ore);
         EXPECT(memcmp(og, ore, cnt * sizeof(uint32_t)) == 0, "rabitq_scan4 w=%zu", w);
         release(qp); release(cp);
     }
@@ -684,7 +684,7 @@ static void wave_a1_kernels(void) {
     Guarded ctrl = guarded(16, 1);
     for (unsigned i = 0; i < 16; i++) ctrl.bytes[i] = (uint8_t)(i * 17);
     for (unsigned t = 0; t < 256; t++) {
-        EXPECT(adf_swiss_match16(ctrl.bytes, (uint8_t)t) == adf_swiss_match16_scalar(ctrl.bytes, (uint8_t)t),
+        EXPECT(aemi_swiss_match16(ctrl.bytes, (uint8_t)t) == aemi_swiss_match16_scalar(ctrl.bytes, (uint8_t)t),
                "swiss_match16 tag=%u", t);
     }
     release(ctrl);
@@ -695,13 +695,13 @@ int main(void) {
     copy_until_scanners();
     json_stage1_scanners();
     positions();
-    printf("scanners (host %s): %ld checks\n", adf_kernels_backend(), checks);
+    printf("scanners (host %s): %ld checks\n", aemi_kernels_backend(), checks);
     folding();
     utf8();
     numeric();
     vectors();
     wave_a1_kernels();
     dates();
-    printf("exhaustive kernels (host %s): %ld checks, %ld failures\n", adf_kernels_backend(), checks, failures);
+    printf("exhaustive kernels (host %s): %ld checks, %ld failures\n", aemi_kernels_backend(), checks, failures);
     return failures != 0;
 }

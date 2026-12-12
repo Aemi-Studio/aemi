@@ -92,7 +92,7 @@ extension AemiKernels {
 
     /// `true` when the active CPU supports ARMv8.6 `i8mm` (`SMMLA`) instructions.
     public static var hasI8MM: Bool {
-        adf_tq_has_i8mm() != 0
+        aemi_tq_has_i8mm() != 0
     }
 
     /// Bit-exact normalized Walsh-Hadamard transform over one power-of-2 block (`block >= 8`),
@@ -106,9 +106,9 @@ extension AemiKernels {
     ) {
         guard block >= 8, (block & (block - 1)) == 0 else { return }
         if case .scalar = backend {
-            unsafe adf_wht_block_f32_scalar(data, block, invSqrtBlock)
+            unsafe aemi_wht_block_f32_scalar(data, block, invSqrtBlock)
         } else {
-            unsafe adf_wht_block_f32(data, block, invSqrtBlock)
+            unsafe aemi_wht_block_f32(data, block, invSqrtBlock)
         }
     }
 
@@ -135,9 +135,9 @@ extension AemiKernels {
         precondition(!shared, "permuteScaleFloat: dst and src must not overlap")
         let rc: Int32
         if case .scalar = backend {
-            rc = unsafe adf_permute_scale_f32_scalar(src, perm, signs, scale.invScale, dst, count, scale.mode)
+            rc = unsafe aemi_permute_scale_f32_scalar(src, perm, signs, scale.invScale, dst, count, scale.mode)
         } else {
-            rc = unsafe adf_permute_scale_f32(src, perm, signs, scale.invScale, dst, count, scale.mode)
+            rc = unsafe aemi_permute_scale_f32(src, perm, signs, scale.invScale, dst, count, scale.mode)
         }
         return rc == 0
     }
@@ -150,7 +150,7 @@ extension AemiKernels {
         groupCount: Int
     ) {
         guard blockCount > 0, groupCount > 0, groupCount % 8 == 0 else { return }
-        unsafe adf_tq_seq_to_vm8(blocked, blockCount, groupCount)
+        unsafe aemi_tq_seq_to_vm8(blocked, blockCount, groupCount)
     }
 
     /// Inverse of ``turboQuantSeqToVM8(_:blockCount:groupCount:)`` in place.
@@ -161,7 +161,7 @@ extension AemiKernels {
         groupCount: Int
     ) {
         guard blockCount > 0, groupCount > 0, groupCount % 8 == 0 else { return }
-        unsafe adf_tq_vm8_to_seq(blocked, blockCount, groupCount)
+        unsafe aemi_tq_vm8_to_seq(blocked, blockCount, groupCount)
     }
 
     /// Scores 4-bit TurboQuant vectors in sequential 32-vector blocked layout via uint8 nibble LUTs.
@@ -176,7 +176,7 @@ extension AemiKernels {
         let gc = unsafe corpus.groupCount
         guard vc > 0, gc > 0 else { return }
         if case .scalar = backend {
-            unsafe adf_tq_score_u4_lut_scalar(
+            unsafe aemi_tq_score_u4_lut_scalar(
                 corpus.blockedCodes,
                 query.luts,
                 gc,
@@ -188,7 +188,7 @@ extension AemiKernels {
                 out
             )
         } else {
-            unsafe adf_tq_score_u4_lut(
+            unsafe aemi_tq_score_u4_lut(
                 corpus.blockedCodes,
                 query.luts,
                 gc,
@@ -214,7 +214,7 @@ extension AemiKernels {
         let gc = unsafe corpus.groupCount
         guard vc > 0, gc > 0, gc % 8 == 0 else { return }
         if case .scalar = backend {
-            unsafe adf_tq_score_u4_smmla_scalar(
+            unsafe aemi_tq_score_u4_smmla_scalar(
                 corpus.blockedCodes,
                 query.centroidsInt8,
                 query.queryEvenInt8,
@@ -227,7 +227,7 @@ extension AemiKernels {
                 out
             )
         } else {
-            unsafe adf_tq_score_u4_smmla(
+            unsafe aemi_tq_score_u4_smmla(
                 corpus.blockedCodes,
                 query.centroidsInt8,
                 query.queryEvenInt8,
@@ -256,7 +256,7 @@ extension AemiKernels {
         let gc = unsafe corpus.groupCount
         guard vc > 0, gc > 0, gc % 8 == 0 else { return }
         if case .scalar = backend {
-            unsafe adf_tq_score_u4_smmla_batch2_scalar(
+            unsafe aemi_tq_score_u4_smmla_batch2_scalar(
                 corpus.blockedCodes,
                 query0.centroidsInt8,
                 query0.queryEvenInt8,
@@ -273,7 +273,7 @@ extension AemiKernels {
                 out1
             )
         } else {
-            unsafe adf_tq_score_u4_smmla_batch2(
+            unsafe aemi_tq_score_u4_smmla_batch2(
                 corpus.blockedCodes,
                 query0.centroidsInt8,
                 query0.queryEvenInt8,
@@ -304,7 +304,7 @@ extension AemiKernels {
         let gc = unsafe corpus.groupCount
         guard vc > 0, gc > 0 else { return }
         if case .scalar = backend {
-            unsafe adf_tq_score_u2_lut_scalar(
+            unsafe aemi_tq_score_u2_lut_scalar(
                 corpus.blockedCodes,
                 query.luts,
                 gc,
@@ -316,7 +316,7 @@ extension AemiKernels {
                 out
             )
         } else {
-            unsafe adf_tq_score_u2_lut(
+            unsafe aemi_tq_score_u2_lut(
                 corpus.blockedCodes,
                 query.luts,
                 gc,
@@ -342,7 +342,7 @@ extension AemiKernels {
     ) {
         guard geometry.vectorCount > 0, geometry.byteWidth > 0 else { return }
         if case .scalar = backend {
-            unsafe adf_tq_scan_sign1_scalar(
+            unsafe aemi_tq_scan_sign1_scalar(
                 queryPlanes,
                 signCorpus,
                 geometry.byteWidth,
@@ -351,7 +351,7 @@ extension AemiKernels {
                 out
             )
         } else {
-            unsafe adf_tq_scan_sign1(
+            unsafe aemi_tq_scan_sign1(
                 queryPlanes,
                 signCorpus,
                 geometry.byteWidth,
@@ -374,7 +374,7 @@ extension AemiKernels {
         let vc = unsafe corpus.vectorCount
         let gc = unsafe corpus.groupCount
         guard candidateCount > 0, gc > 0 else { return }
-        unsafe adf_tq_rescore_f32(
+        unsafe aemi_tq_rescore_f32(
             corpus.blockedCodes,
             gc,
             query.bits,

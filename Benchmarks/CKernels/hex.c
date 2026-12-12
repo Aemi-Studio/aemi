@@ -31,7 +31,7 @@ static long check_with(EncodeFn encode, DecodeFn decode, long *checks) {
             for (size_t i = 0; i < n; i++) in[i] = (uint8_t)rand();
             uint8_t *fast = malloc(2 * n + 1), *slow = malloc(2 * n + 1);
             encode(in, n, fast, upper);
-            adf_hex_encode_scalar(in, n, slow, upper);
+            aemi_hex_encode_scalar(in, n, slow, upper);
             ++*checks;
             if (memcmp(fast, slow, 2 * n) != 0) bad++;
             // Decode: the digits (mixed case), sometimes one damaged byte, sometimes an odd length.
@@ -45,7 +45,7 @@ static long check_with(EncodeFn encode, DecodeFn decode, long *checks) {
                 text[at] = junk[rand() % (int)sizeof junk];
             }
             uint8_t *d1 = malloc(m / 2 ? m / 2 : 1), *d2 = malloc(m / 2 ? m / 2 : 1);
-            const size_t r1 = decode(text, m, d1), r2 = adf_hex_decode_scalar(text, m, d2);
+            const size_t r1 = decode(text, m, d1), r2 = aemi_hex_decode_scalar(text, m, d2);
             ++*checks;
             if (r1 != r2 || memcmp(d1, d2, r1 / 2) != 0) bad++;
             if (at >= m && r1 != m / 2 * 2) bad++;
@@ -59,15 +59,15 @@ static long check_with(EncodeFn encode, DecodeFn decode, long *checks) {
 
 static int check(void) {
     const struct { const char *name; EncodeFn encode; DecodeFn decode; } backends[] = {
-        {"dispatched", adf_hex_encode, adf_hex_decode},
-        {"ssse3", adf_hex_encode_ssse3, adf_hex_decode_ssse3},
-        {"avx2", adf_hex_encode_avx2, adf_hex_decode_avx2},
+        {"dispatched", aemi_hex_encode, aemi_hex_decode},
+        {"ssse3", aemi_hex_encode_ssse3, aemi_hex_decode_ssse3},
+        {"avx2", aemi_hex_encode_avx2, aemi_hex_decode_avx2},
     };
     long total = 0;
     for (int i = 0; i < 3; i++) {
         long checks = 0;
         const long bad = check_with(backends[i].encode, backends[i].decode, &checks);
-        printf("hex kernels, host %s, backend %s: %ld checks, %ld mismatches\n", adf_kernels_backend(), backends[i].name, checks, bad);
+        printf("hex kernels, host %s, backend %s: %ld checks, %ld mismatches\n", aemi_kernels_backend(), backends[i].name, checks, bad);
         total += bad;
     }
     return total != 0;
@@ -75,26 +75,26 @@ static int check(void) {
 
 static void bench(void) {
     const size_t sizes[] = {64, 1024, 65536, 1 << 20};
-    printf("host %s; GB/s of bytes (encode input, decode output)\n", adf_kernels_backend());
+    printf("host %s; GB/s of bytes (encode input, decode output)\n", aemi_kernels_backend());
     for (int k = 0; k < 4; k++) {
         const size_t n = sizes[k];
         uint8_t *in = malloc(n), *text = malloc(2 * n), *out = malloc(n);
         for (size_t i = 0; i < n; i++) in[i] = (uint8_t)rand();
-        adf_hex_encode_scalar(in, n, text, 0);
+        aemi_hex_encode_scalar(in, n, text, 0);
         const int reps = (int)(1e8 / (double)n) + 1;
         double best[4] = {1e9, 1e9, 1e9, 1e9};
         for (int round = 0; round < 7; round++) {
             double t = now();
-            for (int j = 0; j < reps; j++) { adf_hex_encode_scalar(in, n, text, 0); __asm__ volatile("" ::"r"(text) : "memory"); }
+            for (int j = 0; j < reps; j++) { aemi_hex_encode_scalar(in, n, text, 0); __asm__ volatile("" ::"r"(text) : "memory"); }
             best[0] = fmin_(best[0], (now() - t) / reps);
             t = now();
-            for (int j = 0; j < reps; j++) { adf_hex_encode(in, n, text, 0); __asm__ volatile("" ::"r"(text) : "memory"); }
+            for (int j = 0; j < reps; j++) { aemi_hex_encode(in, n, text, 0); __asm__ volatile("" ::"r"(text) : "memory"); }
             best[1] = fmin_(best[1], (now() - t) / reps);
             t = now();
-            for (int j = 0; j < reps; j++) { adf_hex_decode_scalar(text, 2 * n, out); __asm__ volatile("" ::"r"(out) : "memory"); }
+            for (int j = 0; j < reps; j++) { aemi_hex_decode_scalar(text, 2 * n, out); __asm__ volatile("" ::"r"(out) : "memory"); }
             best[2] = fmin_(best[2], (now() - t) / reps);
             t = now();
-            for (int j = 0; j < reps; j++) { adf_hex_decode(text, 2 * n, out); __asm__ volatile("" ::"r"(out) : "memory"); }
+            for (int j = 0; j < reps; j++) { aemi_hex_decode(text, 2 * n, out); __asm__ volatile("" ::"r"(out) : "memory"); }
             best[3] = fmin_(best[3], (now() - t) / reps);
         }
         printf("%8zu B  encode scalar %6.2f simd %6.2f | decode scalar %6.2f simd %6.2f\n", n, (double)n / best[0] / 1e9,

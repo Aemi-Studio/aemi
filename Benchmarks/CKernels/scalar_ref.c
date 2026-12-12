@@ -17,7 +17,7 @@
 void CONCAT(ref_fold_ascii_, VARIANT)(uint8_t *dst, const uint8_t *src, size_t len);
 size_t CONCAT(ref_index_of_nonascii_, VARIANT)(const uint8_t *buf, size_t len);
 
-// Verbatim bodies of `adf_fold_ascii_scalar` and `adf_index_of_nonascii_scalar`.
+// Verbatim bodies of `aemi_fold_ascii_scalar` and `aemi_index_of_nonascii_scalar`.
 void CONCAT(ref_fold_ascii_, VARIANT)(uint8_t *dst, const uint8_t *src, size_t len) {
     for (size_t i = 0; i < len; ++i) {
         uint8_t b = src[i];

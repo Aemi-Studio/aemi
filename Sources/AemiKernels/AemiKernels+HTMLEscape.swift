@@ -15,7 +15,7 @@ extension AemiKernels {
     ) -> (written: Int, consumed: Int) {
         guard dstCap > 0, srcLen > 0 else { return (0, 0) }
         var consumed = 0
-        let written = unsafe adf_escape_html_text(dst, dstCap, src, srcLen, &consumed)
+        let written = unsafe aemi_escape_html_text(dst, dstCap, src, srcLen, &consumed)
         return (written, consumed)
     }
 
@@ -29,7 +29,7 @@ extension AemiKernels {
     ) -> (written: Int, consumed: Int) {
         guard dstCap > 0, srcLen > 0 else { return (0, 0) }
         var consumed = 0
-        let written = unsafe adf_escape_html_text_scalar(dst, dstCap, src, srcLen, &consumed)
+        let written = unsafe aemi_escape_html_text_scalar(dst, dstCap, src, srcLen, &consumed)
         return (written, consumed)
     }
 
@@ -46,7 +46,7 @@ extension AemiKernels {
     ) -> (written: Int, consumed: Int) {
         guard dstCap > 0, srcLen > 0 else { return (0, 0) }
         var consumed = 0
-        let written = unsafe adf_escape_html_attr(dst, dstCap, src, srcLen, &consumed)
+        let written = unsafe aemi_escape_html_attr(dst, dstCap, src, srcLen, &consumed)
         return (written, consumed)
     }
 
@@ -60,7 +60,7 @@ extension AemiKernels {
     ) -> (written: Int, consumed: Int) {
         guard dstCap > 0, srcLen > 0 else { return (0, 0) }
         var consumed = 0
-        let written = unsafe adf_escape_html_attr_scalar(dst, dstCap, src, srcLen, &consumed)
+        let written = unsafe aemi_escape_html_attr_scalar(dst, dstCap, src, srcLen, &consumed)
         return (written, consumed)
     }
 }

@@ -8,16 +8,16 @@ date: 2026-10-25
 ## Context
 
 ADR-0011 measured that the dispatched scanners lose about half their speed at 64 bytes. A consumer that scans one line at a time (ask's Markdown
-parser, roadmap 0065) lives at 64 to 255 bytes, so that regime is the one that matters to it. Reading `adf_scan.c` and `adf_cpu.c` gave three
+parser, roadmap 0065) lives at 64 to 255 bytes, so that regime is the one that matters to it. Reading `aemi_scan.c` and `aemi_cpu.c` gave three
 suspects, each a cost that does not shrink with the input:
 
-1. every dispatched call ran `adf_kernels_isa()`, which calls `pthread_once`, then a `switch` whose three arm64 cases all led to the same kernel;
+1. every dispatched call ran `aemi_kernels_isa()`, which calls `pthread_once`, then a `switch` whose three arm64 cases all led to the same kernel;
 2. the NEON kernels found a hit by rescanning its 16 bytes with a scalar loop;
 3. an input that is not a multiple of 16 ended with a scalar loop of up to 15 bytes.
 
 ## Probes
 
-`scripts/bench-c-kernels.sh --small`, new: nanoseconds per call, with the previous `adf_scan.c` (`SMALL_BASE=9cf6e08^`) compiled under other names
+`scripts/bench-c-kernels.sh --small`, new: nanoseconds per call, with the previous `aemi_scan.c` (`SMALL_BASE=9cf6e08^`) compiled under other names
 in the same binary; 31 interleaved rounds in a shuffled order; median and p10–p90. Two inputs per length: no hit, and a hit at a random position
 (one input in eight has none) in each of 256 buffers, cycled, so the branch predictor cannot learn a position. Apple M2 Pro class machine, `-Os`
 as SwiftPM builds it.
@@ -37,14 +37,14 @@ as SwiftPM builds it.
 
 ## Decision
 
-- One skeleton, `adf_neon_scan.h`, for the five arm64 scanners (`any5`, `control_or_any5`, `nonascii`, `string_stop`, `first_disallowed_text`):
+- One skeleton, `aemi_neon_scan.h`, for the five arm64 scanners (`any5`, `control_or_any5`, `nonascii`, `string_stop`, `first_disallowed_text`):
   each supplies only a classifier that marks the stopping bytes in a vector, and a scalar reference for inputs under 8 bytes.
 - A hit is located by narrowing the compare mask to 4 bits per lane (`vshrn`) and counting trailing zeros. There is no rescan.
 - The end of the input is one more 16-byte load that ends on the last byte. It overlaps bytes already scanned, which held no hit, so its first
   set lane is new. Inputs of 8 to 15 bytes are two overlapping 8-byte loads in one vector. Under 8 bytes is scalar.
 - The main loop tests 64 bytes per iteration with one reduction.
-- On arm64 the five dispatchers call the NEON kernel directly. NEON is mandatory on arm64, and every tier above it (`ADF_ISA_ARM_DOTPROD`,
-  `ADF_ISA_ARM_I8MM`) already ran the same kernel, so nothing is lost. `adf_kernels_isa()` remains for x86-64 and for reporting.
+- On arm64 the five dispatchers call the NEON kernel directly. NEON is mandatory on arm64, and every tier above it (`AEMI_ISA_ARM_DOTPROD`,
+  `AEMI_ISA_ARM_I8MM`) already ran the same kernel, so nothing is lost. `aemi_kernels_isa()` remains for x86-64 and for reporting.
 - The named backends (`_scalar`, `_neon`), and the x86-64 kernels, are unchanged.
 
 ## Measured (p50, ns per call; before is `9cf6e08^`)

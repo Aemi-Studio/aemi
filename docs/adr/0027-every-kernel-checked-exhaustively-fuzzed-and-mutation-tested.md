@@ -25,8 +25,8 @@ the build once (aemi ca34b52), had no runtime check at all.
    edge of all years) against an independent calendar (Hinnant's eras for Gregorian, Meeus for Julian).
 2. **Published answers.** `Scripts/argon2/kat-check.c` computes BLAKE2b-512 of "abc" and of "" (RFC 7693) and RFC 9106's three
    Argon2 test vectors with H0 and H' written there over the kernel's compress and fill, for every backend and 1 to 4 threads; and
-   checks `adf_crypto_equal` (a difference at every position and bit, every difference value), `adf_crypto_wipe` (exactly its
-   bytes, guard pages around) and `adf_argon2_allocate` (refusing sizes that wrap to zero, one block or a few).
+   checks `aemi_crypto_equal` (a difference at every position and bit, every difference value), `aemi_crypto_wipe` (exactly its
+   bytes, guard pages around) and `aemi_argon2_allocate` (refusing sizes that wrap to zero, one block or a few).
 3. **Threads.** `codec_threads.c` calls every CAemiKernels kernel from 16 threads from the first call on (when dispatch resolves
    the CPU), and the Argon2 published answers run with several fill threads, both under ThreadSanitizer.
 4. **Fuzzing.** `codec_fuzz.c`, `kernels_fuzz.c` and `Scripts/argon2/fuzz.c` are libFuzzer targets over every kernel and backend
@@ -49,7 +49,7 @@ Of 62 mutants, these survived the checks as they were, and each led to a stronge
 - A lines encoder writing an ending after the last line: the exhaustive check gave it no spare room. Now it gets room too.
 - The NEON set count wrapping its byte counters after 255 vectors: no input was long enough. Now 4 KiB to 1 MiB of members.
 - The search's give-up skipping the very start where the budget ran out: now the needle is placed at every start around it.
-- `adf_argon2_allocate` without its overflow test: `SIZE_MAX / 1024 + 1` blocks wraps to 0 bytes, which mmap refuses anyway. Now
+- `aemi_argon2_allocate` without its overflow test: `SIZE_MAX / 1024 + 1` blocks wraps to 0 bytes, which mmap refuses anyway. Now
   counts that wrap to one block and to a few are tried too.
 - Five were equivalent (no behaviour changes: a compare that rereads a byte the filter already matched, a lane that can never be
   the first set one, a permute picking a duplicated half, `>> 31` against `>> 8` on a value below 256, a word mask on a length

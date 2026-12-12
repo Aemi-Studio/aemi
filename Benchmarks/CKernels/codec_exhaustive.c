@@ -89,9 +89,9 @@ static Alphabet alphabet(const char *name, char plus, char slash, int shuffle) {
 typedef size_t (*B64Encode)(const uint8_t *, uint16_t, const uint8_t *, size_t, uint8_t *);
 typedef size_t (*B64Decode)(const uint8_t *, uint16_t, const uint8_t *, size_t, uint8_t *);
 static const struct { const char *name; B64Encode encode; B64Decode decode; } b64_backends[] = {
-    {"dispatched", adf_b64_encode_blocks, adf_b64_decode_blocks},
-    {"ssse3", adf_b64_encode_blocks_ssse3, adf_b64_decode_blocks_ssse3},
-    {"avx2", adf_b64_encode_blocks_avx2, adf_b64_decode_blocks_avx2},
+    {"dispatched", aemi_b64_encode_blocks, aemi_b64_decode_blocks},
+    {"ssse3", aemi_b64_encode_blocks_ssse3, aemi_b64_decode_blocks_ssse3},
+    {"avx2", aemi_b64_encode_blocks_avx2, aemi_b64_decode_blocks_avx2},
 };
 
 /// Every byte value at every position of valid text, for lengths around every step (4, 16, 32, 64 symbols), guarded at both ends.
@@ -106,7 +106,7 @@ static void base64_decode_every_byte_everywhere(const Alphabet *a) {
                 const uint8_t keep = text.bytes[p];
                 for (int v = 0; v < 256; v++) {
                     text.bytes[p] = (uint8_t)v;
-                    const size_t expected = adf_b64_decode_blocks_scalar(a->lut, text.bytes, len, reference);
+                    const size_t expected = aemi_b64_decode_blocks_scalar(a->lut, text.bytes, len, reference);
                     for (size_t b = 0; b < 3; b++) {
                         const size_t got = b64_backends[b].decode(a->lut, a->tail, text.bytes, len, fast.bytes);
                         EXPECT(got == expected && memcmp(fast.bytes, reference, got / 4 * 3) == 0,
@@ -133,7 +133,7 @@ static void base64_encode_every_byte_everywhere(const Alphabet *a) {
                 const uint8_t keep = in.bytes[p];
                 for (int v = 0; v < 256; v++) {
                     in.bytes[p] = (uint8_t)v;
-                    adf_b64_encode_blocks_scalar(a->table, in.bytes, len, reference);
+                    aemi_b64_encode_blocks_scalar(a->table, in.bytes, len, reference);
                     for (size_t b = 0; b < 3; b++) {
                         const size_t got = b64_backends[b].encode(a->table, a->tail, in.bytes, len, out.bytes);
                         EXPECT(got == len / 3 * 3 && memcmp(out.bytes, reference, len / 3 * 4) == 0, "b64 encode %s %s len %zu pos %zu",
@@ -179,8 +179,8 @@ static void base64_lines(const Alphabet *a) {
                     Guarded out = guarded(cap, 1);
                     uint8_t reference[400];
                     size_t wf = 0, wr = 0;
-                    const size_t cf = adf_b64_decode_lines(a->lut, a->tail, text.bytes, n, out.bytes, cap, width, &wf);
-                    const size_t cr = adf_b64_decode_lines_scalar(a->lut, text.bytes, n, reference, cap, width, &wr);
+                    const size_t cf = aemi_b64_decode_lines(a->lut, a->tail, text.bytes, n, out.bytes, cap, width, &wf);
+                    const size_t cr = aemi_b64_decode_lines_scalar(a->lut, text.bytes, n, reference, cap, width, &wr);
                     EXPECT(cf == cr && wf == wr && memcmp(out.bytes, reference, wr) == 0, "b64 lines %s width %zu crlf %d pos %zu damage %zu",
                            a->name, width, crlf, p, d);
                     release(text);
@@ -201,14 +201,14 @@ static void base64_lines(const Alphabet *a) {
                 Guarded out = guarded(cap, 1);
                 uint8_t reference[600];
                 size_t wf = 0, wr = 0;
-                const size_t cf = adf_b64_encode_lines(a->table, a->tail, in.bytes, n, out.bytes, cap, width, crlf, &wf);
-                const size_t cr = adf_b64_encode_lines_scalar(a->table, in.bytes, n, reference, cap, width, crlf, &wr);
+                const size_t cf = aemi_b64_encode_lines(a->table, a->tail, in.bytes, n, out.bytes, cap, width, crlf, &wf);
+                const size_t cr = aemi_b64_encode_lines_scalar(a->table, in.bytes, n, reference, cap, width, crlf, &wr);
                 EXPECT(cf == cr && wf == wr && cf == full * bytes && memcmp(out.bytes, reference, wr) == 0,
                        "b64 encode lines %s width %zu n %zu crlf %d", a->name, width, n, crlf);
                 // With room to spare it still stops before the last line: an ending is written only between lines.
                 uint8_t roomy[700];
                 size_t wroomy = 0;
-                const size_t croomy = adf_b64_encode_lines(a->table, a->tail, in.bytes, n, roomy, sizeof roomy, width, crlf, &wroomy);
+                const size_t croomy = aemi_b64_encode_lines(a->table, a->tail, in.bytes, n, roomy, sizeof roomy, width, crlf, &wroomy);
                 EXPECT(croomy == full * bytes && wroomy == cap, "b64 encode lines roomy %s width %zu n %zu: %zu", a->name, width, n, croomy);
                 release(in);
                 release(out);
@@ -222,9 +222,9 @@ static void base64_lines(const Alphabet *a) {
 typedef void (*HexEncode)(const uint8_t *, size_t, uint8_t *, int);
 typedef size_t (*HexDecode)(const uint8_t *, size_t, uint8_t *);
 static const struct { const char *name; HexEncode encode; HexDecode decode; } hex_backends[] = {
-    {"dispatched", adf_hex_encode, adf_hex_decode},
-    {"ssse3", adf_hex_encode_ssse3, adf_hex_decode_ssse3},
-    {"avx2", adf_hex_encode_avx2, adf_hex_decode_avx2},
+    {"dispatched", aemi_hex_encode, aemi_hex_decode},
+    {"ssse3", aemi_hex_encode_ssse3, aemi_hex_decode_ssse3},
+    {"avx2", aemi_hex_encode_avx2, aemi_hex_decode_avx2},
 };
 
 static void hex_every_byte_everywhere(void) {
@@ -238,7 +238,7 @@ static void hex_every_byte_everywhere(void) {
                 const uint8_t keep = text.bytes[p];
                 for (int v = 0; v < 256; v++) {
                     text.bytes[p] = (uint8_t)v;
-                    const size_t expected = adf_hex_decode_scalar(text.bytes, len, reference);
+                    const size_t expected = aemi_hex_decode_scalar(text.bytes, len, reference);
                     for (size_t b = 0; b < 3; b++) {
                         const size_t got = hex_backends[b].decode(text.bytes, len, out.bytes);
                         EXPECT(got == expected && memcmp(out.bytes, reference, got / 2) == 0, "hex decode %s len %zu pos %zu byte %d",
@@ -258,7 +258,7 @@ static void hex_every_byte_everywhere(void) {
             uint8_t reference[256];
             for (int round = 0; round < 256; round++) {
                 for (size_t i = 0; i < len; i++) in.bytes[i] = (uint8_t)(round + (int)i * 97);
-                adf_hex_encode_scalar(in.bytes, len, reference, upper);
+                aemi_hex_encode_scalar(in.bytes, len, reference, upper);
                 for (size_t b = 0; b < 3; b++) {
                     hex_backends[b].encode(in.bytes, len, out.bytes, upper);
                     EXPECT(memcmp(out.bytes, reference, 2 * len) == 0, "hex encode %s len %zu round %d", hex_backends[b].name, len, round);
@@ -310,8 +310,8 @@ static void percent_every_byte_everywhere(void) {
                 text.bytes[p] = (uint8_t)v;
                 for (int plus = 0; plus < 2; plus++) {
                     size_t bf = 0, br = 0;
-                    const size_t rf = adf_percent_decode(text.bytes, len, out.bytes, plus, &bf);
-                    const size_t rr = adf_percent_decode_scalar(text.bytes, len, reference, plus, &br);
+                    const size_t rf = aemi_percent_decode(text.bytes, len, out.bytes, plus, &bf);
+                    const size_t rr = aemi_percent_decode_scalar(text.bytes, len, reference, plus, &br);
                     EXPECT(rf == rr && (rr == SIZE_MAX ? bf == br : memcmp(out.bytes, reference, rr) == 0),
                            "percent decode len %zu pos %zu byte %d plus %d", len, p, v, plus);
                 }
@@ -336,8 +336,8 @@ static void percent_every_byte_everywhere(void) {
                 if (p + 1 < len) text.bytes[p + 1] = (uint8_t)x;
                 if (p + 2 < len) text.bytes[p + 2] = (uint8_t)y;
                 size_t bf = 0, br = 0;
-                const size_t rf = adf_percent_decode(text.bytes, len, out.bytes, 1, &bf);
-                const size_t rr = adf_percent_decode_scalar(text.bytes, len, reference, 1, &br);
+                const size_t rf = aemi_percent_decode(text.bytes, len, out.bytes, 1, &bf);
+                const size_t rr = aemi_percent_decode_scalar(text.bytes, len, reference, 1, &br);
                 EXPECT(rf == rr && (rr == SIZE_MAX ? bf == br : memcmp(out.bytes, reference, rr) == 0), "percent %%XY at %zu: %d %d", p, x, y);
             }
         }
@@ -353,14 +353,14 @@ static void percent_every_byte_everywhere(void) {
             const uint8_t keep = in.bytes[p];
             for (int v = 0; v < 256; v++) {
                 in.bytes[p] = (uint8_t)v;
-                const size_t count = adf_count_in_set(in.bytes, len, lo, hi);
-                EXPECT(count == adf_count_in_set_scalar(in.bytes, len, lo, hi), "percent count len %zu pos %zu byte %d", len, p, v);
+                const size_t count = aemi_count_in_set(in.bytes, len, lo, hi);
+                EXPECT(count == aemi_count_in_set_scalar(in.bytes, len, lo, hi), "percent count len %zu pos %zu byte %d", len, p, v);
                 const size_t cap = len + 2 * count;
                 Guarded out = guarded(cap, 1);
-                const size_t wf = adf_percent_encode(in.bytes, len, lo, hi, out.bytes, cap);
-                const size_t wr = adf_percent_encode_scalar(in.bytes, len, lo, hi, reference, cap);
+                const size_t wf = aemi_percent_encode(in.bytes, len, lo, hi, out.bytes, cap);
+                const size_t wr = aemi_percent_encode_scalar(in.bytes, len, lo, hi, reference, cap);
                 EXPECT(wf == cap && wr == cap && memcmp(out.bytes, reference, cap) == 0, "percent encode len %zu pos %zu byte %d", len, p, v);
-                if (cap > 0) EXPECT(adf_percent_encode(in.bytes, len, lo, hi, out.bytes + 1, cap - 1) == SIZE_MAX, "percent short %zu", len);
+                if (cap > 0) EXPECT(aemi_percent_encode(in.bytes, len, lo, hi, out.bytes + 1, cap - 1) == SIZE_MAX, "percent short %zu", len);
                 release(out);
             }
             in.bytes[p] = keep;
@@ -379,9 +379,9 @@ static void percent_long_counts(void) {
         for (int pattern = 0; pattern < 3; pattern++) {
             Guarded buf = guarded(len, (int)(k & 1));
             for (size_t i = 0; i < len; i++) buf.bytes[i] = pattern == 0 ? ' ' : pattern == 1 ? 'a' : (i % 3 == 0 ? '/' : 'b');
-            const size_t count = adf_count_in_set(buf.bytes, len, lo, hi);
+            const size_t count = aemi_count_in_set(buf.bytes, len, lo, hi);
             const size_t expected = pattern == 0 ? len : pattern == 1 ? 0 : (len + 2) / 3;
-            EXPECT(count == expected && count == adf_count_in_set_scalar(buf.bytes, len, lo, hi), "percent count %zu pattern %d: %zu", len,
+            EXPECT(count == expected && count == aemi_count_in_set_scalar(buf.bytes, len, lo, hi), "percent count %zu pattern %d: %zu", len,
                    pattern, count);
             release(buf);
         }
@@ -391,7 +391,7 @@ static void percent_long_counts(void) {
 // MARK: - Byte search
 
 typedef size_t (*FindFn)(const uint8_t *, size_t, const uint8_t *, size_t, size_t *);
-static const FindFn find_backends[] = {adf_find, adf_find_sse2, adf_find_avx2};
+static const FindFn find_backends[] = {aemi_find, aemi_find_sse2, aemi_find_avx2};
 
 static void find_every_binary_string(void) {
     // Every haystack over {a, b} up to 13 bytes, every needle up to 5, guarded at both ends.
@@ -403,7 +403,7 @@ static void find_every_binary_string(void) {
                 for (unsigned nbits = 0; nbits < (1u << nlen); nbits++) {
                     uint8_t needle[5];
                     for (size_t i = 0; i < nlen; i++) needle[i] = (nbits >> i) & 1 ? 'b' : 'a';
-                    const size_t expected = adf_find_scalar(hay.bytes, hlen, needle, nlen);
+                    const size_t expected = aemi_find_scalar(hay.bytes, hlen, needle, nlen);
                     for (int f = 0; f < 3; f++) {
                         size_t resume = 0;
                         const size_t got = find_backends[f](hay.bytes, hlen, needle, nlen, &resume);
@@ -425,7 +425,7 @@ static void find_every_binary_string(void) {
                 for (int f = 0; f < 3; f++) {
                     size_t resume = 0;
                     needle[nlen / 2] = hay.bytes[at + nlen / 2];
-                    EXPECT(find_backends[f](hay.bytes, hlen, needle, nlen, &resume) == adf_find_scalar(hay.bytes, hlen, needle, nlen),
+                    EXPECT(find_backends[f](hay.bytes, hlen, needle, nlen, &resume) == aemi_find_scalar(hay.bytes, hlen, needle, nlen),
                            "find %d long %zu %zu %zu", f, hlen, nlen, at);
                     needle[nlen / 2] = 'z';
                     EXPECT(find_backends[f](hay.bytes, hlen, needle, nlen, &resume) == SIZE_MAX, "find %d absent %zu %zu", f, hlen, nlen);
@@ -443,11 +443,11 @@ int main(void) {
         base64_encode_every_byte_everywhere(&alphabets[a]);
         base64_lines(&alphabets[a]);
     }
-    printf("exhaustive base64 (host %s): %ld checks\n", adf_kernels_backend(), checks);
+    printf("exhaustive base64 (host %s): %ld checks\n", aemi_kernels_backend(), checks);
     hex_every_byte_everywhere();
     percent_every_byte_everywhere();
     percent_long_counts();
     find_every_binary_string();
-    printf("exhaustive codecs (host %s): %ld checks, %ld failures\n", adf_kernels_backend(), checks, failures);
+    printf("exhaustive codecs (host %s): %ld checks, %ld failures\n", aemi_kernels_backend(), checks, failures);
     return failures != 0;
 }

@@ -18,7 +18,7 @@ its C at `-O2`.
 `scripts/bench-c-kernels.sh` builds `Benchmarks/CKernels`:
 
 - Kernels compile with the target's real release flags: **`-Os`**, read from SwiftPM's response file
-  for `adf_fold.c`, plus `strictCSettings` parsed from `Package.swift`.
+  for `aemi_fold.c`, plus `strictCSettings` parsed from `Package.swift`.
 - Each variant lives in its own translation unit behind a function pointer; outputs are consumed.
 - Baselines are the scalar references at `-Os`, `-O2`, and `-O2 -fno-vectorize -fno-slp-vectorize`;
   the previous NEON fold is rebuilt from `cd4d1c4^`.
@@ -45,7 +45,7 @@ except at 8 MiB, where p10 falls to 15–24 GB/s.
 | shipped NEON | 21–27 |
 | scalar, any setting (early exit: never vectorized) | 3.0–3.3 |
 
-At 64 bytes the dispatchers lose about half: fold 13 GB/s through `adf_fold_ascii` against 24 calling
+At 64 bytes the dispatchers lose about half: fold 13 GB/s through `aemi_fold_ascii` against 24 calling
 the NEON kernel directly; scan 9 against 13.
 
 ## What holds and what does not
@@ -61,6 +61,6 @@ the NEON kernel directly; scan 9 against 13.
 ## Consequences
 
 - The hand-written NEON kernels stay; their value is set by the `-Os` build, not by `-O2`.
-- Open: the dispatchers' per-call cost on short inputs (`adf_kernels_isa()` plus a switch across a
+- Open: the dispatchers' per-call cost on short inputs (`aemi_kernels_isa()` plus a switch across a
   translation unit) is a measured follow-up, not fixed here.
 - Kernel performance claims cite this harness and its output, not one-off probes.

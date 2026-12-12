@@ -14,7 +14,7 @@ public enum CryptoBackend: Int32, Sendable, CaseIterable {
 
     /// The backend that runs when this one is asked for.
     public var resolved: CryptoBackend {
-        CryptoBackend(rawValue: adf_crypto_resolve(rawValue)) ?? .scalar
+        CryptoBackend(rawValue: aemi_crypto_resolve(rawValue)) ?? .scalar
     }
 
     /// Whether this CPU runs this backend itself, rather than one below it.

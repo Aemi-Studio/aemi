@@ -20,8 +20,8 @@ extension AemiKernels {
     ) -> Int {
         guard count > 0 else { return 0 }
         if case .scalar = backend {
-            return unsafe adf_copy_until_control_or_any5_scalar(dst, src, count, n0, n1, n2, n3, n4)
+            return unsafe aemi_copy_until_control_or_any5_scalar(dst, src, count, n0, n1, n2, n3, n4)
         }
-        return unsafe adf_copy_until_control_or_any5(dst, src, count, n0, n1, n2, n3, n4)
+        return unsafe aemi_copy_until_control_or_any5(dst, src, count, n0, n1, n2, n3, n4)
     }
 }

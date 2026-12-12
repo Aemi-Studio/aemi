@@ -81,7 +81,7 @@ public enum ContentDigest {
     }
 
     /// Constant-time comparison of two equal-length byte sequences (returns `false` on length mismatch).
-    /// Delegates to `CAemiKernels/adf_ct_memeq` to prevent compiler branch-lowering side channels.
+    /// Delegates to `CAemiKernels/aemi_ct_memeq` to prevent compiler branch-lowering side channels.
     public static func constantTimeEqual(_ lhs: [UInt8], _ rhs: [UInt8]) -> Bool {
         AemiKernels.constantTimeEqual(lhs, rhs)
     }

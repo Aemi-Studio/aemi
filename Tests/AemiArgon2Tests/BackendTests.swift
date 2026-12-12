@@ -66,8 +66,8 @@ struct BackendTests {
             for withXor: Int32 in [0, 1] {
                 var expected = start
                 var actual = start
-                adf_argon2_block(&expected, prev, ref, withXor, CryptoBackend.scalar.rawValue)
-                adf_argon2_block(&actual, prev, ref, withXor, backend.rawValue)
+                aemi_argon2_block(&expected, prev, ref, withXor, CryptoBackend.scalar.rawValue)
+                aemi_argon2_block(&actual, prev, ref, withXor, backend.rawValue)
                 #expect(actual == expected)
             }
         }

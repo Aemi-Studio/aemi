@@ -12,65 +12,65 @@
 #include <stddef.h>
 
 // Include the REAL production C implementations directly for static helper visibility.
-#include "../../Sources/CAemiMLKEM/adf_mlkem_scalar.c"
-#include "../../Sources/CAemiAEAD/adf_aes_scalar.c"
-#include "../../Sources/CAemiAEAD/adf_chacha_scalar.c"
-#include "../../Sources/CAemiKernels/adf_ct.c"
+#include "../../Sources/CAemiMLKEM/aemi_mlkem_scalar.c"
+#include "../../Sources/CAemiAEAD/aemi_aes_scalar.c"
+#include "../../Sources/CAemiAEAD/aemi_chacha_scalar.c"
+#include "../../Sources/CAemiKernels/aemi_ct.c"
 
 // Stubs for CAemiCPU timing-safe scopes when verifying pure C logic under CBMC.
 #include <CAemiCPU.h>
-uint64_t adf_cpu_features(void) { return 0u; }
-adf_timing_token_t adf_cpu_timing_safe_begin(void) {
-    adf_timing_token_t tok = {0u};
+uint64_t aemi_cpu_features(void) { return 0u; }
+aemi_timing_token_t aemi_cpu_timing_safe_begin(void) {
+    aemi_timing_token_t tok = {0u};
     return tok;
 }
-void adf_cpu_timing_safe_end(adf_timing_token_t token) { (void)token; }
+void aemi_cpu_timing_safe_end(aemi_timing_token_t token) { (void)token; }
 
-// Include CPU-dispatch files (adf_mlkem_equal, adf_mlkem_cmov, adf_aead_equal, length guards).
-#include "../../Sources/CAemiMLKEM/adf_mlkem_cpu.c"
-#include "../../Sources/CAemiAEAD/adf_aead_cpu.c"
+// Include CPU-dispatch files (aemi_mlkem_equal, aemi_mlkem_cmov, aemi_aead_equal, length guards).
+#include "../../Sources/CAemiMLKEM/aemi_mlkem_cpu.c"
+#include "../../Sources/CAemiAEAD/aemi_aead_cpu.c"
 
 // Stub SIMD symbols referenced by resolved dispatch tables (CBMC verifies scalar + dispatch paths).
 #if defined(__aarch64__)
-void adf_mlkem_ntt_neon(int16_t r[256]) { adf_mlkem_ntt_scalar(r); }
-void adf_mlkem_invntt_neon(int16_t r[256]) { adf_mlkem_invntt_scalar(r); }
-void adf_mlkem_basemul_acc_neon(int16_t o[256], const int16_t a[256], const int16_t b[256], int acc) {
-    adf_mlkem_basemul_acc_scalar(o, a, b, acc);
+void aemi_mlkem_ntt_neon(int16_t r[256]) { aemi_mlkem_ntt_scalar(r); }
+void aemi_mlkem_invntt_neon(int16_t r[256]) { aemi_mlkem_invntt_scalar(r); }
+void aemi_mlkem_basemul_acc_neon(int16_t o[256], const int16_t a[256], const int16_t b[256], int acc) {
+    aemi_mlkem_basemul_acc_scalar(o, a, b, acc);
 }
-void adf_mlkem_poly_reduce_neon(int16_t r[256]) { adf_mlkem_poly_reduce_scalar(r); }
-void adf_mlkem_poly_tomont_neon(int16_t r[256]) { adf_mlkem_poly_tomont_scalar(r); }
-void adf_aes_encrypt_block_arm64(const adf_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]) {
-    adf_aes_encrypt_block_scalar(ctx, out, in);
+void aemi_mlkem_poly_reduce_neon(int16_t r[256]) { aemi_mlkem_poly_reduce_scalar(r); }
+void aemi_mlkem_poly_tomont_neon(int16_t r[256]) { aemi_mlkem_poly_tomont_scalar(r); }
+void aemi_aes_encrypt_block_arm64(const aemi_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]) {
+    aemi_aes_encrypt_block_scalar(ctx, out, in);
 }
-void adf_aes_ctr_arm64(const adf_aes_gcm_ctx_t *ctx, uint8_t *out, const uint8_t *in, size_t len, const uint8_t nonce[12], uint32_t ctr) {
-    adf_aes_ctr_scalar(ctx, out, in, len, nonce, ctr);
+void aemi_aes_ctr_arm64(const aemi_aes_gcm_ctx_t *ctx, uint8_t *out, const uint8_t *in, size_t len, const uint8_t nonce[12], uint32_t ctr) {
+    aemi_aes_ctr_scalar(ctx, out, in, len, nonce, ctr);
 }
-void adf_ghash_arm64(const adf_aes_gcm_ctx_t *ctx, uint8_t tag[16], const uint8_t *aad, size_t aad_len, const uint8_t *ct, size_t ct_len) {
-    adf_ghash_scalar(ctx, tag, aad, aad_len, ct, ct_len);
+void aemi_ghash_arm64(const aemi_aes_gcm_ctx_t *ctx, uint8_t tag[16], const uint8_t *aad, size_t aad_len, const uint8_t *ct, size_t ct_len) {
+    aemi_ghash_scalar(ctx, tag, aad, aad_len, ct, ct_len);
 }
-void adf_chacha20_xor_neon(uint8_t *out, const uint8_t *in, size_t len, const uint8_t key[32], const uint8_t nonce[12], uint32_t ctr) {
-    adf_chacha20_xor_scalar(out, in, len, key, nonce, ctr);
+void aemi_chacha20_xor_neon(uint8_t *out, const uint8_t *in, size_t len, const uint8_t key[32], const uint8_t nonce[12], uint32_t ctr) {
+    aemi_chacha20_xor_scalar(out, in, len, key, nonce, ctr);
 }
 #endif
 #if defined(__x86_64__)
-void adf_mlkem_ntt_x86(int16_t r[256]) { adf_mlkem_ntt_scalar(r); }
-void adf_mlkem_invntt_x86(int16_t r[256]) { adf_mlkem_invntt_scalar(r); }
-void adf_mlkem_basemul_acc_x86(int16_t o[256], const int16_t a[256], const int16_t b[256], int acc) {
-    adf_mlkem_basemul_acc_scalar(o, a, b, acc);
+void aemi_mlkem_ntt_x86(int16_t r[256]) { aemi_mlkem_ntt_scalar(r); }
+void aemi_mlkem_invntt_x86(int16_t r[256]) { aemi_mlkem_invntt_scalar(r); }
+void aemi_mlkem_basemul_acc_x86(int16_t o[256], const int16_t a[256], const int16_t b[256], int acc) {
+    aemi_mlkem_basemul_acc_scalar(o, a, b, acc);
 }
-void adf_mlkem_poly_reduce_x86(int16_t r[256]) { adf_mlkem_poly_reduce_scalar(r); }
-void adf_mlkem_poly_tomont_x86(int16_t r[256]) { adf_mlkem_poly_tomont_scalar(r); }
-void adf_aes_encrypt_block_x86(const adf_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]) {
-    adf_aes_encrypt_block_scalar(ctx, out, in);
+void aemi_mlkem_poly_reduce_x86(int16_t r[256]) { aemi_mlkem_poly_reduce_scalar(r); }
+void aemi_mlkem_poly_tomont_x86(int16_t r[256]) { aemi_mlkem_poly_tomont_scalar(r); }
+void aemi_aes_encrypt_block_x86(const aemi_aes_gcm_ctx_t *ctx, uint8_t out[16], const uint8_t in[16]) {
+    aemi_aes_encrypt_block_scalar(ctx, out, in);
 }
-void adf_aes_ctr_x86(const adf_aes_gcm_ctx_t *ctx, uint8_t *out, const uint8_t *in, size_t len, const uint8_t nonce[12], uint32_t ctr) {
-    adf_aes_ctr_scalar(ctx, out, in, len, nonce, ctr);
+void aemi_aes_ctr_x86(const aemi_aes_gcm_ctx_t *ctx, uint8_t *out, const uint8_t *in, size_t len, const uint8_t nonce[12], uint32_t ctr) {
+    aemi_aes_ctr_scalar(ctx, out, in, len, nonce, ctr);
 }
-void adf_ghash_x86(const adf_aes_gcm_ctx_t *ctx, uint8_t tag[16], const uint8_t *aad, size_t aad_len, const uint8_t *ct, size_t ct_len) {
-    adf_ghash_scalar(ctx, tag, aad, aad_len, ct, ct_len);
+void aemi_ghash_x86(const aemi_aes_gcm_ctx_t *ctx, uint8_t tag[16], const uint8_t *aad, size_t aad_len, const uint8_t *ct, size_t ct_len) {
+    aemi_ghash_scalar(ctx, tag, aad, aad_len, ct, ct_len);
 }
-void adf_chacha20_xor_x86(uint8_t *out, const uint8_t *in, size_t len, const uint8_t key[32], const uint8_t nonce[12], uint32_t ctr) {
-    adf_chacha20_xor_scalar(out, in, len, key, nonce, ctr);
+void aemi_chacha20_xor_x86(uint8_t *out, const uint8_t *in, size_t len, const uint8_t key[32], const uint8_t nonce[12], uint32_t ctr) {
+    aemi_chacha20_xor_scalar(out, in, len, key, nonce, ctr);
 }
 #endif
 
@@ -81,32 +81,32 @@ extern uint8_t nondet_uint8(void);
 extern uint32_t nondet_uint32(void);
 extern uint64_t nondet_uint64(void);
 
-// 1. Direct C verification of `adf_mlkem_mont_reduce` across all valid inputs.
+// 1. Direct C verification of `aemi_mlkem_mont_reduce` across all valid inputs.
 void harness_mlkem_mont_reduce(void) {
     int32_t a = nondet_int32();
     __CPROVER_assume(a > -1073741824 && a < 1073741824);  // |a| < 2^30
-    int16_t r = adf_mlkem_mont_reduce(a);
+    int16_t r = aemi_mlkem_mont_reduce(a);
     // Exact congruence: r * 2^16 == a (mod 3329)
     int64_t diff = (int64_t)r * 65536LL - (int64_t)a;
-    __CPROVER_assert(diff % 3329 == 0, "adf_mlkem_mont_reduce exact congruence mod 3329");
+    __CPROVER_assert(diff % 3329 == 0, "aemi_mlkem_mont_reduce exact congruence mod 3329");
     if (a >= -(32767 * 3329) && a <= (32767 * 3329)) {
-        __CPROVER_assert(r > -3329 && r < 3329, "adf_mlkem_mont_reduce output strictly within (-q, q)");
+        __CPROVER_assert(r > -3329 && r < 3329, "aemi_mlkem_mont_reduce output strictly within (-q, q)");
     }
 }
 
-// 2. Direct C verification of `adf_mlkem_barrett_reduce` and `csubq_canon` across ALL 65,536 int16.
+// 2. Direct C verification of `aemi_mlkem_barrett_reduce` and `csubq_canon` across ALL 65,536 int16.
 void harness_mlkem_barrett_and_csubq(void) {
     int16_t a = nondet_int16();
-    int16_t b = adf_mlkem_barrett_reduce(a);
-    __CPROVER_assert(b >= -1664 && b <= 1664, "adf_mlkem_barrett_reduce output within [-1664, 1664]");
-    __CPROVER_assert(((int32_t)b - (int32_t)a) % 3329 == 0, "adf_mlkem_barrett_reduce exact congruence");
+    int16_t b = aemi_mlkem_barrett_reduce(a);
+    __CPROVER_assert(b >= -1664 && b <= 1664, "aemi_mlkem_barrett_reduce output within [-1664, 1664]");
+    __CPROVER_assert(((int32_t)b - (int32_t)a) % 3329 == 0, "aemi_mlkem_barrett_reduce exact congruence");
 
     uint16_t c = csubq_canon(a);
     __CPROVER_assert(c < 3329u, "csubq_canon strictly in [0, 3328]");
     __CPROVER_assert(((int32_t)c - (int32_t)a) % 3329 == 0, "csubq_canon exact congruence");
 }
 
-// 3. Direct C verification of `adf_ct_memeq`, `adf_mlkem_equal`, `adf_aead_equal`, `adf_mlkem_cmov`.
+// 3. Direct C verification of `aemi_ct_memeq`, `aemi_mlkem_equal`, `aemi_aead_equal`, `aemi_mlkem_cmov`.
 void harness_ct_primitives(void) {
     uint8_t a[4], b[4], dst[4], src[4];
     for (int i = 0; i < 4; i++) {
@@ -117,16 +117,16 @@ void harness_ct_primitives(void) {
     }
     int eq_expected = (a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]) ? 1 : 0;
 
-    __CPROVER_assert(adf_ct_memeq(a, b, 4u) == eq_expected, "adf_ct_memeq exactness");
-    __CPROVER_assert(adf_mlkem_equal(a, b, 4u) == eq_expected, "adf_mlkem_equal exactness");
-    __CPROVER_assert(adf_aead_equal(a, b, 4u) == eq_expected, "adf_aead_equal exactness");
+    __CPROVER_assert(aemi_ct_memeq(a, b, 4u) == eq_expected, "aemi_ct_memeq exactness");
+    __CPROVER_assert(aemi_mlkem_equal(a, b, 4u) == eq_expected, "aemi_mlkem_equal exactness");
+    __CPROVER_assert(aemi_aead_equal(a, b, 4u) == eq_expected, "aemi_aead_equal exactness");
 
     uint8_t cond = nondet_uint8();
     uint8_t orig[4] = {dst[0], dst[1], dst[2], dst[3]};
-    adf_mlkem_cmov(dst, src, 4u, cond);
+    aemi_mlkem_cmov(dst, src, 4u, cond);
     for (int i = 0; i < 4; i++) {
         uint8_t want = (cond != 0u) ? src[i] : orig[i];
-        __CPROVER_assert(dst[i] == want, "adf_mlkem_cmov exactness");
+        __CPROVER_assert(dst[i] == want, "aemi_mlkem_cmov exactness");
     }
 }
 
@@ -187,9 +187,9 @@ void harness_poly1305_finish(void) {
 
 // 6. Direct C verification of AEAD NIST SP 800-38D & RFC 8439 max input length guards.
 void harness_aead_length_guards(void) {
-    adf_aes_gcm_ctx_t ctx;
+    aemi_aes_gcm_ctx_t ctx;
     ctx.rounds = 10u;
-    ctx.resolved_backend = ADF_AEAD_SCALAR;
+    ctx.resolved_backend = AEMI_AEAD_SCALAR;
     uint8_t nonce[12] = {0};
     uint8_t tag[16] = {0};
     uint8_t key[32] = {0};
@@ -199,40 +199,40 @@ void harness_aead_length_guards(void) {
 
     uint64_t gcm_pt = nondet_uint64();
     uint64_t gcm_aad = nondet_uint64();
-    __CPROVER_assume(gcm_pt > ADF_AES_GCM_MAX_PLAINTEXT_BYTES || gcm_aad > ADF_AES_GCM_MAX_AAD_BYTES);
+    __CPROVER_assume(gcm_pt > AEMI_AES_GCM_MAX_PLAINTEXT_BYTES || gcm_aad > AEMI_AES_GCM_MAX_AAD_BYTES);
     __CPROVER_assert(
-        adf_aes_gcm_seal(&ctx, nonce, dummy_aad, (size_t)gcm_aad, dummy_in, (size_t)gcm_pt, dummy_out, tag)
-            == ADF_AEAD_ERR_INPUT_TOO_LONG,
-        "adf_aes_gcm_seal rejects inputs past NIST SP 800-38D limit without touching buffers"
+        aemi_aes_gcm_seal(&ctx, nonce, dummy_aad, (size_t)gcm_aad, dummy_in, (size_t)gcm_pt, dummy_out, tag)
+            == AEMI_AEAD_ERR_INPUT_TOO_LONG,
+        "aemi_aes_gcm_seal rejects inputs past NIST SP 800-38D limit without touching buffers"
     );
     __CPROVER_assert(
-        adf_aes_gcm_open(&ctx, nonce, dummy_aad, (size_t)gcm_aad, dummy_in, (size_t)gcm_pt, tag, dummy_out)
-            == ADF_AEAD_ERR_INPUT_TOO_LONG,
-        "adf_aes_gcm_open rejects inputs past NIST SP 800-38D limit without touching buffers"
+        aemi_aes_gcm_open(&ctx, nonce, dummy_aad, (size_t)gcm_aad, dummy_in, (size_t)gcm_pt, tag, dummy_out)
+            == AEMI_AEAD_ERR_INPUT_TOO_LONG,
+        "aemi_aes_gcm_open rejects inputs past NIST SP 800-38D limit without touching buffers"
     );
 
     uint64_t cc_pt = nondet_uint64();
-    __CPROVER_assume(cc_pt > ADF_CHACHA20_MAX_PLAINTEXT_BYTES);
+    __CPROVER_assume(cc_pt > AEMI_CHACHA20_MAX_PLAINTEXT_BYTES);
     __CPROVER_assert(
-        adf_chacha20_poly1305_seal(key, nonce, dummy_aad, 0u, dummy_in, (size_t)cc_pt, dummy_out, tag, ADF_AEAD_SCALAR)
-            == ADF_AEAD_ERR_INPUT_TOO_LONG,
-        "adf_chacha20_poly1305_seal rejects inputs past RFC 8439 limit without touching buffers"
+        aemi_chacha20_poly1305_seal(key, nonce, dummy_aad, 0u, dummy_in, (size_t)cc_pt, dummy_out, tag, AEMI_AEAD_SCALAR)
+            == AEMI_AEAD_ERR_INPUT_TOO_LONG,
+        "aemi_chacha20_poly1305_seal rejects inputs past RFC 8439 limit without touching buffers"
     );
     __CPROVER_assert(
-        adf_chacha20_poly1305_open(key, nonce, dummy_aad, 0u, dummy_in, (size_t)cc_pt, tag, dummy_out, ADF_AEAD_SCALAR)
-            == ADF_AEAD_ERR_INPUT_TOO_LONG,
-        "adf_chacha20_poly1305_open rejects inputs past RFC 8439 limit without touching buffers"
+        aemi_chacha20_poly1305_open(key, nonce, dummy_aad, 0u, dummy_in, (size_t)cc_pt, tag, dummy_out, AEMI_AEAD_SCALAR)
+            == AEMI_AEAD_ERR_INPUT_TOO_LONG,
+        "aemi_chacha20_poly1305_open rejects inputs past RFC 8439 limit without touching buffers"
     );
 }
 
-// 7. Direct C verification of FIPS 203 §7.2 `adf_mlkem_poly_frombytes_checked`.
+// 7. Direct C verification of FIPS 203 §7.2 `aemi_mlkem_poly_frombytes_checked`.
 void harness_mlkem_frombytes_checked(void) {
     uint8_t enc[384];
     int16_t coeffs[256];
     for (size_t i = 0u; i < 384u; i++) {
         enc[i] = nondet_uint8();
     }
-    int ok = adf_mlkem_poly_frombytes_checked(coeffs, enc);
+    int ok = aemi_mlkem_poly_frombytes_checked(coeffs, enc);
 
     // Check an arbitrary symbolic pair i in [0, 127]: if either 12-bit coeff >= 3329, ok MUST be 0;
     // and if ok == 1, EVERY decoded coeff is strictly in [0, 3328].
@@ -262,48 +262,48 @@ void harness_mlkem_compress_all(void) {
     uint32_t x = (uint32_t)csubq_canon(a0);
     __CPROVER_assert(x < 3329u, "canonical x < q");
 
-    // d = 1 (adf_mlkem_poly_tomsg)
+    // d = 1 (aemi_mlkem_poly_tomsg)
     uint8_t msg[32];
-    adf_mlkem_poly_tomsg(msg, a);
+    aemi_mlkem_poly_tomsg(msg, a);
     uint32_t ref1 = (((x << 1u) + 1664u) / 3329u) & 1u;
     __CPROVER_assert((msg[0] & 1u) == ref1, "Compress_1 exact match with FIPS 203");
 
-    // d = 4 (adf_mlkem_poly_compress_d4 + decompress_d4)
+    // d = 4 (aemi_mlkem_poly_compress_d4 + decompress_d4)
     uint8_t c4[128];
     int16_t r4[256];
-    adf_mlkem_poly_compress_d4(c4, a);
+    aemi_mlkem_poly_compress_d4(c4, a);
     uint32_t ref4 = (((x << 4u) + 1664u) / 3329u) & 0x0fu;
     __CPROVER_assert((c4[0] & 0x0fu) == ref4, "Compress_4 exact match with FIPS 203");
-    adf_mlkem_poly_decompress_d4(r4, c4);
+    aemi_mlkem_poly_decompress_d4(r4, c4);
     __CPROVER_assert(r4[0] >= 0 && r4[0] < 3329, "Decompress_4 in [0, q-1]");
 
-    // d = 5 (adf_mlkem_poly_compress_d5 + decompress_d5)
+    // d = 5 (aemi_mlkem_poly_compress_d5 + decompress_d5)
     uint8_t c5[160];
     int16_t r5[256];
-    adf_mlkem_poly_compress_d5(c5, a);
+    aemi_mlkem_poly_compress_d5(c5, a);
     uint32_t ref5 = (((x << 5u) + 1664u) / 3329u) & 0x1fu;
     __CPROVER_assert((c5[0] & 0x1fu) == ref5, "Compress_5 exact match with FIPS 203");
-    adf_mlkem_poly_decompress_d5(r5, c5);
+    aemi_mlkem_poly_decompress_d5(r5, c5);
     __CPROVER_assert(r5[0] >= 0 && r5[0] < 3329, "Decompress_5 in [0, q-1]");
 
-    // d = 10 (adf_mlkem_poly_compress_d10 + decompress_d10)
+    // d = 10 (aemi_mlkem_poly_compress_d10 + decompress_d10)
     uint8_t c10[320];
     int16_t r10[256];
-    adf_mlkem_poly_compress_d10(c10, a);
+    aemi_mlkem_poly_compress_d10(c10, a);
     uint32_t got10 = ((uint32_t)c10[0] | ((uint32_t)c10[1] << 8u)) & 0x3ffu;
     uint32_t ref10 = (uint32_t)(((((uint64_t)x << 10u) + 1664ULL) / 3329ULL) & 0x3ffULL);
     __CPROVER_assert(got10 == ref10, "Compress_10 exact match with FIPS 203");
-    adf_mlkem_poly_decompress_d10(r10, c10);
+    aemi_mlkem_poly_decompress_d10(r10, c10);
     __CPROVER_assert(r10[0] >= 0 && r10[0] < 3329, "Decompress_10 in [0, q-1]");
 
-    // d = 11 (adf_mlkem_poly_compress_d11 + decompress_d11)
+    // d = 11 (aemi_mlkem_poly_compress_d11 + decompress_d11)
     uint8_t c11[352];
     int16_t r11[256];
-    adf_mlkem_poly_compress_d11(c11, a);
+    aemi_mlkem_poly_compress_d11(c11, a);
     uint32_t got11 = ((uint32_t)c11[0] | ((uint32_t)c11[1] << 8u)) & 0x7ffu;
     uint32_t ref11 = (uint32_t)(((((uint64_t)x << 11u) + 1664ULL) / 3329ULL) & 0x7ffULL);
     __CPROVER_assert(got11 == ref11, "Compress_11 exact match with FIPS 203");
-    adf_mlkem_poly_decompress_d11(r11, c11);
+    aemi_mlkem_poly_decompress_d11(r11, c11);
     __CPROVER_assert(r11[0] >= 0 && r11[0] < 3329, "Decompress_11 in [0, q-1]");
 }
 
@@ -348,9 +348,9 @@ void harness_mlkem_decaps_selector(void) {
         k_bar[i] = nondet_uint8();
         out[i] = k_real[i];
     }
-    // Exact FIPS 203 §7.3 implicit rejection sequence from adf_mlkem_decaps:
-    int fail = 1 - adf_mlkem_equal(ct, cmp_ct, sizeof(ct));
-    adf_mlkem_cmov(out, k_bar, sizeof(out), (uint8_t)fail);
+    // Exact FIPS 203 §7.3 implicit rejection sequence from aemi_mlkem_decaps:
+    int fail = 1 - aemi_mlkem_equal(ct, cmp_ct, sizeof(ct));
+    aemi_mlkem_cmov(out, k_bar, sizeof(out), (uint8_t)fail);
 
     int all_eq = 1;
     for (int i = 0; i < 8; i++) {

@@ -2,7 +2,7 @@
 ---
 name: scan-neon-loop-overread
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_neon_scan.h
+file: Sources/CAemiKernels/aemi_neon_scan.h
 old:
     for (; i + 64 <= len; i += 64) {
 new:
@@ -10,15 +10,15 @@ new:
 ---
 name: scan-neon-tail-misplaced
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_neon_scan.h
+file: Sources/CAemiKernels/aemi_neon_scan.h
 old:
-return bits != 0 ? len - 16 + adf_neon_first_lane(bits) : len;
+return bits != 0 ? len - 16 + aemi_neon_first_lane(bits) : len;
 new:
-return bits != 0 ? len - 15 + adf_neon_first_lane(bits) : len;
+return bits != 0 ? len - 15 + aemi_neon_first_lane(bits) : len;
 ---
 name: scan-neon-short-lane-split
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_neon_scan.h
+file: Sources/CAemiKernels/aemi_neon_scan.h
 old:
 return lane < 8 ? lane : len - 8 + (lane - 8);
 new:
@@ -26,7 +26,7 @@ return lane < 8 ? lane : len - 8 + (lane - 9);
 ---
 name: scan-disallowed-threshold
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_scan.c
+file: Sources/CAemiKernels/aemi_scan.c
 old:
 return min_allowed > 0x80 ? 0x80 : min_allowed;
 new:
@@ -34,7 +34,7 @@ return min_allowed;
 ---
 name: scan-disallowed-del
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_scan.c
+file: Sources/CAemiKernels/aemi_scan.c
 old:
 if (b == 0x7F) {
 new:
@@ -42,7 +42,7 @@ if (b == 0x7E) {
 ---
 name: utf8-neon-incomplete-at-block-end
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_utf8.c
+file: Sources/CAemiKernels/aemi_utf8.c
 old:
 prevIncomplete = vqsubq_u8(input, maxInc);
 new:
@@ -50,7 +50,7 @@ prevIncomplete = zero;
 ---
 name: fold-sse2-range
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_fold.c
+file: Sources/CAemiKernels/aemi_fold.c
 old:
 const __m128i vLim = _mm_set1_epi8(25);
 new:
@@ -58,7 +58,7 @@ const __m128i vLim = _mm_set1_epi8(26);
 ---
 name: crc-words-tail
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_crc32c.c
+file: Sources/CAemiKernels/aemi_crc32c.c
 old:
 crc = __crc32cw(crc, word);
 new:
@@ -66,7 +66,7 @@ crc = __crc32cw(crc, word ^ 1u);
 ---
 name: crc-fold-constant
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_crc32c.c
+file: Sources/CAemiKernels/aemi_crc32c.c
 old:
 const poly64_t k0 = 0x6992cea2u, k1 = 0x0d3b6092u;
 new:
@@ -74,7 +74,7 @@ const poly64_t k0 = 0x6992cea3u, k1 = 0x0d3b6092u;
 ---
 name: bitcount-neon-overread
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_numeric.c
+file: Sources/CAemiKernels/aemi_numeric.c
 old:
 for (; i + 64 <= blockEnd; i += 64) {
 new:
@@ -82,7 +82,7 @@ for (; i + 48 <= blockEnd; i += 64) {
 ---
 name: hamming-neon-or
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_numeric.c
+file: Sources/CAemiKernels/aemi_numeric.c
 old:
 uint8x16_t x = veorq_u8(vld1q_u8(a + i), vld1q_u8(b + i));
 new:
@@ -90,7 +90,7 @@ uint8x16_t x = vorrq_u8(vld1q_u8(a + i), vld1q_u8(b + i));
 ---
 name: utf16-word-mask
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_utf16.c
+file: Sources/CAemiKernels/aemi_utf16.c
 old:
 if ((word & 0xFF80FF80FF80FF80u) == 0) {
 new:
@@ -98,7 +98,7 @@ if ((word & 0xFF00FF00FF00FF00u) == 0) {
 ---
 name: set-neon-nibble
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_set.c
+file: Sources/CAemiKernels/aemi_set.c
 old:
 vandq_u8(v, vdupq_n_u8(0x0F))
 new:
@@ -106,7 +106,7 @@ vandq_u8(v, vdupq_n_u8(0x1F))
 ---
 name: date-gregorian-leap
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_date.c
+file: Sources/CAemiKernels/aemi_date.c
 old:
 ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)
 new:
@@ -114,7 +114,7 @@ new:
 ---
 name: date-julian-offset
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_date.c
+file: Sources/CAemiKernels/aemi_date.c
 old:
 common - 32083
 new:
@@ -122,7 +122,7 @@ common - 32082
 ---
 name: pairset-neon-tail-overread
 check: bash Scripts/pair-set-check.sh
-file: Sources/CAemiKernels/adf_teddy.c
+file: Sources/CAemiKernels/aemi_teddy.c
 old:
     while (i + 17 <= len) {
         uint8x16_t c = candidates_neon(&t, h + i);
@@ -132,7 +132,7 @@ new:
 ---
 name: pairset-neon-second-block
 check: bash Scripts/pair-set-check.sh
-file: Sources/CAemiKernels/adf_teddy.c
+file: Sources/CAemiKernels/aemi_teddy.c
 old:
 if (vmaxvq_u8(c1) != 0) return i + 16 + first_lane(c1);
 new:
@@ -140,7 +140,7 @@ if (vmaxvq_u8(c1) != 0) return i + 17 + first_lane(c1);
 ---
 name: scan-avx2-string-stop-high
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_scan.c
+file: Sources/CAemiKernels/aemi_scan.c
 old:
         __m256i stop = _mm256_or_si256(_mm256_or_si256(isCtrl, isHigh), _mm256_or_si256(isQ, isE));
 new:
@@ -148,7 +148,7 @@ new:
 ---
 name: utf8-sse-incomplete-at-block-end
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_utf8.c
+file: Sources/CAemiKernels/aemi_utf8.c
 old:
 prevIncomplete = _mm_subs_epu8(input, maxInc);
 new:
@@ -156,7 +156,7 @@ prevIncomplete = _mm_setzero_si128();
 ---
 name: crc-sse42-byte-tail
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_crc32c.c
+file: Sources/CAemiKernels/aemi_crc32c.c
 old:
         narrow = _mm_crc32_u8(narrow, *buf);
 new:
@@ -164,7 +164,7 @@ new:
 ---
 name: pairset-ssse3-lane-mask
 check: bash Scripts/pair-set-check.sh
-file: Sources/CAemiKernels/adf_teddy.c
+file: Sources/CAemiKernels/aemi_teddy.c
 old:
     return (~(unsigned)_mm_movemask_epi8(_mm_cmpeq_epi8(c, _mm_setzero_si128()))) & 0xFFFFu;
 new:
@@ -172,7 +172,7 @@ new:
 ---
 name: not-set-neon-inverted
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_set.c
+file: Sources/CAemiKernels/aemi_set.c
 old:
 return vceqzq_u8(vandq_u8(low, high));  // 0xFF where the two share no bit: not in the set
 new:
@@ -180,7 +180,7 @@ return vtstq_u8(low, high);  // 0xFF where the two share no bit: not in the set
 ---
 name: not-set-scalar-tail-off-by-one
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_set.c
+file: Sources/CAemiKernels/aemi_set.c
 old:
         if (!(lo[buf[i] & 15] & hi[buf[i] >> 4])) {
 new:
@@ -188,7 +188,7 @@ new:
 ---
 name: positions-neon-room-check
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_positions.c
+file: Sources/CAemiKernels/aemi_positions.c
 old:
     for (; i + 64 <= len && cap - n >= 64; i += 64) {  // buf[i ..< i + 64] is inside the input
 new:
@@ -196,7 +196,7 @@ new:
 ---
 name: positions-neon-lane-offset
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_positions.c
+file: Sources/CAemiKernels/aemi_positions.c
 old:
                 out[n++] = base + (uint32_t)(i + 16 * (size_t)k + (shift >> 2));
 new:
@@ -204,7 +204,7 @@ new:
 ---
 name: positions-tail-consumed
 check: KERNELS="kernels_exhaustive" bash Scripts/kernels-check.sh
-file: Sources/CAemiKernels/adf_positions.c
+file: Sources/CAemiKernels/aemi_positions.c
 old:
             if (n == cap) break;
             out[n++] = base + (uint32_t)i;

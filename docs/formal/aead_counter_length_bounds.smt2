@@ -5,6 +5,7 @@
 ;   2. AES-GCM: counter starts at 2 and NEVER wraps to 0 or collides with J0 = 1
 ;   3. AES-GCM: len * 8 and aad_len * 8 NEVER overflow uint64_t
 ;   4. ChaCha20-Poly1305: counter starts at 1 and NEVER wraps to 0 (the Poly1305 OTK block).
+; expect: sat unsat
 (set-logic QF_BV)
 (declare-const gcm_len (_ BitVec 64))
 (declare-const gcm_aad (_ BitVec 64))

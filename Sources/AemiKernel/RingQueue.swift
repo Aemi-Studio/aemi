@@ -32,9 +32,24 @@ public struct RingQueue<Element> {
         value <= 1 ? 1 : 1 << (Int.bitWidth - (value - 1).leadingZeroBitCount)
     }
 
+    /// Computes a power-of-two ring slot index safely within `0 ... mask`.
+    /// @fc:proof realizes smt2:ringSlot
+    /// @fc:spec requires: head >= 0
+    /// @fc:spec requires: offset >= 0
+    /// @fc:spec requires: mask >= 0
+    /// @fc:spec requires: head <= 1000000000
+    /// @fc:spec requires: offset <= 1000000000
+    /// @fc:spec requires: mask <= 1000000000
+    /// @fc:spec ensures: result >= 0
+    /// @fc:spec ensures: result <= mask
+    @inlinable
+    public static func ringSlot(head: Int, offset: Int, mask: Int) -> Int {
+        (head + offset) & mask
+    }
+
     /// The slot holding the element `offset` places from the front.
     @inlinable
-    func slot(_ offset: Int) -> Int { (head + offset) & (slots.count - 1) }
+    func slot(_ offset: Int) -> Int { Self.ringSlot(head: head, offset: offset, mask: slots.count - 1) }
 
     /// Adds `element` at the back.
     @inlinable

@@ -253,6 +253,7 @@ let package = Package(
                 "AemiKernel", "AemiKernels", "AemiIO", "AemiText", "AemiUnicode", "AemiMetrics",
                 "AemiProcess", "AemiRuntime"
             ],
+            path: "Sources/AemiFoundation",
             swiftSettings: strictSettings,
             plugins: libraryBuildPlugins
         ),
@@ -369,6 +370,7 @@ let package = Package(
         .testTarget(
             name: "AemiTests",
             dependencies: ["Aemi"],
+            path: "Tests/AemiFoundationTests",
             swiftSettings: strictSettings
         ),
         .testTarget(

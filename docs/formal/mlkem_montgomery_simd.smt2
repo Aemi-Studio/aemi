@@ -5,6 +5,7 @@
 ;   2. ARM64 NEON 5-insn vhsubq_s16(sqdmulh(a,b), sqdmulh(t,q)) == scalar_res BIT-FOR-BIT
 ;   3. x86-64 AVX2 (mulhi(a,b) - mulhi(t,q)) == scalar_res BIT-FOR-BIT
 ;   4. Whenever |p| <= 32767 * 3329: -3329 < scalar_res < 3329.
+; expect: sat unsat
 (set-logic QF_BV)
 (declare-const p (_ BitVec 32))
 (assert (bvslt (bvneg (_ bv1073741824 32)) p))

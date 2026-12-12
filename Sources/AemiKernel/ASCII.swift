@@ -3,15 +3,36 @@
 /// (e.g. URLBuilder's component validation). Consolidates the inline byte ranges scattered through
 /// AemiJSON with URLBuilder's `Character` helpers.
 public enum ASCII {
+    /// @fc:proof realizes smt2:isDigit
+    /// @fc:spec ensures: implies(result, b >= 48 && b <= 57)
+    /// @fc:spec ensures: implies(b < 48 || b > 57, !result)
     @inlinable public static func isDigit(_ b: UInt8) -> Bool { b >= 0x30 && b <= 0x39 }
-    @inlinable public static func isUppercase(_ b: UInt8) -> Bool { b >= 0x41 && b <= 0x5A }
-    @inlinable public static func isLowercase(_ b: UInt8) -> Bool { b >= 0x61 && b <= 0x7A }
-    @inlinable public static func isAlpha(_ b: UInt8) -> Bool { isUppercase(b) || isLowercase(b) }
-    @inlinable public static func isAlphanumeric(_ b: UInt8) -> Bool { isAlpha(b) || isDigit(b) }
 
+    /// @fc:proof realizes smt2:isUppercase
+    /// @fc:spec ensures: implies(result, b >= 65 && b <= 90)
+    /// @fc:spec ensures: implies(b < 65 || b > 90, !result)
+    @inlinable public static func isUppercase(_ b: UInt8) -> Bool { b >= 0x41 && b <= 0x5A }
+
+    /// @fc:proof realizes smt2:isLowercase
+    /// @fc:spec ensures: implies(result, b >= 97 && b <= 122)
+    /// @fc:spec ensures: implies(b < 97 || b > 122, !result)
+    @inlinable public static func isLowercase(_ b: UInt8) -> Bool { b >= 0x61 && b <= 0x7A }
+
+    /// @fc:proof realizes smt2:isAlpha
+    /// @fc:spec ensures: implies(result, (b >= 65 && b <= 90) || (b >= 97 && b <= 122))
+    @inlinable public static func isAlpha(_ b: UInt8) -> Bool { (b >= 0x41 && b <= 0x5A) || (b >= 0x61 && b <= 0x7A) }
+
+    /// @fc:proof realizes smt2:isAlphanumeric
+    /// @fc:spec ensures: implies(result, (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122))
+    @inlinable public static func isAlphanumeric(_ b: UInt8) -> Bool {
+        (b >= 0x41 && b <= 0x5A) || (b >= 0x61 && b <= 0x7A) || (b >= 0x30 && b <= 0x39)
+    }
+
+    /// @fc:proof realizes smt2:isHexDigit
+    /// @fc:spec ensures: implies(result, (b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102))
     @inlinable
     public static func isHexDigit(_ b: UInt8) -> Bool {
-        isDigit(b) || (b >= 0x41 && b <= 0x46) || (b >= 0x61 && b <= 0x66)
+        (b >= 0x30 && b <= 0x39) || (b >= 0x41 && b <= 0x46) || (b >= 0x61 && b <= 0x66)
     }
 
     /// RFC 3986 §2.2 sub-delimiters: `! $ & ' ( ) * + , ; =`.

@@ -13,6 +13,7 @@ public enum XORNonceSequencerError: Error, Sendable, Equatable {
 ///
 /// The static 12-byte IV is held inside an `mlock`-pinned ``SecretBox`` that wipes automatically
 /// when released and redacts itself from `String(describing:)`.
+/// @fc:proof realizes smt2:aead_counter_length_bounds
 public struct XORNonceSequencer: Sendable, CustomStringConvertible, CustomDebugStringConvertible {
     /// Exact IV & nonce byte length (96 bits).
     public static let nonceByteCount = 12
@@ -33,9 +34,31 @@ public struct XORNonceSequencer: Sendable, CustomStringConvertible, CustomDebugS
     /// Redacted debug description (never exposes IV bytes).
     public var debugDescription: String { description }
 
+    /// @fc:proof realizes smt2:rotationThreshold
+    /// @fc:spec ensures: result <= limit
+    /// @fc:spec ensures: implies(margin <= limit, result + margin == limit)
+    /// @fc:spec ensures: implies(margin > limit, result == 0)
+    public static func rotationThreshold(limit: UInt64, margin: UInt64) -> UInt64 {
+        limit >= margin ? limit - margin : 0
+    }
+
+    /// @fc:proof realizes smt2:clampedSequenceLimit
+    /// @fc:spec ensures: result < 18446744073709551615
+    /// @fc:spec ensures: result <= requested
+    public static func clampedSequenceLimit(_ requested: UInt64) -> UInt64 {
+        requested < (UInt64.max - 1) ? requested : (UInt64.max - 1)
+    }
+
+    /// @fc:proof realizes smt2:isValidIVLength
+    /// @fc:spec ensures: implies(result, count == 12)
+    /// @fc:spec ensures: implies(count != 12, !result)
+    public static func isValidIVLength(_ count: Int) -> Bool {
+        count == 12
+    }
+
     /// Whether the sequence counter has entered the proactive key-update window.
     public var needsRotation: Bool {
-        let threshold = sequenceLimit >= rotationMargin ? sequenceLimit - rotationMargin : 0
+        let threshold = Self.rotationThreshold(limit: sequenceLimit, margin: rotationMargin)
         return sequenceNumber >= threshold
     }
 

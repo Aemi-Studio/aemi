@@ -7,7 +7,25 @@ internal import CAemiMLKEM
 /// external cryptographic library dependencies. Secret-bearing operations run inside `PSTATE.DIT`
 /// timing-safe scopes, avoid secret-dependent branches/divisions, and wipe stack & private-key
 /// memory when released.
+/// @fc:proof realizes smt2:mlkem_montgomery_simd
+/// @fc:proof realizes smt2:mlkem_barrett_canon
 public enum MLKEM {
+    /// @fc:proof realizes smt2:isValidMLKEMRank
+    /// @fc:spec ensures: implies(result, rank >= 2 && rank <= 4)
+    /// @fc:spec ensures: implies(rank < 2 || rank > 4, !result)
+    public static func isValidMLKEMRank(_ rank: Int) -> Bool {
+        rank == 2 || rank == 3 || rank == 4
+    }
+
+    /// FIPS 203 encapsulation key byte length (`384 * k + 32`: 800, 1184, 1568).
+    /// @fc:proof realizes smt2:encapsulationKeyLength
+    /// @fc:spec requires: rank == 2 || rank == 3 || rank == 4
+    /// @fc:spec ensures: result >= 800
+    /// @fc:spec ensures: result <= 1568
+    /// @fc:spec ensures: result == rank * 384 + 32
+    public static func encapsulationKeyLength(rank: Int) -> Int {
+        rank * 384 + 32
+    }
     /// FIPS 203 parameter set.
     public enum Variant: Int32, Sendable, CaseIterable, Equatable {
         /// NIST security category 1 (`k = 2`, 800 B encapsulation key, 768 B ciphertext).

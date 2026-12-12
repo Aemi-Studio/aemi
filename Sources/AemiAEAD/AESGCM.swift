@@ -5,7 +5,14 @@ internal import CAemiAEAD
 /// Pre-expands the round keys and GHASH `H^1..H^4` powers once in ``Key``, avoiding per-packet key
 /// expansion and Swift generic boxing on TLS 1.3 and QUIC hot paths. All secret key schedules are
 /// wiped when ``Key`` is deallocated.
+/// @fc:proof realizes smt2:aead_counter_length_bounds
 public enum AESGCM {
+    /// @fc:proof realizes smt2:isValidAESKeyLength
+    /// @fc:spec ensures: implies(result, count == 16 || count == 32)
+    /// @fc:spec ensures: implies(count != 16 && count != 32, !result)
+    public static func isValidAESKeyLength(_ count: Int) -> Bool {
+        count == 16 || count == 32
+    }
     /// Sealed ciphertext and 16-byte authentication tag.
     public struct SealedBox: Sendable, Equatable {
         public let ciphertext: [UInt8]

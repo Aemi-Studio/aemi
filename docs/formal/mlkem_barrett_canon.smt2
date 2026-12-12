@@ -4,6 +4,7 @@
 ;   1. barrett_scalar(a) == a (mod 3329) and |barrett_scalar(a)| <= 1664
 ;   2. barrett_neon(a) == barrett_avx2(a) == barrett_scalar(a) BIT-FOR-BIT
 ;   3. csubq_canon(a) in [0, 3328] and csubq_canon(a) == a (mod 3329).
+; expect: sat unsat
 (set-logic QF_BV)
 (declare-const a (_ BitVec 16))
 (define-fun s32 ((x (_ BitVec 16))) (_ BitVec 32) ((_ sign_extend 16) x))

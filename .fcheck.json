@@ -1,0 +1,27 @@
+{
+  "proofs": {
+    "smt2": {
+      "paths": ["Proofs/smt", "docs/formal"],
+      "solver": "aemiformal",
+      "verify": true
+    },
+    "require": [
+      "smt2:aead_counter_length_bounds",
+      "smt2:clampedSequenceLimit",
+      "smt2:encapsulationKeyLength",
+      "smt2:isAlpha",
+      "smt2:isAlphanumeric",
+      "smt2:isDigit",
+      "smt2:isHexDigit",
+      "smt2:isLowercase",
+      "smt2:isUppercase",
+      "smt2:isValidAESKeyLength",
+      "smt2:isValidIVLength",
+      "smt2:isValidMLKEMRank",
+      "smt2:mlkem_barrett_canon",
+      "smt2:mlkem_montgomery_simd",
+      "smt2:ringSlot",
+      "smt2:rotationThreshold"
+    ]
+  }
+}

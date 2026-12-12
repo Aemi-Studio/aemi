@@ -1,0 +1,181 @@
+{
+  "allowedAxioms" : [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "citations" : [
+    {
+      "codeFingerprint" : "9ed8b96de4742ff0540c538cc9a2bebc2f10421e910178432de30c448496f427",
+      "declaration" : "AESGCM",
+      "line" : 8,
+      "path" : "Sources/AemiAEAD/AESGCM.swift",
+      "reference" : "smt2:aead_counter_length_bounds",
+      "role" : "realizes",
+      "statementFingerprint" : "ccbbb08609cd3c318fc14b77038400f5469a65949944373b71dc7756f006d97f"
+    },
+    {
+      "codeFingerprint" : "7ac9bfef100a0ebae370fa1107027dd8b87816c183f5ea9c1d8d244a6b0d588d",
+      "declaration" : "AESGCM.isValidAESKeyLength(_:)",
+      "line" : 10,
+      "path" : "Sources/AemiAEAD/AESGCM.swift",
+      "reference" : "smt2:isValidAESKeyLength",
+      "role" : "realizes",
+      "statementFingerprint" : "b56132d5f2a84a3801a5bf468b3593dd8a87bb98c66b37447c44b959ce9ac45b"
+    },
+    {
+      "codeFingerprint" : "a138304a6c1cbbb8177716c95d127902d3982ed12542908100d437400a6d4ffb",
+      "declaration" : "XORNonceSequencer",
+      "line" : 16,
+      "path" : "Sources/AemiAEAD/XORNonceSequencer.swift",
+      "reference" : "smt2:aead_counter_length_bounds",
+      "role" : "realizes",
+      "statementFingerprint" : "ccbbb08609cd3c318fc14b77038400f5469a65949944373b71dc7756f006d97f"
+    },
+    {
+      "codeFingerprint" : "3c1a2d9897f5298dcc1320cc1defe45361b38dbc1e93af93068419b7d7abcb38",
+      "declaration" : "XORNonceSequencer.rotationThreshold(limit:margin:)",
+      "line" : 37,
+      "path" : "Sources/AemiAEAD/XORNonceSequencer.swift",
+      "reference" : "smt2:rotationThreshold",
+      "role" : "realizes",
+      "statementFingerprint" : "33339ccd5703db90cc1f1e6a4da606fe2242e95cf9c8998d1fb16f3464d2dd76"
+    },
+    {
+      "codeFingerprint" : "e1a1938c5d665655f3c323c9f5feca70a917f5054b371456f8b92960bc631d29",
+      "declaration" : "XORNonceSequencer.clampedSequenceLimit(_:)",
+      "line" : 45,
+      "path" : "Sources/AemiAEAD/XORNonceSequencer.swift",
+      "reference" : "smt2:clampedSequenceLimit",
+      "role" : "realizes",
+      "statementFingerprint" : "1fc4051c27129f4f5c9026738dfee36014b1897c4f25a1465f060785e991dae5"
+    },
+    {
+      "codeFingerprint" : "6e57455884ccd947685dcf144b450ad149140a07b694ef3f50d99d9ceda1cb08",
+      "declaration" : "XORNonceSequencer.isValidIVLength(_:)",
+      "line" : 52,
+      "path" : "Sources/AemiAEAD/XORNonceSequencer.swift",
+      "reference" : "smt2:isValidIVLength",
+      "role" : "realizes",
+      "statementFingerprint" : "b75f8f05c491ec21983ffab6096029b56097499c27e648c60da7a95eab5da49b"
+    },
+    {
+      "codeFingerprint" : "2978be573ef879ab136875d8bc681ed6d2ada9601e45ec94b04daa4e18e71a83",
+      "declaration" : "ASCII.isDigit(_:)",
+      "line" : 6,
+      "path" : "Sources/AemiKernel/ASCII.swift",
+      "reference" : "smt2:isDigit",
+      "role" : "realizes",
+      "statementFingerprint" : "464822e3cc7d56244fa018b4dd11e2600654b949372701008b8323f4f2973f03"
+    },
+    {
+      "codeFingerprint" : "8162a15ee6a83cc19bc5a2d44204329229518b5529522efad02d7465b8ea1fba",
+      "declaration" : "ASCII.isUppercase(_:)",
+      "line" : 11,
+      "path" : "Sources/AemiKernel/ASCII.swift",
+      "reference" : "smt2:isUppercase",
+      "role" : "realizes",
+      "statementFingerprint" : "3c6439ee8d2216dbcbc735bdaa4c3cae8de241f70f17aaf48eeae7d2290f4ce6"
+    },
+    {
+      "codeFingerprint" : "3db76a0fb110ab40bf1cd61fc2c93c0759e1bda9551d371938d5dd372ac08387",
+      "declaration" : "ASCII.isLowercase(_:)",
+      "line" : 16,
+      "path" : "Sources/AemiKernel/ASCII.swift",
+      "reference" : "smt2:isLowercase",
+      "role" : "realizes",
+      "statementFingerprint" : "074bfe73d0d317f5c3f295dd16325f77631914055ea8c6f1885cc15a3413b0eb"
+    },
+    {
+      "codeFingerprint" : "c9a345e8798cb37bbdd92f5397e499232d1026868d61303d530471c6617f3d93",
+      "declaration" : "ASCII.isAlpha(_:)",
+      "line" : 21,
+      "path" : "Sources/AemiKernel/ASCII.swift",
+      "reference" : "smt2:isAlpha",
+      "role" : "realizes",
+      "statementFingerprint" : "434b3aac7642657c77573474a3a64ff596f35b20a0ff56fc148d4d60b5ed561e"
+    },
+    {
+      "codeFingerprint" : "cd2eaad67967b36c032ea984766ab0f38cf997517c811569cc0fd7de01704b53",
+      "declaration" : "ASCII.isAlphanumeric(_:)",
+      "line" : 25,
+      "path" : "Sources/AemiKernel/ASCII.swift",
+      "reference" : "smt2:isAlphanumeric",
+      "role" : "realizes",
+      "statementFingerprint" : "6a52fd55c8b1c767c7f37895b612c28d06bc8e6c40b83690de3e23d26a0edf67"
+    },
+    {
+      "codeFingerprint" : "31dd30ffe06838ea24c6d63c9f62ac958337c0b62f4d183a4d48d1f14bc68c32",
+      "declaration" : "ASCII.isHexDigit(_:)",
+      "line" : 31,
+      "path" : "Sources/AemiKernel/ASCII.swift",
+      "reference" : "smt2:isHexDigit",
+      "role" : "realizes",
+      "statementFingerprint" : "97bccf3848c85b172ac32e7df8f3a6b6867e628ca156631e02a6ed95db60a961"
+    },
+    {
+      "codeFingerprint" : "8507a2f0e4198f0dd2b61be9218cbfa41a58bb06451d66bc86a932a1d27e27a4",
+      "declaration" : "RingQueue.ringSlot(head:offset:mask:)",
+      "line" : 36,
+      "path" : "Sources/AemiKernel/RingQueue.swift",
+      "reference" : "smt2:ringSlot",
+      "role" : "realizes",
+      "statementFingerprint" : "5636155543747954a792746fa58fdf72dba552ec0ce44388ef15dc09ab20d0d6"
+    },
+    {
+      "codeFingerprint" : "c57cba49f631120b9aabb4fe57b932e8bfc785610db7200ce821162cb66e9725",
+      "declaration" : "MLKEM",
+      "line" : 10,
+      "path" : "Sources/AemiMLKEM/MLKEM.swift",
+      "reference" : "smt2:mlkem_montgomery_simd",
+      "role" : "realizes",
+      "statementFingerprint" : "187187a0b8122b2d28b2705352dd0d8f7f8ef05d010fdc8df5b9d4192d3ae58b"
+    },
+    {
+      "codeFingerprint" : "c57cba49f631120b9aabb4fe57b932e8bfc785610db7200ce821162cb66e9725",
+      "declaration" : "MLKEM",
+      "line" : 11,
+      "path" : "Sources/AemiMLKEM/MLKEM.swift",
+      "reference" : "smt2:mlkem_barrett_canon",
+      "role" : "realizes",
+      "statementFingerprint" : "d28b6a5dee567276123691074c58aaf8a211980c04cca436074abf295e8f9042"
+    },
+    {
+      "codeFingerprint" : "595d2308a4c79120b76a10d577e4705c27be8b991a02af63011894e39829459e",
+      "declaration" : "MLKEM.isValidMLKEMRank(_:)",
+      "line" : 13,
+      "path" : "Sources/AemiMLKEM/MLKEM.swift",
+      "reference" : "smt2:isValidMLKEMRank",
+      "role" : "realizes",
+      "statementFingerprint" : "483f3af260f8cc6a3bdbe18bc4da42f23064389f6856867ad937fc4f095524d3"
+    },
+    {
+      "codeFingerprint" : "b5f8908370d23357082656848e72c1915d856d740644d4a4a3f8a5ab8df51b75",
+      "declaration" : "MLKEM.encapsulationKeyLength(rank:)",
+      "line" : 21,
+      "path" : "Sources/AemiMLKEM/MLKEM.swift",
+      "reference" : "smt2:encapsulationKeyLength",
+      "role" : "realizes",
+      "statementFingerprint" : "d07abe25bc633a6df34f8762c6bf45fdb758ba121b300df92f1eea706c487f8a"
+    }
+  ],
+  "findings" : [],
+  "provers" : [
+    {
+      "mode" : "solver",
+      "prover" : "smt2",
+      "solverChecksPassed" : 16,
+      "statementsChecked" : 186,
+      "toolchain" : "aemiformal"
+    }
+  ],
+  "schemaVersion" : 1,
+  "status" : "verified",
+  "tcbAssumptions" : [
+    "Swift compiler (swiftc) and target platform semantics",
+    "SwiftSyntax source parser and AST token fingerprinting",
+    "smt2 SMT solver (aemiformal)"
+  ],
+  "tool" : "fcheck",
+  "version" : "0.11.0"
+}

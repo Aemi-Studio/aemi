@@ -1,3 +1,5 @@
+internal import AemiKernels
+
 /// Compressed hybrid 32-bit integer bitmap (Samy Chambi, Daniel Lemire, Owen Kaser & Robert Godin,
 /// Software: Practice & Experience 2016: *Better Bitmap Performance with Roaring Bitmaps*).
 ///
@@ -93,11 +95,15 @@ public struct RoaringBitmap: Sendable, Equatable {
                     return out.isEmpty ? nil : .array(out)
                 case (.bitset(let wa, _), .bitset(let wb, _)):
                     var words = [UInt64](repeating: 0, count: 1024)
-                    var total = 0
-                    for i in 0 ..< 1024 {
-                        let w = wa[i] & wb[i]
-                        words[i] = w
-                        total += w.nonzeroBitCount
+                    let total: Int = words.withUnsafeMutableBufferPointer { dst in
+                        wa.withUnsafeBufferPointer { pa in
+                            wb.withUnsafeBufferPointer { pb in
+                                guard let d = dst.baseAddress, let a = pa.baseAddress, let b = pb.baseAddress else {
+                                    return 0
+                                }
+                                return unsafe AemiKernels.bitsetAndPopcount(dst: d, a: a, b: b, count: 1024)
+                            }
+                        }
                     }
                     guard total > 0 else { return nil }
                     if total <= RoaringBitmap.arrayThreshold {
@@ -151,11 +157,15 @@ public struct RoaringBitmap: Sendable, Equatable {
                     return .bitset(words, count: count)
                 case (.bitset(let wa, _), .bitset(let wb, _)):
                     var words = [UInt64](repeating: 0, count: 1024)
-                    var total = 0
-                    for i in 0 ..< 1024 {
-                        let w = wa[i] | wb[i]
-                        words[i] = w
-                        total += w.nonzeroBitCount
+                    let total: Int = words.withUnsafeMutableBufferPointer { dst in
+                        wa.withUnsafeBufferPointer { pa in
+                            wb.withUnsafeBufferPointer { pb in
+                                guard let d = dst.baseAddress, let a = pa.baseAddress, let b = pb.baseAddress else {
+                                    return 0
+                                }
+                                return unsafe AemiKernels.bitsetOrPopcount(dst: d, a: a, b: b, count: 1024)
+                            }
+                        }
                     }
                     return .bitset(words, count: total)
             }
@@ -229,5 +239,38 @@ public struct RoaringBitmap: Sendable, Equatable {
             }
         }
         return result
+    }
+
+    /// Visits every stored `UInt32` in ascending order.
+    public func forEach(_ body: (UInt32) -> Void) {
+        let keys = chunks.keys.sorted()
+        for hi in keys {
+            guard let container = chunks[hi] else { continue }
+            let base = UInt32(hi) << 16
+            switch container {
+                case .array(let a):
+                    for lo in a { body(base | UInt32(lo)) }
+                case .bitset(let words, _):
+                    for (wi, word) in words.enumerated() where word != 0 {
+                        var w = word
+                        let wordBase = base | UInt32(wi << 6)
+                        while w != 0 {
+                            body(wordBase | UInt32(w.trailingZeroBitCount))
+                            w &= w &- 1
+                        }
+                    }
+            }
+        }
+    }
+
+    /// Returns `true` iff `self` and `other` share no elements.
+    public func isDisjoint(with other: RoaringBitmap) -> Bool {
+        intersection(other).isEmpty
+    }
+
+    /// Returns `true` iff every element in `self` is also in `other`.
+    public func isSubset(of other: RoaringBitmap) -> Bool {
+        if cardinality > other.cardinality { return false }
+        return intersection(other).cardinality == cardinality
     }
 }

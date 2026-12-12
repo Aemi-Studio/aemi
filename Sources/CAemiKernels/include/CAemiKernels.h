@@ -575,4 +575,76 @@ void adf_tq_rescore_f32(
     size_t n_vectors, const uint32_t *candidates, size_t n_cand, float *out
 );
 
+// MARK: - Fused HTML5 text & attribute escaping (ignores control bytes < 0x20)
+
+/// Escapes HTML text (`&`, `<`, `>`) from `src[0..<src_len]` directly into `dst[0..<dst_cap]`.
+/// Does NOT stop on ASCII control bytes (`\n`, `\t`, `\r`). Writes at most `dst_cap` bytes, stores
+/// the exact number of input bytes consumed into `*consumed`, and returns the number of bytes written.
+/// To make guaranteed forward progress on every input byte, pass `dst_cap >= 5`.
+size_t adf_escape_html_text(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_text_scalar(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_text_neon(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_text_sse2(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_text_avx2(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+
+/// Escapes HTML double-quoted attribute values (`&`, `<`, `>`, `"`, `'`) from `src[0..<src_len]`
+/// directly into `dst[0..<dst_cap]`. Writes at most `dst_cap` bytes, stores input bytes consumed
+/// into `*consumed`, and returns output bytes written. Pass `dst_cap >= 6` for guaranteed progress.
+size_t adf_escape_html_attr(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_attr_scalar(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_attr_neon(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_attr_sse2(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+size_t adf_escape_html_attr_avx2(
+    uint8_t *dst, size_t dst_cap, const uint8_t *src, size_t src_len, size_t *consumed);
+
+// MARK: - Fused 64-bit bitset AND/OR + popcount (RoaringBitmap containers)
+
+/// Computes `dst[i] = a[i] & b[i]` for `i in 0..<word_count` and returns the total popcount of `dst`
+/// in a single SIMD pass. `dst` may alias `a` or `b`.
+size_t adf_bitset_and_popcnt_u64(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+size_t adf_bitset_and_popcnt_u64_scalar(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+size_t adf_bitset_and_popcnt_u64_neon(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+size_t adf_bitset_and_popcnt_u64_avx2(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+
+/// Computes `dst[i] = a[i] | b[i]` for `i in 0..<word_count` and returns the total popcount of `dst`
+/// in a single SIMD pass. `dst` may alias `a` or `b`.
+size_t adf_bitset_or_popcnt_u64(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+size_t adf_bitset_or_popcnt_u64_scalar(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+size_t adf_bitset_or_popcnt_u64_neon(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+size_t adf_bitset_or_popcnt_u64_avx2(
+    uint64_t *dst, const uint64_t *a, const uint64_t *b, size_t word_count);
+
+// MARK: - Batch RGBA8 -> OKLab float32 conversion (LUT + SIMD FMA + Halley cbrt)
+
+/// Converts `pixel_count` interleaved RGBA8 pixels (`rgba[0 ..< pixel_count * 4]`) into Björn
+/// Ottosson's OKLab color space in Structure-of-Arrays float32 layout (`out_l`, `out_a`, `out_b`).
+void adf_rgba8_to_oklab_f32(
+    const uint8_t *rgba, size_t pixel_count, float *out_l, float *out_a, float *out_b);
+void adf_rgba8_to_oklab_f32_scalar(
+    const uint8_t *rgba, size_t pixel_count, float *out_l, float *out_a, float *out_b);
+void adf_rgba8_to_oklab_f32_neon(
+    const uint8_t *rgba, size_t pixel_count, float *out_l, float *out_a, float *out_b);
+void adf_rgba8_to_oklab_f32_avx2(
+    const uint8_t *rgba, size_t pixel_count, float *out_l, float *out_a, float *out_b);
+
+#ifdef __cplusplus
+}
+#endif
+
 #endif /* CADFKERNELS_H */

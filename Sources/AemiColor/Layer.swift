@@ -19,6 +19,23 @@ public struct Layer: Sendable, Hashable {
         )
     }
 
+    /// This layer over `below`, mixed in physically linear sRGB light (Porter & Duff, SIGGRAPH 1984),
+    /// avoiding the gamma-darkening error of naive sRGB compositing.
+    public func overLinear(_ below: RGB) -> RGB {
+        let fr = OKLab.sRGBToLinear(color.red)
+        let fg = OKLab.sRGBToLinear(color.green)
+        let fb = OKLab.sRGBToLinear(color.blue)
+        let br = OKLab.sRGBToLinear(below.red)
+        let bg = OKLab.sRGBToLinear(below.green)
+        let bb = OKLab.sRGBToLinear(below.blue)
+        let inv = 1.0 - opacity
+        return RGB(
+            red: OKLab.linearToSRGB(fr * opacity + br * inv),
+            green: OKLab.linearToSRGB(fg * opacity + bg * inv),
+            blue: OKLab.linearToSRGB(fb * opacity + bb * inv)
+        )
+    }
+
     /// What shows through `layers`, listed from the bottom up, laid on `base`.
     public static func composite(_ layers: [Self], over base: RGB) -> RGB {
         layers.reduce(base) { below, layer in layer.over(below) }

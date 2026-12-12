@@ -183,7 +183,12 @@ let package = Package(
             plugins: libraryBuildPlugins
         ),
         .target(name: "AemiLexers", swiftSettings: strictSettings, plugins: libraryBuildPlugins),
-        .target(name: "AemiColor", swiftSettings: strictSettings, plugins: libraryBuildPlugins),
+        .target(
+            name: "AemiColor",
+            dependencies: ["AemiKernels"],
+            swiftSettings: kernelSettings,
+            plugins: libraryBuildPlugins
+        ),
         .target(
             name: "AemiDiff",
             dependencies: ["AemiKernel", "AemiText", "AemiLexers"],
@@ -283,7 +288,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AemiKernelsTests",
-            dependencies: ["AemiKernels", "AemiTestKit"],
+            dependencies: ["AemiKernels", "AemiKernel", "AemiColor", "AemiTestKit"],
             swiftSettings: testSettings
         ),
         .testTarget(

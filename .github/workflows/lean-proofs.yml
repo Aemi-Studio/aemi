@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   fcheck-verify:
-    name: Stage-0 fcheck v0.11.0 Zero-Z3 Proof Gate
+    name: Stage-0 fcheck v0.11.3 Zero-Z3 Proof Gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,19 +36,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned released fcheck v0.11.0 (zero external Z3)
+      - name: Install pinned released fcheck v0.11.3 (zero external Z3)
         shell: bash
         run: |
           curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o /tmp/fcheck.tar.gz \
-            https://github.com/g-cqd/fcheck/releases/download/v0.11.0/fcheck-0.11.0-linux-x86_64.tar.gz
-          echo "d0da2c3e24e550a87e1ae4bdf74b9598a12c9586d887594a426ca22ee963b6f8  /tmp/fcheck.tar.gz" | sha256sum -c -
+            https://github.com/g-cqd/fcheck/releases/download/v0.11.3/fcheck-0.11.3-linux-x86_64.tar.gz
+          echo "e2492aadd8014b8c366f175abf24e75c60599715a5f63ba77a15f7ddbbc762ce  /tmp/fcheck.tar.gz" | sha256sum -c -
           tar -xzf /tmp/fcheck.tar.gz -C /tmp
           rm -f /tmp/fcheck.tar.gz
 
       - name: Verify contracts, generated Lean/SMT artifacts, and zero-Z3 proof receipt
         shell: bash
         run: |
-          FCHECK=/tmp/fcheck-0.11.0-linux-x86_64/fcheck
+          FCHECK=/tmp/fcheck-0.11.3-linux-x86_64/fcheck
           "$FCHECK" verify Sources --solver aemiformal --emit-smt2 Proofs/smt --emit-lean-project Proofs/AemiSpec --module-name AemiSpec --check-generated
           "$FCHECK" proofs Sources --verify-smt --strict --receipt /tmp/ci-receipt.json
           cat /tmp/ci-receipt.json

@@ -58,23 +58,23 @@ def main() -> None:
     c_src = f"""
 #include <stdint.h>
 #include "CAemiMLKEM.h"
-#include "adf_mlkem_internal.h"
+#include "aemi_mlkem_internal.h"
 #include "CAemiAEAD.h"
-#include "adf_aead_internal.h"
+#include "aemi_aead_internal.h"
 
 /* ML-KEM constants: SMT-LIB2 specs vs real C headers */
-_Static_assert((int64_t)ADF_MLKEM_Q == (int64_t)({q}), "ADF_MLKEM_Q drifted from mlkem_montgomery_simd.smt2");
-_Static_assert((int64_t)ADF_MLKEM_Q == (int64_t)({q_bar}), "ADF_MLKEM_Q drifted from mlkem_barrett_canon.smt2");
-_Static_assert((int64_t)ADF_MLKEM_Q == (int64_t)({q_ntt}), "ADF_MLKEM_Q drifted from mlkem_ntt_bounds.smt2");
-_Static_assert((int64_t)ADF_MLKEM_QINV == (int64_t)({qinv}), "ADF_MLKEM_QINV drifted from mlkem_montgomery_simd.smt2");
+_Static_assert((int64_t)AEMI_MLKEM_Q == (int64_t)({q}), "AEMI_MLKEM_Q drifted from mlkem_montgomery_simd.smt2");
+_Static_assert((int64_t)AEMI_MLKEM_Q == (int64_t)({q_bar}), "AEMI_MLKEM_Q drifted from mlkem_barrett_canon.smt2");
+_Static_assert((int64_t)AEMI_MLKEM_Q == (int64_t)({q_ntt}), "AEMI_MLKEM_Q drifted from mlkem_ntt_bounds.smt2");
+_Static_assert((int64_t)AEMI_MLKEM_QINV == (int64_t)({qinv}), "AEMI_MLKEM_QINV drifted from mlkem_montgomery_simd.smt2");
 
 /* AEAD counter/length limits: SMT-LIB2 spec vs CAemiAEAD.h */
-_Static_assert((uint64_t)ADF_AES_GCM_MAX_PLAINTEXT_BYTES == (uint64_t)({gcm_pt}),
-               "ADF_AES_GCM_MAX_PLAINTEXT_BYTES drifted from aead_counter_length_bounds.smt2");
-_Static_assert((uint64_t)ADF_AES_GCM_MAX_AAD_BYTES == (uint64_t)({gcm_aad}),
-               "ADF_AES_GCM_MAX_AAD_BYTES drifted from aead_counter_length_bounds.smt2");
-_Static_assert((uint64_t)ADF_CHACHA20_MAX_PLAINTEXT_BYTES == (uint64_t)({cc_pt}),
-               "ADF_CHACHA20_MAX_PLAINTEXT_BYTES drifted from aead_counter_length_bounds.smt2");
+_Static_assert((uint64_t)AEMI_AES_GCM_MAX_PLAINTEXT_BYTES == (uint64_t)({gcm_pt}),
+               "AEMI_AES_GCM_MAX_PLAINTEXT_BYTES drifted from aead_counter_length_bounds.smt2");
+_Static_assert((uint64_t)AEMI_AES_GCM_MAX_AAD_BYTES == (uint64_t)({gcm_aad}),
+               "AEMI_AES_GCM_MAX_AAD_BYTES drifted from aead_counter_length_bounds.smt2");
+_Static_assert((uint64_t)AEMI_CHACHA20_MAX_PLAINTEXT_BYTES == (uint64_t)({cc_pt}),
+               "AEMI_CHACHA20_MAX_PLAINTEXT_BYTES drifted from aead_counter_length_bounds.smt2");
 
 /* Poly1305 RFC 8439 §2.5 clamped limb upper bounds match SMT-LIB2 */
 _Static_assert((uint32_t)0x3ffffffu == (uint32_t)({r0}), "Poly1305 r0 clamp drifted");
@@ -83,7 +83,7 @@ _Static_assert((uint32_t)0x3ffc0ffu == (uint32_t)({r2}), "Poly1305 r2 clamp drif
 _Static_assert((uint32_t)0x3f03fffu == (uint32_t)({r3}), "Poly1305 r3 clamp drifted");
 _Static_assert((uint32_t)0x00fffffu == (uint32_t)({r4}), "Poly1305 r4 clamp drifted");
 
-typedef int adf_formal_constants_synced_t;
+typedef int aemi_formal_constants_synced_t;
 """
 
     cc = os.environ.get("CC", "cc")

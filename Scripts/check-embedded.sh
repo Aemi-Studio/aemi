@@ -15,7 +15,7 @@ AEMI_ROOT=$(pwd)
 # Swift sees CAemiKernels' shipped module map and nothing else, as a consumer outside SwiftPM does.
 KERNELS_INCLUDE="Sources/CAemiKernels/include"
 # libc, and compiler-rt's __cpu_model and __cpu_indicator_init (`__builtin_cpu_supports` on x86-64).
-ALLOWED="__bzero __cpu_indicator_init __cpu_model arc4random_buf bzero free memchr memcmp memcpy memmove memset posix_memalign pthread_once strlen sysctlbyname"
+ALLOWED="__bzero __cpu_indicator_init __cpu_model arc4random_buf bzero free memchr memcmp memcpy memmove memset memset_pattern16 mlock munlock posix_memalign pthread_once strlen sysctlbyname"
 # `-package-name`: AemiKernel calls the kernels' `package` facades (ADR 0025, 0026), so both modules are one package.
 SWIFT_FLAGS="-enable-experimental-feature Embedded -wmo -Osize -parse-as-library -strict-memory-safety -package-name aemi -Xfrontend -disable-stack-protector"
 status=0
@@ -26,7 +26,7 @@ for arch in arm64 x86_64; do
     mkdir -p "$dir"
     for source in $KERNELS_SOURCES $CPU_SOURCES; do
         # shellcheck disable=SC2086
-        clang -target "$target" -O2 $C_STRICT $C_INCLUDES -c "$source" -o "$dir/$(basename "$source" .c).o"
+        clang -target "$target" -O2 -fno-stack-protector $C_STRICT $C_INCLUDES -c "$source" -o "$dir/$(basename "$source" .c).o"
     done
     # shellcheck disable=SC2086
     "$SWIFTC" -target "$target" $SWIFT_FLAGS -I "$KERNELS_INCLUDE" -module-name AemiKernels Sources/AemiKernels/*.swift \

@@ -8,17 +8,17 @@ disassembles every function, and verifies:
   1. ZERO variable-time hardware divisions (`sdiv`/`udiv`/`div`/`idiv`) and ZERO x86 `bsf`/`bsr`
      or indirect jump tables (`br xN`, `jmp *reg`) in secret-bearing functions.
   2. Flow-sensitive CFG register-level secret-taint analysis on core constant-time primitives
-     (`adf_ct_memeq`, `adf_crypto_equal`, `adf_mlkem_equal`, `adf_aead_equal`, `adf_mlkem_cmov`):
+     (`aemi_ct_memeq`, `aemi_crypto_equal`, `aemi_mlkem_equal`, `aemi_aead_equal`, `aemi_mlkem_cmov`):
      proves NO register tainted by secret memory loads or secret `cond` ever controls a conditional
      branch or memory address. Includes a built-in negative self-test compiling a leaky early-exit
      function at -O3 and asserting the taint analyzer catches it!
-  3. Straight-line branchless check on arithmetic primitives (`adf_mlkem_mont_reduce`,
-     `adf_mlkem_barrett_reduce`): ZERO conditional branches at -O3.
-  4. `PSTATE.DIT` scoping check: all 23 public secret entrypoints call `adf_cpu_timing_safe_begin`
-     before `adf_cpu_timing_safe_end`.
+  3. Straight-line branchless check on arithmetic primitives (`aemi_mlkem_mont_reduce`,
+     `aemi_mlkem_barrett_reduce`): ZERO conditional branches at -O3.
+  4. `PSTATE.DIT` scoping check: all 23 public secret entrypoints call `aemi_cpu_timing_safe_begin`
+     before `aemi_cpu_timing_safe_end`.
   5. Dead-store wipe survival check: `-O3` retains live volatile-pointer wipe calls in keygen,
      encaps, decaps, AEAD seal/open, and Argon2 block functions.
-  6. `adf_aes_scalar.o` contains ZERO S-box / T-table lookup tables in `.rodata` / `__const`.
+  6. `aemi_aes_scalar.o` contains ZERO S-box / T-table lookup tables in `.rodata` / `__const`.
 """
 
 import platform
@@ -32,101 +32,101 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 CRYPTO_FILES = [
-    "Sources/CAemiKernels/adf_ct.c",
-    "Sources/CAemiArgon2/adf_crypto_secure.c",
-    "Sources/CAemiArgon2/adf_crypto_cpu.c",
-    "Sources/CAemiArgon2/adf_argon2_scalar.c",
-    "Sources/CAemiArgon2/adf_argon2_neon.c",
-    "Sources/CAemiArgon2/adf_argon2_x86.c",
-    "Sources/CAemiArgon2/adf_argon2_fill.c",
-    "Sources/CAemiMLKEM/adf_mlkem_cpu.c",
-    "Sources/CAemiMLKEM/adf_mlkem_scalar.c",
-    "Sources/CAemiMLKEM/adf_mlkem_neon.c",
-    "Sources/CAemiMLKEM/adf_mlkem_x86.c",
-    "Sources/CAemiMLKEM/adf_mlkem_kem.c",
-    "Sources/CAemiMLKEM/adf_keccak_scalar.c",
-    "Sources/CAemiMLKEM/adf_keccak_neon.c",
-    "Sources/CAemiMLKEM/adf_keccak_x86.c",
-    "Sources/CAemiAEAD/adf_aead_cpu.c",
-    "Sources/CAemiAEAD/adf_aes_scalar.c",
-    "Sources/CAemiAEAD/adf_aes_arm64.c",
-    "Sources/CAemiAEAD/adf_aes_x86.c",
-    "Sources/CAemiAEAD/adf_chacha_scalar.c",
-    "Sources/CAemiAEAD/adf_chacha_neon.c",
-    "Sources/CAemiAEAD/adf_chacha_x86.c",
+    "Sources/CAemiKernels/aemi_ct.c",
+    "Sources/CAemiArgon2/aemi_crypto_secure.c",
+    "Sources/CAemiArgon2/aemi_crypto_cpu.c",
+    "Sources/CAemiArgon2/aemi_argon2_scalar.c",
+    "Sources/CAemiArgon2/aemi_argon2_neon.c",
+    "Sources/CAemiArgon2/aemi_argon2_x86.c",
+    "Sources/CAemiArgon2/aemi_argon2_fill.c",
+    "Sources/CAemiMLKEM/aemi_mlkem_cpu.c",
+    "Sources/CAemiMLKEM/aemi_mlkem_scalar.c",
+    "Sources/CAemiMLKEM/aemi_mlkem_neon.c",
+    "Sources/CAemiMLKEM/aemi_mlkem_x86.c",
+    "Sources/CAemiMLKEM/aemi_mlkem_kem.c",
+    "Sources/CAemiMLKEM/aemi_keccak_scalar.c",
+    "Sources/CAemiMLKEM/aemi_keccak_neon.c",
+    "Sources/CAemiMLKEM/aemi_keccak_x86.c",
+    "Sources/CAemiAEAD/aemi_aead_cpu.c",
+    "Sources/CAemiAEAD/aemi_aes_scalar.c",
+    "Sources/CAemiAEAD/aemi_aes_arm64.c",
+    "Sources/CAemiAEAD/aemi_aes_x86.c",
+    "Sources/CAemiAEAD/aemi_chacha_scalar.c",
+    "Sources/CAemiAEAD/aemi_chacha_neon.c",
+    "Sources/CAemiAEAD/aemi_chacha_x86.c",
 ]
 
 REQUIRED_DIT_ENTRYPOINTS = {
-    "adf_crypto_equal",
-    "adf_blake2b_compress",
-    "adf_argon2_block",
-    "adf_mlkem_ntt",
-    "adf_mlkem_invntt",
-    "adf_mlkem_basemul_acc",
-    "adf_mlkem_equal",
-    "adf_mlkem_cmov",
-    "adf_mlkem_keygen_derand",
-    "adf_mlkem_encaps_derand",
-    "adf_mlkem_decaps",
-    "adf_sha3_256",
-    "adf_sha3_512",
-    "adf_shake128",
-    "adf_shake256",
-    "adf_aes_gcm_init",
-    "adf_aes_ecb_block",
-    "adf_aes_gcm_seal",
-    "adf_aes_gcm_open",
-    "adf_chacha20_poly1305_seal",
-    "adf_chacha20_poly1305_open",
-    "adf_chacha20_block",
-    "adf_aead_equal",
+    "aemi_crypto_equal",
+    "aemi_blake2b_compress",
+    "aemi_argon2_block",
+    "aemi_mlkem_ntt",
+    "aemi_mlkem_invntt",
+    "aemi_mlkem_basemul_acc",
+    "aemi_mlkem_equal",
+    "aemi_mlkem_cmov",
+    "aemi_mlkem_keygen_derand",
+    "aemi_mlkem_encaps_derand",
+    "aemi_mlkem_decaps",
+    "aemi_sha3_256",
+    "aemi_sha3_512",
+    "aemi_shake128",
+    "aemi_shake256",
+    "aemi_aes_gcm_init",
+    "aemi_aes_ecb_block",
+    "aemi_aes_gcm_seal",
+    "aemi_aes_gcm_open",
+    "aemi_chacha20_poly1305_seal",
+    "aemi_chacha20_poly1305_open",
+    "aemi_chacha20_block",
+    "aemi_aead_equal",
 }
 
 # Functions whose secret stack/output buffers MUST retain live wipe calls/relocations after -O3.
 REQUIRED_WIPE_CALLERS = {
-    "adf_mlkem_keygen_derand": ("adf_mlkem_wipe", "adf_mlkem_memset"),
-    "adf_mlkem_encaps_derand": ("adf_mlkem_wipe", "adf_mlkem_memset"),
-    "adf_mlkem_decaps": ("adf_mlkem_wipe", "adf_mlkem_memset"),
-    "adf_aes_gcm_open": ("adf_aead_wipe", "adf_aead_memset"),
-    "adf_chacha20_poly1305_seal": ("adf_aead_wipe", "adf_aead_memset"),
-    "adf_chacha20_poly1305_open": ("adf_aead_wipe", "adf_aead_memset"),
+    "aemi_mlkem_keygen_derand": ("aemi_mlkem_wipe", "aemi_mlkem_memset"),
+    "aemi_mlkem_encaps_derand": ("aemi_mlkem_wipe", "aemi_mlkem_memset"),
+    "aemi_mlkem_decaps": ("aemi_mlkem_wipe", "aemi_mlkem_memset"),
+    "aemi_aes_gcm_open": ("aemi_aead_wipe", "aemi_aead_memset"),
+    "aemi_chacha20_poly1305_seal": ("aemi_aead_wipe", "aemi_aead_memset"),
+    "aemi_chacha20_poly1305_open": ("aemi_aead_wipe", "aemi_aead_memset"),
 }
 
 STRICT_BRANCHLESS_FUNCS = {
-    "adf_mlkem_mont_reduce",
-    "adf_mlkem_barrett_reduce",
+    "aemi_mlkem_mont_reduce",
+    "aemi_mlkem_barrett_reduce",
 }
 
 CT_TAINT_FUNCS = {
-    "adf_ct_memeq": {"arm64": set(), "x86_64": set()},
-    "adf_crypto_equal": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_equal": {"arm64": set(), "x86_64": set()},
-    "adf_aead_equal": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_cmov": {"arm64": {"r3"}, "x86_64": {"rcx"}},
-    "adf_mlkem_poly_frombytes_checked": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_poly_tomsg": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_poly_compress_d4": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_poly_compress_d5": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_poly_compress_d10": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_poly_compress_d11": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_cbd2": {"arm64": set(), "x86_64": set()},
-    "adf_mlkem_cbd3": {"arm64": set(), "x86_64": set()},
-    "adf_chacha20_block": {"arm64": set(), "x86_64": set()},
-    "adf_poly1305_mac_aead": {"arm64": set(), "x86_64": set()},
+    "aemi_ct_memeq": {"arm64": set(), "x86_64": set()},
+    "aemi_crypto_equal": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_equal": {"arm64": set(), "x86_64": set()},
+    "aemi_aead_equal": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_cmov": {"arm64": {"r3"}, "x86_64": {"rcx"}},
+    "aemi_mlkem_poly_frombytes_checked": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_poly_tomsg": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_poly_compress_d4": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_poly_compress_d5": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_poly_compress_d10": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_poly_compress_d11": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_cbd2": {"arm64": set(), "x86_64": set()},
+    "aemi_mlkem_cbd3": {"arm64": set(), "x86_64": set()},
+    "aemi_chacha20_block": {"arm64": set(), "x86_64": set()},
+    "aemi_poly1305_mac_aead": {"arm64": set(), "x86_64": set()},
 }
 
 ALLOWED_DIV_FUNCTIONS = {
-    "adf_argon2_fill_segment",
-    "adf_argon2_fill_slice",
-    "adf_argon2_fill",
+    "aemi_argon2_fill_segment",
+    "aemi_argon2_fill_slice",
+    "aemi_argon2_fill",
 }
 
 # Public CPU-backend enum switch/function-pointer dispatchers (never take secret indices).
 ALLOWED_DISPATCH_FUNCTIONS = {
-    "adf_crypto_resolve",
-    "adf_crypto_backend_name",
-    "adf_argon2_block_function",
-    "adf_argon2_block",
+    "aemi_crypto_resolve",
+    "aemi_crypto_backend_name",
+    "aemi_argon2_block_function",
+    "aemi_argon2_block",
 }
 
 ARM64_DIV_RE = re.compile(r"\b(sdiv|udiv)\b")
@@ -607,8 +607,8 @@ def check_target(target_triple: str, arch_label: str) -> None:
                         failures.extend(cfg_taint_x86(fname, insns, entry))
 
                 if fname in REQUIRED_DIT_ENTRYPOINTS:
-                    begin_pos = body.find("adf_cpu_timing_safe_begin")
-                    end_pos = body.find("adf_cpu_timing_safe_end")
+                    begin_pos = body.find("aemi_cpu_timing_safe_begin")
+                    end_pos = body.find("aemi_cpu_timing_safe_end")
                     if begin_pos != -1 and end_pos != -1 and begin_pos < end_pos:
                         found_dit.add(fname)
                     else:
@@ -625,7 +625,7 @@ def check_target(target_triple: str, arch_label: str) -> None:
                             f"[{arch_label}] WIPE ELIMINATED BY -O3 in {rel}:{fname} (expected one of {expected_wipes})"
                         )
 
-            if src.name == "adf_aes_scalar.c":
+            if src.name == "aemi_aes_scalar.c":
                 hdr_proc = subprocess.run(
                     [shutil.which("llvm-objdump") or "objdump", "-h", str(obj)],
                     text=True, capture_output=True, check=True,
@@ -638,7 +638,7 @@ def check_target(target_triple: str, arch_label: str) -> None:
                                 sz = int(col, 16)
                                 if sz >= 128:
                                     failures.append(
-                                        f"[{arch_label}] adf_aes_scalar has {sz}-byte const/rodata section (possible S-box table!)"
+                                        f"[{arch_label}] aemi_aes_scalar has {sz}-byte const/rodata section (possible S-box table!)"
                                     )
                                 break
 

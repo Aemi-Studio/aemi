@@ -429,7 +429,7 @@ if isDev {
                 "AemiKernel", "AemiText", "AemiKernels", "AemiFileSystem", "AemiInterner",
                 .product(name: "Benchmark", package: "benchmark")
             ],
-            path: "Benchmarks/AemiSuite",
+            path: "Benchmarks/AemiFoundationSuite",
             swiftSettings: strictSettings,
             plugins: [.plugin(name: "BenchmarkPlugin", package: "benchmark")]
         )

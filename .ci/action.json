@@ -29,7 +29,27 @@
       "**/Fixtures/**",
       "**/Generated/**",
       ".build/**"
-    ]
+    ],
+    "package": {
+      "requiredSettings": [
+        "enableUpcomingFeature(\"ExistentialAny\")",
+        "enableUpcomingFeature(\"InternalImportsByDefault\")",
+        "enableUpcomingFeature(\"MemberImportVisibility\")",
+        "enableUpcomingFeature(\"NonisolatedNonsendingByDefault\")",
+        "enableUpcomingFeature(\"InferIsolatedConformances\")",
+        "strictMemorySafety()",
+        "swiftLanguageModes: [.v6]"
+      ],
+      "requireAnySetting": [
+        [
+          "treatAllWarnings(as: .error)",
+          "-warnings-as-errors"
+        ]
+      ]
+    },
+    "hygiene": {
+      "repoHygiene": true
+    }
   },
   "commands": [
     {

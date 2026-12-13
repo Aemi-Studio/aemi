@@ -253,7 +253,7 @@ private func arenaIntern(_ stream: KeyStream) -> Int {
 }
 
 private func mergedIntern(_ stream: KeyStream, workers: Int) -> Int {
-    let locals: [Interner] = (0 ..< workers).map { _ in Interner() }
+    nonisolated(unsafe) let locals: [Interner] = (0 ..< workers).map { _ in Interner() }
     let parts: [Range<Int>] = (0 ..< workers)
         .map { part in
             let lower = stream.runs[stream.runs.count * part / workers].lowerBound

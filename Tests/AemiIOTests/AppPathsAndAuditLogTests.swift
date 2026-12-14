@@ -15,37 +15,37 @@ struct AppPathsAndAuditLogTests {
             XDGDirectories.configDirectory(
                 app: "demo",
                 environment: ["XDG_CONFIG_HOME": "/etc/xdg/"],
-                home: "/Users/a"
+                home: "/tmp/aemi-home"
             ) == "/etc/xdg/demo"
         )
         #expect(
             XDGDirectories.configDirectory(
                 app: "demo",
                 environment: ["XDG_CONFIG_HOME": "relative"],
-                home: "/Users/a"
-            ) == "/Users/a/.config/demo"
+                home: "/tmp/aemi-home"
+            ) == "/tmp/aemi-home/.config/demo"
         )
         #expect(
             XDGDirectories.configDirectory(
                 app: "demo",
                 environment: ["XDG_CONFIG_HOME": ""],
-                home: "/Users/a/"
-            ) == "/Users/a/.config/demo"
+                home: "/tmp/aemi-home/"
+            ) == "/tmp/aemi-home/.config/demo"
         )
         #expect(
             XDGDirectories.stateDirectory(
                 app: "demo",
                 environment: ["XDG_STATE_HOME": "/var/state"],
-                home: "/Users/a"
+                home: "/tmp/aemi-home"
             ) == "/var/state/demo"
         )
         #expect(
-            XDGDirectories.stateDirectory(app: "demo", environment: [:], home: "/Users/a")
-                == "/Users/a/.local/state/demo"
+            XDGDirectories.stateDirectory(app: "demo", environment: [:], home: "/tmp/aemi-home")
+                == "/tmp/aemi-home/.local/state/demo"
         )
         #expect(
-            XDGDirectories.cacheDirectory(app: "demo", environment: [:], home: "/Users/a")
-                == "/Users/a/.cache/demo"
+            XDGDirectories.cacheDirectory(app: "demo", environment: [:], home: "/tmp/aemi-home")
+                == "/tmp/aemi-home/.cache/demo"
         )
     }
 

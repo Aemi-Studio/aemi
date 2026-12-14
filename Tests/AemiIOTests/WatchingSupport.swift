@@ -44,7 +44,7 @@ struct EventReader {
 
     /// Reads up to the first event `matches` accepts and returns it, or nil when the stream finishes first.
     mutating func next(where matches: (FileWatchEvent) -> Bool) async -> FileWatchEvent? {
-        while let event = await iterator.next() {
+        while let event = await iterator.next(isolation: #isolation) {
             seen.append(event)
             if matches(event) { return event }
         }

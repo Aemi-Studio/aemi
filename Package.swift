@@ -16,7 +16,8 @@ let strictSettings: [SwiftSetting] = [
     .enableUpcomingFeature("ExistentialAny"),
     .enableUpcomingFeature("InferIsolatedConformances"),
     .enableUpcomingFeature("InternalImportsByDefault"),
-    .enableUpcomingFeature("MemberImportVisibility")
+    .enableUpcomingFeature("MemberImportVisibility"),
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault")
 ]
 
 #if compiler(>=6.4)
@@ -378,7 +379,8 @@ let package = Package(
             dependencies: ["AemiTestKit", "AemiTestKitSeams"],
             swiftSettings: strictSettings
         )
-    ]
+    ],
+    swiftLanguageModes: [.v6]
 )
 
 package.products.append(contentsOf: [

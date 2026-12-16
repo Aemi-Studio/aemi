@@ -4,6 +4,8 @@ import Synchronization
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(Musl)
+    import Musl
 #endif
 
 /// POSIX-backed file handle exposing positioned reads/writes, a gather
@@ -85,8 +87,15 @@ public final class PosixFile: Sendable {
                     buffer.count - done,
                     off_t(offset + done)
                 )
-            #else
+            #elseif canImport(Glibc)
                 let n = unsafe Glibc.pread(
+                    fileDescriptor,
+                    base + done,
+                    buffer.count - done,
+                    off_t(offset + done)
+                )
+            #elseif canImport(Musl)
+                let n = unsafe Musl.pread(
                     fileDescriptor,
                     base + done,
                     buffer.count - done,
@@ -113,8 +122,15 @@ public final class PosixFile: Sendable {
                     buffer.count - done,
                     off_t(offset + done)
                 )
-            #else
+            #elseif canImport(Glibc)
                 let n = unsafe Glibc.pwrite(
+                    fileDescriptor,
+                    base + done,
+                    buffer.count - done,
+                    off_t(offset + done)
+                )
+            #elseif canImport(Musl)
+                let n = unsafe Musl.pwrite(
                     fileDescriptor,
                     base + done,
                     buffer.count - done,
@@ -191,8 +207,10 @@ public final class PosixFile: Sendable {
                 }
                 #if canImport(Darwin)
                     return unsafe Darwin.pwritev(fileDescriptor, iov.baseAddress, Int32(count), off_t(at))
-                #else
+                #elseif canImport(Glibc)
                     return unsafe Glibc.pwritev(fileDescriptor, iov.baseAddress, Int32(count), off_t(at))
+                #elseif canImport(Musl)
+                    return unsafe Musl.pwritev(fileDescriptor, iov.baseAddress, Int32(count), off_t(at))
                 #endif
             }
             let n = unsafe withUnsafeTemporaryAllocation(of: iovec.self, capacity: count, writeBatch)
@@ -314,8 +332,10 @@ public final class PosixFile: Sendable {
         // Module-qualified to call the libc syscall, not this type's `close`.
         #if canImport(Darwin)
             if exchanged { _ = Darwin.close(fileDescriptor) }
-        #else
+        #elseif canImport(Glibc)
             if exchanged { _ = Glibc.close(fileDescriptor) }
+        #elseif canImport(Musl)
+            if exchanged { _ = Musl.close(fileDescriptor) }
         #endif
     }
 }

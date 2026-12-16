@@ -50,22 +50,33 @@
                     context
                 )
             #else
-                var thread = pthread_t()
-                let status = unsafe pthread_create(
-                    &thread,
-                    &attributes,
-                    { context in
-                        guard let context = unsafe context else { return nil }
-                        return unsafe DetachedThread.trampoline(context)
-                    },
-                    context
-                )
+                // `pthread_create` takes a `pthread_t` slot to write, whose Swift type differs by libc (an integer on glibc, an
+                // optional pointer on musl). The thread is detached and its id never read, so any scratch slot will do.
+                let status = unsafe Self.withThreadSlot { slot in
+                    unsafe pthread_create(
+                        slot,
+                        &attributes,
+                        { context in
+                            guard let context = unsafe context else { return nil }
+                            return unsafe DetachedThread.trampoline(context)
+                        },
+                        context
+                    )
+                }
             #endif
             if status != 0 {
                 unsafe Unmanaged<Job>.fromOpaque(context).release()
                 return false
             }
             return true
+        }
+
+        /// Runs `body` with scratch memory for one value of whatever type `body` needs (inferred from its use).
+        private static func withThreadSlot<Handle>(_ body: (UnsafeMutablePointer<Handle>) -> Int32) -> Int32 {
+            withUnsafeTemporaryAllocation(of: Handle.self, capacity: 1) { buffer in
+                guard let slot = buffer.baseAddress else { return EINVAL }
+                return unsafe body(slot)
+            }
         }
 
         private final class Job: Sendable {

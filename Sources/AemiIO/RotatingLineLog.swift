@@ -75,8 +75,10 @@ public final class RotatingLineLog: Sendable {
                 while written < buffer.count {
                     #if canImport(Darwin)
                         let n = unsafe Darwin.write(fd, base + written, buffer.count - written)
-                    #else
+                    #elseif canImport(Glibc)
                         let n = unsafe Glibc.write(fd, base + written, buffer.count - written)
+                    #elseif canImport(Musl)
+                        let n = unsafe Musl.write(fd, base + written, buffer.count - written)
                     #endif
                     if n < 0 {
                         if errno == EINTR { continue }
@@ -105,8 +107,10 @@ public final class RotatingLineLog: Sendable {
                 while total < length {
                     #if canImport(Darwin)
                         let n = unsafe Darwin.read(fd, base + total, length - total)
-                    #else
+                    #elseif canImport(Glibc)
                         let n = unsafe Glibc.read(fd, base + total, length - total)
+                    #elseif canImport(Musl)
+                        let n = unsafe Musl.read(fd, base + total, length - total)
                     #endif
                     if n < 0 {
                         if errno == EINTR { continue }

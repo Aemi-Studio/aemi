@@ -4,6 +4,8 @@ import Synchronization
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(Musl)
+    import Musl
 #endif
 
 /// Writes whole messages to a file descriptor it does not own: standard output and standard error, a pipe to a child, a
@@ -105,8 +107,10 @@ private enum Glue {
     static func write(_ descriptor: Int32, _ base: UnsafeRawPointer, _ count: Int) -> Int {
         #if canImport(Darwin)
             unsafe Darwin.write(descriptor, base, count)
-        #else
+        #elseif canImport(Glibc)
             unsafe Glibc.write(descriptor, base, count)
+        #elseif canImport(Musl)
+            unsafe Musl.write(descriptor, base, count)
         #endif
     }
 }

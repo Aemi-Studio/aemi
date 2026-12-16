@@ -10,6 +10,10 @@ internal import AemiKernel
     internal import Glibc
 
     typealias DirectoryStream = OpaquePointer
+#elseif canImport(Musl)
+    internal import Musl
+
+    typealias DirectoryStream = OpaquePointer
 #endif
 
 /// The walk itself: a shared queue of root-relative directory paths, worked by a bounded pool of threads, each listing one
@@ -259,8 +263,10 @@ final class WalkEngine: @unchecked Sendable {
     static func failure(_ operation: @autoclosure () -> String) -> IOError {
         #if canImport(Darwin)
             let code = Darwin.errno
-        #else
+        #elseif canImport(Glibc)
             let code = Glibc.errno
+        #elseif canImport(Musl)
+            let code = Musl.errno
         #endif
         return IOError(errno: code, op: operation())
     }

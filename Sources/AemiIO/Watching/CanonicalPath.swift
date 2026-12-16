@@ -2,6 +2,8 @@
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(Musl)
+    import Musl
 #endif
 
 /// Canonical spellings of paths, as the kernel reports them: every symlink resolved, so `/tmp/a` is `/private/tmp/a`

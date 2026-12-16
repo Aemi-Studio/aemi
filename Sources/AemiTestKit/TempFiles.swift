@@ -7,6 +7,8 @@ public import SystemPackage
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(Musl)
+    import Musl
 #endif
 
 /// Creates a fresh private temp directory and vends paths inside it. The directory is

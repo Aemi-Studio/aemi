@@ -17,6 +17,8 @@ import AemiKernels
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(Musl)
+    import Musl
 #endif
 
 // Deterministic xorshift64 — no test-kit dependency, so the probe stays a leaf executable.

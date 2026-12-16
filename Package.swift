@@ -93,6 +93,7 @@ let package = Package(
         .library(name: "AemiUnicode", targets: ["AemiUnicode"]),
         .library(name: "AemiText", targets: ["AemiText"]),
         .library(name: "AemiIO", targets: ["AemiIO"]),
+        .library(name: "AemiIOURing", targets: ["AemiIOURing"]),
         .library(name: "AemiFileSystem", targets: ["AemiFileSystem"]),
         .library(name: "AemiInterner", targets: ["AemiInterner"]),
         .library(name: "AemiMetrics", targets: ["AemiMetrics"]),
@@ -149,6 +150,13 @@ let package = Package(
         .target(
             name: "AemiIO",
             dependencies: ["AemiKernel"],
+            swiftSettings: kernelSettings,
+            plugins: libraryBuildPlugins
+        ),
+        .target(name: "CAemiIOURing", cSettings: strictCSettings),
+        .target(
+            name: "AemiIOURing",
+            dependencies: ["CAemiIOURing"],
             swiftSettings: kernelSettings,
             plugins: libraryBuildPlugins
         ),
@@ -304,6 +312,7 @@ let package = Package(
             swiftSettings: testSettings
         ),
         .testTarget(name: "AemiIOTests", dependencies: ["AemiIO"], swiftSettings: testSettings),
+        .testTarget(name: "AemiIOURingTests", dependencies: ["AemiIOURing"], swiftSettings: testSettings),
         .testTarget(
             name: "AemiFileSystemTests",
             dependencies: ["AemiFileSystem", "AemiIO"],

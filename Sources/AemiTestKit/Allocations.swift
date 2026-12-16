@@ -7,6 +7,8 @@ public import Testing
     internal import Darwin
 #elseif canImport(Glibc)
     internal import Glibc
+#elseif canImport(Musl)
+    internal import Musl
 #endif
 
 /// Whether a sanitizer runtime (ASan/TSan) is loaded into this process. Two kit behaviors key off

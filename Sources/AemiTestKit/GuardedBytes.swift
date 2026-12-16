@@ -2,6 +2,8 @@
     import Darwin
 #elseif canImport(Glibc)
     import Glibc
+#elseif canImport(Musl)
+    import Musl
 #endif
 
 /// Bytes placed flush against a page the process may not touch, so a kernel that reads one byte past the end (or, with

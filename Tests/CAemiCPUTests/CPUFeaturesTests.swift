@@ -3,6 +3,10 @@ import Testing
 
 #if canImport(Darwin)
     import Darwin
+#elseif canImport(Musl)
+    import Musl
+#elseif canImport(Glibc)
+    import Glibc
 #endif
 
 @Suite
@@ -23,6 +27,36 @@ struct CPUFeaturesTests {
         ])
         func `each arm64 feature is what sysctl says`(name: String, feature: UInt64) {
             #expect((aemi_cpu_features() & feature != 0) == Self.sysctlFlag(name), "\(name)")
+        }
+    #endif
+
+    #if arch(arm64) && os(Linux)
+        /// The `Features` line of the first CPU in `/proc/cpuinfo`: what the kernel says the CPU can do.
+        private static func kernelFeatureNames() -> Set<String> {
+            guard let file = fopen("/proc/cpuinfo", "r") else { return [] }
+            defer { fclose(file) }
+            var line = [CChar](repeating: 0, count: 4096)
+            while fgets(&line, Int32(line.count), file) != nil {
+                let text = String(cString: line)
+                if text.hasPrefix("Features") {
+                    return Set(text.split(whereSeparator: { " \t:\n".contains($0) }).map(String.init))
+                }
+            }
+            return []
+        }
+
+        /// Regression: the Swift static Linux SDK (musl) has no `<asm/hwcap.h>`, so a hard include stopped the target
+        /// compiling; and musl's own `<bits/hwcap.h>` has no `HWCAP2_SME`, which would have read as absent.
+        @Test(arguments: [
+            ("crc32", AEMI_CPU_CRC32), ("pmull", AEMI_CPU_PMULL), ("aes", AEMI_CPU_AES), ("sha2", AEMI_CPU_SHA2),
+            ("sha3", AEMI_CPU_SHA3), ("sha512", AEMI_CPU_SHA512), ("asimddp", AEMI_CPU_DOTPROD),
+            ("i8mm", AEMI_CPU_I8MM), ("bf16", AEMI_CPU_BF16), ("sve", AEMI_CPU_SVE), ("sve2", AEMI_CPU_SVE2),
+            ("sme", AEMI_CPU_SME), ("dit", AEMI_CPU_DIT), ("sb", AEMI_CPU_SB)
+        ])
+        func `each arm64 Linux feature is what the kernel's cpuinfo says`(name: String, feature: UInt64) {
+            let kernel = Self.kernelFeatureNames()
+            #expect(!kernel.isEmpty, "/proc/cpuinfo has no Features line")
+            #expect((aemi_cpu_features() & feature != 0) == kernel.contains(name), "\(name)")
         }
     #endif
 

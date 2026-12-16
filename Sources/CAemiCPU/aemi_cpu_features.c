@@ -15,8 +15,19 @@
 #include <sys/sysctl.h>
 #endif
 #if defined(__aarch64__) && defined(__linux__)
+// `<asm/hwcap.h>` is the kernel's UAPI header: glibc systems have it, musl (the Swift static Linux SDK) does not, and a hard
+// include broke that build. musl's `<sys/auxv.h>` brings in its own `<bits/hwcap.h>` with the same bits.
+#if defined(__has_include)
+#if __has_include(<asm/hwcap.h>)
 #include <asm/hwcap.h>
+#endif
+#endif
 #include <sys/auxv.h>
+// musl's `<bits/hwcap.h>` predates SME; the bit is kernel ABI (arch/arm64/include/uapi/asm/hwcap.h), so without this an
+// SME-capable CPU would read as lacking it.
+#ifndef HWCAP2_SME
+#define HWCAP2_SME (1UL << 23)
+#endif
 #endif
 
 static uint64_t g_features = 0;

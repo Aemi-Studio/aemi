@@ -31,7 +31,7 @@ public struct LexicalLineLexer: LineLexer {
         scanner =
             switch language {
                 case .swift, .objectiveC, .kotlin, .java, .javascript, .typescript, .c, .cpp, .python, .shell, .fish,
-                    .rust, .go, .ruby, .lua, .tla, .lean:
+                    .rust, .go, .ruby, .lua, .tla, .lean, .al:
                     .code(CodeScanner(language: language))
                 case .html: .markup(HTMLScanner())
                 case .css: .style(CSSScanner())

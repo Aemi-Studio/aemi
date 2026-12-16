@@ -24,6 +24,8 @@ public enum Language: Sendable, Equatable, CaseIterable {
     case tla
     /// Lean 4 (`--` and nesting `/- -/` comments).
     case lean
+    /// The `al` systems language (`//`, `///`, nesting `/* */` comments, `"""` strings, lowercase primitive types).
+    case al
     case plain
 
     public init(fileExtension: String) {
@@ -103,7 +105,8 @@ public enum Language: Sendable, Equatable, CaseIterable {
     /// The interpreter names a `#!` line may give, mapped to their language.
     private static let byInterpreter: [String: Language] = [
         "sh": .shell, "bash": .shell, "zsh": .shell, "dash": .shell, "ksh": .shell, "fish": .fish,
-        "python": .python, "ruby": .ruby, "node": .javascript, "nodejs": .javascript, "lua": .lua, "swift": .swift
+        "python": .python, "ruby": .ruby, "node": .javascript, "nodejs": .javascript, "lua": .lua, "swift": .swift,
+        "al": .al
     ]
 
     /// The language a grammar manifest or a language server names, such as `swift`, `cpp` or `bash`; nil when the
@@ -138,6 +141,7 @@ public enum Language: Sendable, Equatable, CaseIterable {
             case .lua: "lua"
             case .tla: "tla"
             case .lean: "lean"
+            case .al: "al"
             case .plain: "plain"
         }
     }
@@ -201,6 +205,7 @@ public enum Language: Sendable, Equatable, CaseIterable {
         "lua": .lua,
         "tla": .tla,
         "lean": .lean,
+        "al": .al,
         "txt": .plain, "md": .plain, "markdown": .plain, "strings": .plain, "gitignore": .plain, "env": .plain
     ]
 }

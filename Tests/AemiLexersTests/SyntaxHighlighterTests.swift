@@ -186,4 +186,38 @@ struct AddedLanguageScannerTests {
         #expect(kinds("local x = 1 -- c", .lua) == [.keyword, .number, .comment])
         #expect(kinds("--[[ a\nb ]] return", .lua) == [.comment, .keyword])
     }
+
+    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    @Test
+    func `al scanner classifies keywords lowercase primitive types capitalized types nested comments and strings`() {
+        #expect(Language(fileExtension: "al") == .al)
+        #expect(Language(name: "al") == .al && Language(name: "AL") == .al)
+        #expect(Language.al.name == "al" && Language(path: "std/ui/dsl/scene_dsl.al") == .al)
+        let source = """
+            /// Doc comment
+            pub linear struct Buf {
+                pub fun push(mut self, x: u32, s: Str) -> bool spec { effects unsafe } {
+                    /* outer /* inner */ */ let n: f32 = 1.5
+                    return true
+                }
+            }
+            """
+        let tokens = SyntaxHighlighter.tokens(in: source, language: .al)
+        let roles = tokens.map(\.role)
+        #expect(
+            roles == [
+                .comment,
+                .keyword, .keyword, .keyword, .type,
+                .keyword, .keyword, .keyword, .keyword, .type, .type, .type, .keyword, .keyword, .keyword,
+                .comment, .keyword, .type, .number,
+                .keyword, .keyword
+            ]
+        )
+        let spans = tokens.map { String(source.utf16[$0.byteRange]) }
+        #expect(spans[9] == "u32")
+        #expect(spans[10] == "Str")
+        #expect(spans[11] == "bool")
+        #expect(spans[15] == "/* outer /* inner */ */")
+        #expect(spans[17] == "f32")
+    }
 }

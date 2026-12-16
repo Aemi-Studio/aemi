@@ -69,7 +69,7 @@ struct CodeScanner {
                     tokens.append(Output(kind: .keyword, range: start ..< index))
                 } else if tables.keywords.contains(units, from: start, to: index) {
                     tokens.append(Output(kind: .keyword, range: start ..< index))
-                } else if ASCII.isUpper(unit) {
+                } else if ASCII.isUpper(unit) || tables.types.contains(units, from: start, to: index) {
                     tokens.append(Output(kind: .type, range: start ..< index))
                 }
             } else if flags & Class.digit != 0 {
@@ -370,6 +370,7 @@ extension CodeScanner {
         /// The `Class` bits of each byte value.
         let classes: [UInt8]
         let keywords: KeywordTable
+        let types: KeywordTable
         /// Keywords holding a byte that ends a word, such as Ruby's `defined?` and Java's `non-sealed`: the word scan
         /// stops before that byte, so they are matched from the word's start instead.
         let compoundKeywords: [[UInt8]]
@@ -386,6 +387,7 @@ extension CodeScanner {
             self.rawStrings = rawStrings
             prefixedRawStrings = syntax.hasPrefixedRawStrings
             keywords = KeywordTable(syntax.keywords)
+            types = KeywordTable(syntax.types)
             compoundKeywords = syntax.keywords.sorted().map { Array($0.utf8) }
                 .filter { word in
                     word.contains { !ASCII.isIdentifier($0) }

@@ -2,6 +2,8 @@
 /// and preprocessor lines are spelled. Everything else (numbers, capitalized types) is common.
 struct LanguageSyntax: Sendable {
     var keywords: Set<String>
+    /// Lowercase built-in type names classified as `.type` (e.g. `al` primitives `u32`, `f32`, `bool`, `void`).
+    var types: Set<String> = []
     /// Sequences that start a comment running to the end of the line.
     var lineComments: [[UInt8]] = [Array("//".utf8)]
     var blockComment: (start: [UInt8], end: [UInt8])? = (Array("/*".utf8), Array("*/".utf8))
@@ -42,6 +44,7 @@ struct LanguageSyntax: Sendable {
             case .lua: lua
             case .tla: tla
             case .lean: lean
+            case .al: al
             default: LanguageSyntax(keywords: [])
         }
     }
@@ -272,6 +275,29 @@ struct LanguageSyntax: Sendable {
         lineComments: [Array("--".utf8)],
         blockComment: (Array("/-".utf8), Array("-/".utf8)),
         nestsBlockComments: true,
+        hasAnnotations: true
+    )
+
+    /// The `al` systems language: `//` and `///` doc comments, nesting `/* */` comments, triple-quoted `"""` strings,
+    /// `@` attributes, formal specification clauses (`spec`, `requires`, `ensures`, `invariant`, `effects`), linear
+    /// ownership (`linear`, `move`, `mut`), structured concurrency (`actor`, `async`, `await`, `isolated`), and lowercase
+    /// primitive types (`u8`..`u64`, `i8`..`i64`, `f32`, `f64`, `usize`, `isize`, `bool`, `void`).
+    static let al = LanguageSyntax(
+        keywords: [
+            "mod", "use", "pub", "private", "local", "struct", "linear", "enum", "case", "protocol", "actor", "global",
+            "session", "fun", "init", "let", "var", "mut", "move", "static", "const", "typealias", "if", "else",
+            "guard", "for", "in", "limit", "switch", "default", "return", "break", "continue", "defer", "do", "try",
+            "catch", "throw", "throws", "async", "await", "isolated", "nonisolated", "observable", "unsafe", "native",
+            "spec", "requires", "ensures", "invariant", "effects", "ghost", "proven", "safe", "sealed", "draft",
+            "suite", "test", "as", "is", "true", "false", "nil", "self", "Self", "where", "target", "threadlocal",
+            "on_error"
+        ],
+        types: [
+            "u8", "u16", "u32", "u64", "i8", "i16", "i32", "i64", "f32", "f64", "usize", "isize", "bool", "void",
+            "never"
+        ],
+        nestsBlockComments: true,
+        tripleQuotes: [ASCII.quote],
         hasAnnotations: true
     )
 }

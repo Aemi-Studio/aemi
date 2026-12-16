@@ -20,7 +20,7 @@ enum LexerCorpus {
         .swift: swift, .json: json, .yaml: yaml, .toml: toml, .html: html, .css: css, .objectiveC: objectiveC,
         .kotlin: kotlin, .java: java, .javascript: javascript, .typescript: typescript, .c: c, .cpp: cpp,
         .python: python, .shell: shell, .fish: fish, .rust: rust, .go: go, .ruby: ruby, .lua: lua, .tla: tla,
-        .lean: lean
+        .lean: lean, .al: al
     ]
 
     private static let swift = [
@@ -303,5 +303,20 @@ enum LexerCorpus {
         ":root { --gap: 8px; } .x { padding: var(--gap); }\r\n",
         ".é-class { z-index: -1; opacity: 0.5; }\n",
         "@font-face { font-family: X; src: url(x.woff2) format(\"woff2\"); }\n"
+    ]
+
+    private static let al = [
+        "mod al.std.ui.motion.frame_pacer\n",
+        "use al.std.math.float_math\n",
+        "/// ProMotion VRR pacer — zero idle-resume spikes, é ✓.\n",
+        "pub linear struct FramePacer {\n",
+        "    pub static let defaultHz: f32 = 120.0\n",
+        "    pub fun step(mut self, deltaTime: f32) -> bool spec { requires deltaTime >= 0.0; effects none } {\n",
+        "        /* outer /* nested */ comment */ let mask: u32 = 0x10_0000\n",
+        "        let msg: Str = \"\"\"\n            multi-line \"al\" text\n            \"\"\"\n",
+        "        defer { error in if let error { return } }\n",
+        "        let v: Simd4<f32> = Simd4.splat(1.0)\n",
+        "        async fun fetch(_ span: Span<u8>) throws -> usize { await TaskGroup.run { 0 } }\n",
+        "    }\n}\n"
     ]
 }

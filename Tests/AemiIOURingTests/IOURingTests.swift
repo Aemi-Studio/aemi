@@ -152,5 +152,38 @@
             }
             #expect(seen.count == 40)
         }
+
+        @Test
+        func
+            `hardenedLoop options (SINGLE_ISSUER + DEFER_TASKRUN + restrictions) and provided buffer ring multishot recv work end to end`()
+            throws
+        {
+            let ring = try IOURing(entries: 16, options: .hardenedLoop)
+            let pbuf = try ring.registerProvidedBufferRing(entries: 8, bufferSize: 256, groupID: 0)
+
+            var pair: [Int32] = [0, 0]
+            #expect(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
+            defer {
+                close(pair[0])
+                close(pair[1])
+            }
+            #expect(ring.recvProvided(fd: pair[0], groupID: 0, multishot: true, userData: 500))
+            ring.wait(block: false)
+
+            let payload = Array("hello-uring-pbuf".utf8)
+            #expect(payload.withUnsafeBytes { write(pair[1], $0.baseAddress, $0.count) } == payload.count)
+            ring.wait(block: true)
+
+            var received: [UInt8] = []
+            ring.drainCompletions { cqe in
+                guard cqe.userData == 500, cqe.result > 0, let bid = cqe.bufferID else { return }
+                pbuf.withReceivedBytes(bufferID: bid, length: Int(cqe.result)) { bytes in
+                    received.append(contentsOf: bytes)
+                }
+            }
+            #expect(received == payload)
+            #expect(ring.telemetry.completed >= 1)
+            #expect(ring.telemetry.enterCalls >= 2)
+        }
     }
 #endif

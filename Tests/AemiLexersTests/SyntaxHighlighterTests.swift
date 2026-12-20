@@ -196,7 +196,7 @@ struct AddedLanguageScannerTests {
         let source = """
             /// Doc comment
             pub linear struct Buf {
-                pub fun push(mut self, x: u32, s: Str) -> bool spec { effects unsafe } {
+                pub mutating fun push(x: inout u32, s: Str) -> bool spec { effects unsafe } {
                     /* outer /* inner */ */ let n: f32 = 1.5
                     return true
                 }

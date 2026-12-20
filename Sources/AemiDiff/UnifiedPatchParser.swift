@@ -1,6 +1,5 @@
 /// The state of a ``UnifiedPatch`` being read line by line: the file and hunk open, and what the next lines count
 /// towards.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 struct UnifiedPatchParser {
     typealias FileChange = UnifiedPatch.FileChange
     typealias Hunk = UnifiedPatch.Hunk

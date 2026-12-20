@@ -5,7 +5,6 @@ import Testing
 
 /// Moving byte offsets to UTF-16 ones, and the ASCII-run skip it rests on; moved from Atelier with the type.
 struct UTF16OffsetsTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a walk in steps counts the utf16 length of the text before each stop`() {
         var random = SeededRNG(seed: 0x10)
@@ -19,7 +18,9 @@ struct UTF16OffsetsTests {
             var stop = 0
             while stop < stops.count - 1 {
                 stop = min(stop + 1 + Int(random.next() % 12), stops.count - 1)
-                UTF16Offsets.advance(&byte, to: stops[stop], in: bytes.span, counting: &unit)
+                bytes.withUnsafeBufferPointer { buffer in
+                    UTF16Offsets.advance(&byte, to: stops[stop], in: Span(_unsafeElements: buffer), counting: &unit)
+                }
                 let expectedUnits: Int = Self.utf16Count(bytes, upTo: stops[stop])
                 #expect(byte == stops[stop])
                 #expect(unit == expectedUnits, "\(text)")
@@ -40,7 +41,6 @@ struct UTF16OffsetsTests {
         String(decoding: bytes[..<end], as: UTF8.self).utf16.count
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `eight bytes at a time count what one byte at a time does, on any bytes`() {
         var random = SeededRNG(seed: 0xFF)
@@ -49,26 +49,34 @@ struct UTF16OffsetsTests {
             let start = bytes.isEmpty ? 0 : Int(random.next() % UInt64(bytes.count))
             var byte = start
             var unit = 0
-            UTF16Offsets.advance(&byte, to: bytes.count, in: bytes.span, counting: &unit)
+            bytes.withUnsafeBufferPointer { buffer in
+                UTF16Offsets.advance(&byte, to: bytes.count, in: Span(_unsafeElements: buffer), counting: &unit)
+            }
             let expected = bytes[start...].reduce(0) { $0 + ($1 & 0xC0 == 0x80 ? 0 : 1) + ($1 >= 0xF0 ? 1 : 0) }
             #expect(byte == bytes.count)
             #expect(unit == expected, "\(bytes) from \(start)")
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the first non ASCII byte is found past eight byte words and in the tail`() {
         let text = Array("abcdefghijklmnopqrs é".utf8)
-        #expect(UTF16Offsets.firstNonASCII(in: text.span, from: 0) == 20)
-        #expect(UTF16Offsets.firstNonASCII(in: text.span, from: 20) == 20)
-        #expect(UTF16Offsets.firstNonASCII(in: text.span, from: 22) == 22)
+        text.withUnsafeBufferPointer { buffer in
+            let span = Span(_unsafeElements: buffer)
+            #expect(UTF16Offsets.firstNonASCII(in: span, from: 0) == 20)
+            #expect(UTF16Offsets.firstNonASCII(in: span, from: 20) == 20)
+            #expect(UTF16Offsets.firstNonASCII(in: span, from: 22) == 22)
+        }
         let ascii = Array("abcdefghijk".utf8)
-        #expect(UTF16Offsets.firstNonASCII(in: ascii.span, from: 1) == ascii.count)
+        ascii.withUnsafeBufferPointer { buffer in
+            #expect(UTF16Offsets.firstNonASCII(in: Span(_unsafeElements: buffer), from: 1) == ascii.count)
+        }
         for offset in 0 ..< 17 {
             var bytes = [UInt8](repeating: UInt8(ascii: "x"), count: 17)
             bytes[offset] = 0xC3
-            #expect(UTF16Offsets.firstNonASCII(in: bytes.span, from: 0) == offset)
+            bytes.withUnsafeBufferPointer { buffer in
+                #expect(UTF16Offsets.firstNonASCII(in: Span(_unsafeElements: buffer), from: 0) == offset)
+            }
         }
     }
 }

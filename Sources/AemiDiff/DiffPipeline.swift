@@ -1,5 +1,4 @@
 /// Which heuristics a diff uses, as the user sets them; every flag maps to one stage of the pipeline.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffHeuristics: Sendable, Equatable, Hashable, Codable {
     /// Match rare lines first (git's histogram algorithm) instead of the plain shortest edit script. Off by default:
     /// the shortest script is what most tools show, anchoring is there for repetitive files.
@@ -41,7 +40,6 @@ public struct DiffHeuristics: Sendable, Equatable, Hashable, Codable {
 }
 
 /// How whitespace takes part in deciding whether two lines are the same.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum WhitespaceMode: String, Sendable, CaseIterable, Codable, Identifiable {
     case exact
     /// Trailing whitespace is ignored.
@@ -82,7 +80,6 @@ public enum WhitespaceMode: String, Sendable, CaseIterable, Codable, Identifiabl
 }
 
 /// The stages a diff goes through, composed from heuristics so any of them can be wired out.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffPipeline: Sendable {
     public var lineDiff: any LineDiffing
     public var refiners: [any EditScriptRefining]

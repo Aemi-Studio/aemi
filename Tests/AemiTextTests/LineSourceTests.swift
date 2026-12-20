@@ -5,7 +5,6 @@ import Testing
 /// A string's lines as the diff cuts them, lent through `LineSource`.
 struct LineSourceTests {
     /// Every line of `source`, read through `withLineBytes`, as a string.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func lines(of source: some LineSource) -> [String] {
         (0 ..< source.lineCount)
             .map { index in
@@ -17,7 +16,6 @@ struct LineSourceTests {
 
     /// The diff's own cut (`DiffModel.lines(of:)`), restated: split at `\n`, drop each line's final `\r`, drop the
     /// empty tail after a final line break, and no line for a text of one empty line.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func diffLines(_ text: String) -> [String] {
         var lines = text.utf8.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
             .map { line in String(decoding: line.last == UInt8(ascii: "\r") ? line.dropLast() : line, as: UTF8.self) }
@@ -26,7 +24,6 @@ struct LineSourceTests {
         return lines
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: ["", "\n", "\r\n", "\r", "a", "a\n", "a\r\nb", "a\n\nb\n", "\n\n", "é✓\r\n🙂\r\n", "x\r", "a\rb\n"])
     func `a string's lines are the diff's lines`(text: String) {
         let lines = TextLines(text)
@@ -35,7 +32,6 @@ struct LineSourceTests {
         #expect(lines.lineCount == Self.diffLines(text).count)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a string's line ranges lie in its bytes, without the line breaks`() {
         let lines = TextLines("ab\r\ncd\n\nef")
@@ -43,7 +39,6 @@ struct LineSourceTests {
         #expect(lines.lineRanges == [0 ..< 2, 4 ..< 6, 7 ..< 7, 8 ..< 10])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `generated strings cut into the diff's lines`() {
         let pieces = ["a", "é", "🙂", " ", "\n", "\r\n", "\r"]

@@ -3,7 +3,6 @@ import Testing
 @testable import AemiDiff
 
 struct RowAlignmentTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `equal heights need no spacing`() {
         let spacing = RowAlignment.spacing(left: [16, 16, 32], right: [16, 16, 32])
@@ -11,7 +10,6 @@ struct RowAlignmentTests {
         #expect(spacing.right == [0, 0, 0])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the shorter row of each pair receives the difference`() {
         let spacing = RowAlignment.spacing(left: [16, 48, 16], right: [32, 16, 16])
@@ -19,7 +17,6 @@ struct RowAlignmentTests {
         #expect(spacing.right == [0, 32, 0])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `missing trailing rows are treated as empty`() {
         let spacing = RowAlignment.spacing(left: [16, 16], right: [16])

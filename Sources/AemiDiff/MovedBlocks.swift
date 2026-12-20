@@ -1,6 +1,5 @@
 /// Which lines of each side only moved: one flag per line (perf-core D6), set on a removed line whose block was added
 /// unchanged elsewhere, and on the added line it went to.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct MovedLines: Sendable, Equatable {
     public var old: [Bool]
     public var new: [Bool]
@@ -16,7 +15,6 @@ public struct MovedLines: Sendable, Equatable {
 
 /// Blocks of lines that were removed in one place and added unchanged in another; git's `--color-moved` idea.
 /// Only runs of at least `minimumLines` count, since single moved lines are mostly coincidence.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum MovedBlocks {
     public static let minimumLines = 3
 

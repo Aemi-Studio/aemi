@@ -53,6 +53,8 @@ extension IOError {
             let code = Darwin.errno
         #elseif canImport(Glibc)
             let code = Glibc.errno
+        #elseif canImport(Musl)
+            let code = Musl.errno
         #endif
         return IOError(errno: code, op: op())
     }

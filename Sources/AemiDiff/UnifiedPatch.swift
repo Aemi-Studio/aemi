@@ -4,7 +4,6 @@
 /// `deleted file mode`, `old mode` / `new mode`, `index`, binary markers, `\ No newline at end of file`, paths git
 /// quotes with C escapes), a merge's combined diff (`diff --cc`, read against its first parent), and plain unified
 /// diffs that start at `---` / `+++`.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct UnifiedPatch: Sendable, Equatable {
     public struct Hunk: Sendable, Equatable {
         public enum LineKind: Sendable, Equatable {

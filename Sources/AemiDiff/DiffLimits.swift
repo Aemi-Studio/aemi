@@ -1,6 +1,5 @@
 /// The bounds every phase of a diff keeps to (review §7.4, P1b), so no input makes a phase run away: past a bound a
 /// phase settles for a valid result that is less refined, never for a failure.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffLimits: Sendable, Hashable {
     /// Rounds a middle-snake search may take before it splits its problem heuristically; nil takes
     /// `max(256, 4 × √(lines))` per search (perf-core D2). Past it the script stays valid but may not be the shortest.

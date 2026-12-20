@@ -3,7 +3,6 @@ import Testing
 @testable import AemiLexers
 
 struct SyntaxHighlighterTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `swift scanner classifies keywords strings comments numbers types and attributes`() {
         let source = "@MainActor func run() -> Int { /* a /* nested */ b */ let x = \"hi\\\"\" // done\n return 42 }"
@@ -15,7 +14,6 @@ struct SyntaxHighlighterTests {
         #expect(text[5] == "\"hi\\\"\"")
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `html scanner classifies tags attributes strings comments and entities`() {
         let source = "<!DOCTYPE html><div class=\"a\">&amp;<!-- c --><script>if (a < b) {}</script></div>"
@@ -27,7 +25,6 @@ struct SyntaxHighlighterTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: [
         (
             Language.kotlin,
@@ -67,12 +64,10 @@ struct SyntaxHighlighterTests {
             [.keyword, .keyword, .attribute, .number, .keyword, .string, .keyword]
         )
     ])
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     func `code scanners classify each language`(language: Language, source: String, expected: [HighlightRole]) {
         #expect(SyntaxHighlighter.tokens(in: source, language: language).map(\.role) == expected)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `json scanner tells keys from values and marks literals`() {
         let kinds = SyntaxHighlighter.tokens(in: "{\"a\": [1, -2.5, true, null], \"b\": \"x\"}", language: .json)
@@ -80,7 +75,6 @@ struct SyntaxHighlighterTests {
         #expect(kinds == [.property, .number, .number, .keyword, .keyword, .property, .string])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `yaml scanner marks documents keys anchors comments and literals`() {
         let source = "---\n# c\nname: app # trailing\nlist:\n  - &a 1\n  - *a\n  - yes\nkey with spaces: \"v\"\n"
@@ -93,7 +87,6 @@ struct SyntaxHighlighterTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `toml scanner marks tables keys strings numbers dates and literals`() {
         let source = "[server]\nhost = \"a\" # c\nport = 8080\n[[items]]\ndate = 1979-05-27T07:32:00Z\nok = true\n"
@@ -106,7 +99,6 @@ struct SyntaxHighlighterTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `css scanner marks selectors properties numbers colours at rules and importance`() {
         let source = "@media (min-width: 10px) { .card #id { color: #fff; margin: -1.5em !important; /* c */ } }"
@@ -118,7 +110,6 @@ struct SyntaxHighlighterTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `languages come from file extensions`() {
         #expect(Language(fileExtension: "KTS") == .kotlin)
@@ -141,35 +132,29 @@ extension String.UTF16View {
 
 /// The languages added for the terminal editor's manifest: comment spelling, keywords and string quoting.
 struct AddedLanguageScannerTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private func kinds(_ source: String, _ language: Language) -> [HighlightRole] {
         SyntaxHighlighter.tokens(utf8: Array(source.utf8), language: language).map(\.role)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `rust knows fn and nested block comments`() {
         #expect(kinds("fn main() { let x = 1; } // c", .rust) == [.keyword, .keyword, .number, .comment])
         #expect(kinds("/* a /* b */ c */ fn", .rust) == [.comment, .keyword])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `go raw strings span lines`() {
         #expect(kinds("s := `a\nb` // c", .go) == [.string, .comment])
         #expect(kinds("func f() {}", .go) == [.keyword])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `ruby comments start with a hash and variables are attributes`() {
         #expect(kinds("def f # c", .ruby) == [.keyword, .comment])
         #expect(kinds("puts $stdout", .ruby) == [.keyword, .attribute])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     func `tla and lean are named, found by extension, and scanned as code`() {
         #expect(Language(fileExtension: "tla") == .tla && Language(fileExtension: "lean") == .lean)
         #expect(Language(name: "TLA+") == .tla && Language(name: "pluscal") == .tla && Language(name: "lean4") == .lean)
@@ -180,14 +165,12 @@ struct AddedLanguageScannerTests {
         #expect(kinds("def x := 1 -- c", .lean) == [.keyword, .number, .comment])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `lua comments are double dashes and block comments are bracketed`() {
         #expect(kinds("local x = 1 -- c", .lua) == [.keyword, .number, .comment])
         #expect(kinds("--[[ a\nb ]] return", .lua) == [.comment, .keyword])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `al scanner classifies keywords lowercase primitive types capitalized types nested comments and strings`() {
         #expect(Language(fileExtension: "al") == .al)

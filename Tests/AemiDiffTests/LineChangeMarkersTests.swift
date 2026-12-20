@@ -4,20 +4,17 @@ import Testing
 
 /// Gutter marks from an edit script: what an editor shows beside a buffer that differs from its committed base.
 struct LineChangeMarkersTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func markers(_ old: String, _ new: String) -> [Int: LineChange] {
         LineChangeMarkers(old: SubstringLines(DiffModel.lines(of: old)), new: SubstringLines(DiffModel.lines(of: new)))
             .byLine
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `identical sides carry no marks and an empty new side carries none either`() {
         #expect(Self.markers("a\nb\n", "a\nb\n").isEmpty)
         #expect(Self.markers("a\nb\n", "").isEmpty)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a changed line is modified, an extra line is added, and a removed line marks the line below it`() {
         #expect(Self.markers("a\nb\nc\n", "a\nB\nc\n") == [1: .modified])
@@ -25,7 +22,6 @@ struct LineChangeMarkersTests {
         #expect(Self.markers("a\nb\nc\n", "a\nc\n") == [1: .deleted])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `removed and inserted lines of one change pair up in order and the surplus keeps its own mark`() {
         // Two removed, three inserted: two modified, one added.
@@ -34,7 +30,6 @@ struct LineChangeMarkersTests {
         #expect(Self.markers("a\nx\ny\nz\nb\n", "a\n1\nb\n") == [1: .modified, 2: .deleted])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a removal at the very end marks the last line and a deletion outranks a modification`() {
         #expect(Self.markers("a\nb\nc\n", "a\nb\n") == [1: .deleted])
@@ -42,7 +37,6 @@ struct LineChangeMarkersTests {
         #expect(Self.markers("a\nx\ny\nz\n", "a\nY\n") == [1: .deleted])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `marks come straight from an edit script too`() {
         let edits: [DiffEdit] = [
@@ -53,7 +47,6 @@ struct LineChangeMarkersTests {
         #expect(markers.byLine == [1: .modified, 2: .added, 3: .deleted])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `modified pairs are the removed and inserted lines of one run, matched in order`() {
         let edits: [DiffEdit] = [

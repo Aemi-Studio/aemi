@@ -4,10 +4,8 @@ public import AemiText
 /// Lines a diff runs over: a text kit's substrings, bytes, a rope or a string's ``TextLines``. A source lends its lines
 /// by index, so nothing is diffed through a string of its own: identity comes from hashing the normalised bytes and
 /// equal hashes are confirmed byte by byte (review §7.4: the diff and the lexers share one line source).
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public typealias DiffSource = LineSource
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension LineSource {
     /// Leading whitespace width of line `index`, tabs to the next multiple of eight; nil for a blank line.
     public func indent(at index: Int) -> Int? {
@@ -16,7 +14,6 @@ extension LineSource {
 }
 
 /// Lines held as substrings of one string, as the text kit side of a diff produces them.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct SubstringLines: DiffSource {
     public let lines: [Substring]
 
@@ -27,20 +24,11 @@ public struct SubstringLines: DiffSource {
     public var lineCount: Int { lines.count }
 
     public func withLineBytes<R, E: Error>(at index: Int, _ body: (Span<UInt8>) throws(E) -> R) throws(E) -> R {
-        let line = lines[index]
-        var lent: Result<R, E>?
-        _ = line.utf8.withContiguousStorageIfAvailable { buffer in
-            lent = Result { () throws(E) -> R in try body(unsafe Span(_unsafeElements: buffer)) }
-        }
-        if let lent { return try lent.get() }
-        // A non-contiguous substring, which native strings never are: copy this one line.
-        let bytes = Array(line.utf8)
-        return try body(bytes.span)
+        try lines[index].withUTF8Span(body)
     }
 }
 
 /// Lines held as byte arrays, one per line, without terminators.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct ByteLines: DiffSource {
     public let lines: [[UInt8]]
 
@@ -51,8 +39,7 @@ public struct ByteLines: DiffSource {
     public var lineCount: Int { lines.count }
 
     public func withLineBytes<R, E: Error>(at index: Int, _ body: (Span<UInt8>) throws(E) -> R) throws(E) -> R {
-        let line = lines[index]
-        return try body(line.span)
+        try lines[index].withSpan(body)
     }
 }
 
@@ -62,7 +49,6 @@ public struct ByteLines: DiffSource {
 /// (Aemi #31). The hashes index one flat open-addressed table (perf-core D4), and the normalised bytes of every
 /// distinct line are kept in one arena, so a hash already seen is confirmed by one comparison against the arena: a
 /// collision can only cost that comparison, never a wrong match. Identifiers are dense, in first-seen order.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 struct LineInterner {
     let whitespace: WhitespaceMode
     private let seed: UInt64
@@ -151,7 +137,6 @@ struct LineInterner {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension WhitespaceMode {
     /// Calls `body` with the bytes of `line` that take part in comparison under this mode: a sub-range of the
     /// line for the trimming modes, a filtered copy in `scratch` when inner whitespace is ignored.

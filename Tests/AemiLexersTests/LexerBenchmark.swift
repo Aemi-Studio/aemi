@@ -6,7 +6,6 @@ import Testing
 
 /// Opt-in throughput of the scanners over both unit types; run with AEMI_LEXER_BENCH=1.
 struct LexerBenchmark {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(.enabled(if: ProcessInfo.processInfo.environment["AEMI_LEXER_BENCH"] != nil))
     func `scanner throughput per language and unit`() {
         var rng = SeededRNG(seed: 7)

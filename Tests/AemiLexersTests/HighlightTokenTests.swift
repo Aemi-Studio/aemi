@@ -4,7 +4,6 @@ import Testing
 /// The scanners build the token their clients keep, a ``HighlightToken`` in the lexical layer, so no client maps one
 /// token type onto another.
 struct HighlightTokenTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a whole-text scan gives lexical highlight tokens`() {
         let tokens: [HighlightToken] = SyntaxHighlighter.tokens(utf8: Array("let x = 1 // c".utf8), language: .swift)
@@ -19,7 +18,6 @@ struct HighlightTokenTests {
         #expect(tokens.allSatisfy { $0.modifiers.isEmpty && $0.priority == 0 })
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the UTF-16 entry moves the range and keeps the role and layer`() {
         let tokens = SyntaxHighlighter.tokens(in: "\"é\" let", language: .swift)

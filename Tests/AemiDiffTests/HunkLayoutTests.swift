@@ -3,14 +3,12 @@ import Testing
 @testable import AemiDiff
 
 struct HunkLayoutTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `each change gets context rows around it and hunks that touch are merged`() {
         let hunks = HunkLayout.hunks(changeRanges: [5 ..< 6, 9 ..< 10, 40 ..< 42], rowCount: 100, context: 3)
         #expect(hunks == [2 ..< 13, 37 ..< 45])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `hunks are clipped to the document`() {
         #expect(
@@ -18,13 +16,11 @@ struct HunkLayoutTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `no changes means no hunks`() {
         #expect(HunkLayout.hunks(changeRanges: [], rowCount: 50, context: 3) == [])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `expanding a gap reveals rows below the previous hunk and above the next one`() {
         let hunks = HunkLayout.hunks(
@@ -39,7 +35,6 @@ struct HunkLayoutTests {
         #expect(hunks == [5 ..< 18, 44 ..< 63])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `an expansion that closes a gap merges the hunks`() {
         let hunks = HunkLayout.hunks(
@@ -51,7 +46,6 @@ struct HunkLayoutTests {
         #expect(hunks == [8 ..< 23])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the diff model exposes change ranges for both layouts`() {
         let model = DiffModel(oldText: "a\nb\nc\nd\n", newText: "a\nB\nc\nd\ne\n", tokenRanges: CodeTokenRanges())
@@ -59,7 +53,6 @@ struct HunkLayoutTests {
         #expect(model.splitChangeRanges == [1 ..< 2, 4 ..< 5])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `gap keys follow the base hunks even after an expansion merges two of them`() {
         let ranges = [5 ..< 6, 12 ..< 13, 30 ..< 31]

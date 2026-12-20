@@ -1,7 +1,6 @@
 /// Git's indent heuristic (`xdiff/xdiffi.c`): a run of inserted or deleted lines can often slide up or down over
 /// identical lines without changing the diff; among those positions, prefer the one that starts on a shallow
 /// indentation and after blank lines, the way a reader would cut the change.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct IndentHeuristic: EditScriptRefining {
     static let maximumIndent = 200
     static let maximumBlanks = 20

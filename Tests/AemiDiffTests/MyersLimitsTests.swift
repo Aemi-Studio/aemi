@@ -6,7 +6,6 @@ import Testing
 /// The limits on Myers: the discard pass, the cost limit's split, cancellation, and the intraline budget.
 struct MyersLimitsTests {
     /// Random pairs over a shared alphabet plus lines only one side has, so the discard pass always has work.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func randomPairs(count: Int, maximumLength: Int, seed: UInt64) -> [(old: [Int], new: [Int])] {
         var random = SeededRNG(seed: seed)
         return (0 ..< count)
@@ -23,7 +22,6 @@ struct MyersLimitsTests {
     }
 
     /// Checks that `edits` walks both sides in order and turns `old` into `new`.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func expectReconstructs(_ edits: [DiffEdit], old: [Int], new: [Int]) {
         var rebuilt: [Int] = []
         var oldCursor = 0
@@ -51,13 +49,11 @@ struct MyersLimitsTests {
         #expect(rebuilt == new)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func cost(_ edits: [DiffEdit]) -> Int {
         edits.count { if case .equal = $0 { false } else { true } }
     }
 
     /// The length of the longest common subsequence, by dynamic programming: the oracle for the shortest script.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func longestCommonSubsequence(_ old: [Int], _ new: [Int]) -> Int {
         var previous = [Int](repeating: 0, count: new.count + 1)
         for oldElement in old {
@@ -71,7 +67,6 @@ struct MyersLimitsTests {
         return previous[new.count]
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: [false, true])
     func `applying the script to random old lines gives the new ones`(anchoringRareLines: Bool) {
         for (old, new) in Self.randomPairs(count: 400, maximumLength: 60, seed: 0x5EED_0001) {
@@ -79,7 +74,6 @@ struct MyersLimitsTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `setting aside lines found on one side only keeps the script as short as it was`() {
         for (old, new) in Self.randomPairs(count: 300, maximumLength: 50, seed: 0x5EED_0002) {
@@ -88,7 +82,6 @@ struct MyersLimitsTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: [1, 2, 3, 8])
     func `a search that reaches its cost limit still ends with a valid script`(costLimit: Int) {
         // A split that made no progress would hand the same problem back forever, and the time limit would end it.
@@ -98,7 +91,6 @@ struct MyersLimitsTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the cost limit's split is never a corner of the problem`() {
         var random = SeededRNG(seed: 0x5EED_0004)
@@ -122,7 +114,6 @@ struct MyersLimitsTests {
     }
 
     /// Runs `body` in a task that is cancelled before it starts.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func cancelled<T: Sendable>(
         _ body: @escaping @Sendable () -> T
     ) async -> (value: T, sawCancellation: Bool)? {
@@ -133,7 +124,6 @@ struct MyersLimitsTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a cancelled diff stops within 64 rounds and still returns a valid script`() async throws {
         // The middle of a sequence against its reverse lies about 200 rounds in, so only a stopped search leaves
@@ -146,7 +136,6 @@ struct MyersLimitsTests {
         #expect(Self.cost(result.value) == old.count + new.count)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `round 0 never counts as cancelled, so a small change in a cancelled task keeps its shortest script`()
         async throws
@@ -159,7 +148,6 @@ struct MyersLimitsTests {
         #expect(result.value == LineDiff.diff(old, new, anchoringRareLines: false))
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a histogram diff cancelled in its Myers fallback still returns a valid script`() async throws {
         let old = Array(0 ..< 400).map { $0 % 100 }
@@ -168,7 +156,6 @@ struct MyersLimitsTests {
         Self.expectReconstructs(result.value, old: old, new: new)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a bounded diff gives up exactly when the shortest script is longer than its budget`() {
         for (old, new) in Self.randomPairs(count: 300, maximumLength: 40, seed: 0x5EED_0005) {
@@ -179,7 +166,6 @@ struct MyersLimitsTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `intraline pairs changed past the limit return nil`() {
         let old = String(repeating: "a", count: 1_000)

@@ -7,7 +7,6 @@ import Testing
 /// point, in a release build: `AEMI_LEXER_BENCH=1 swift test -c release --filter LexerThroughputBenchmark`. The checksum
 /// covers every token, so two builds that print the same checksum produce the same tokens.
 struct LexerThroughputBenchmark {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(
         .serialized,
         .enabled(if: ProcessInfo.processInfo.environment["AEMI_LEXER_BENCH"] != nil),

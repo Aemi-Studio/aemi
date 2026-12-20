@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import AemiKernels
 
 /// A string's lines as a diff cuts them (`DiffModel.lines(of:)`), each lent in place from the string's UTF-8: split at
@@ -6,41 +7,24 @@ internal import AemiKernels
 ///
 /// It holds the string and where each line starts, found with ``AemiKernels/firstIndexOfByte(base:count:needle:backend:)``
 /// (libc's vectorised `memchr`), so reading a line costs O(1) and nothing is copied.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct TextLines: LineSource {
     public let text: String
     /// Where each line starts in `text`'s UTF-8, then one past where the last line's terminator is or would be: line
     /// `i` ends at `starts[i + 1] - 1`, less a `\r` just before that.
     private let starts: [Int]
-    #if _pointerBitWidth(_32)
-        /// `text`'s UTF-8, copied once: 32-bit watchOS (arm64_32, armv7k) has no `String.utf8Span`.
-        private let utf8: [UInt8]
-    #endif
 
     /// Splits `text` into its lines.
     /// - Complexity: O(bytes of `text`), one byte search per line.
     public init(_ text: String) {
         var text = text
         text.makeContiguousUTF8()
-        #if _pointerBitWidth(_32)
-            let utf8 = Array(text.utf8)
-            starts = Self.lineStarts(of: utf8.span)
-            self.utf8 = utf8
-        #else
-            let utf8 = text.utf8Span
-            starts = Self.lineStarts(of: utf8.span)
-        #endif
+        self.starts = text.withUTF8Span { Self.lineStarts(of: $0) }
         self.text = text
     }
 
     /// `text`'s UTF-8 bytes, lent to `body`.
     private func withUTF8<R, E: Error>(_ body: (Span<UInt8>) throws(E) -> R) throws(E) -> R {
-        #if _pointerBitWidth(_32)
-            return try body(utf8.span)
-        #else
-            let utf8 = text.utf8Span
-            return try body(utf8.span)
-        #endif
+        try text.withUTF8Span(body)
     }
 
     /// Where each line of `bytes` starts, then the end marker ``starts`` describes.

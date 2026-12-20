@@ -20,7 +20,6 @@ struct LineDiffTests {
         (Array(1 ... 200), Array(1 ... 200).filter { $0 % 7 != 0 } + [999, 1000])
     ]
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: editScriptCases)
     func `applying the edit script to old reproduces new`(old: [Int], new: [Int]) {
         let edits = LineDiff.diff(old, new)
@@ -51,14 +50,12 @@ struct LineDiffTests {
         #expect(rebuilt == new)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `edit script is minimal for a single inserted line`() {
         let edits = LineDiff.diff(["a", "b", "c"], ["a", "x", "b", "c"])
         #expect(edits == [.equal(old: 0, new: 0), .insert(new: 1), .equal(old: 1, new: 2), .equal(old: 2, new: 3)])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the shortest edit script prefers the common subsequence over rewriting everything`() {
         let edits = LineDiff.diff(
@@ -70,7 +67,6 @@ struct LineDiffTests {
         #expect(equalCount == 4)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `line diff ignores carriage returns and a trailing newline`() {
         let model = DiffModel(oldText: "a\r\nb\r\n", newText: "a\nb\nc", tokenRanges: CodeTokenRanges())
@@ -87,7 +83,6 @@ struct LineDiffTests {
         #expect(model.unifiedChangeStarts == changeStarts)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `split rows pair changed lines and pad the shorter side`() {
         let model = DiffModel(
@@ -102,7 +97,6 @@ struct LineDiffTests {
         #expect(model.unifiedRows.map(\.kind) == [.context, .removed, .added, .context, .added, .added])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `intraline emphasis is dropped when most of the line changed`() {
         #expect(IntralineDiff.emphasis(old: "let value = 1", new: "print(\"hello\")") == nil)
@@ -111,7 +105,6 @@ struct LineDiffTests {
         #expect(emphasis?.new == [13 ..< 14])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `anchoring on rare lines keeps a moved function together instead of matching braces across it`() {
         let old: [Substring] = ["func a() {", "    one", "}", "", "func b() {", "    two", "}"]
@@ -129,7 +122,6 @@ struct LineDiffTests {
         #expect(anchoredEquals == [4, 5, 6] || anchoredEquals == [3, 4, 5, 6] || anchoredEquals == [0, 1, 2, 3])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the indent heuristic starts an inserted function on its declaration rather than on the closing brace above`()
     {
@@ -152,7 +144,6 @@ struct LineDiffTests {
         (.ignoreLeadingAndTrailing, true),
         (.ignoreAll, true)
     ])
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     func `whitespace modes decide whether a re-indented line changed`(mode: WhitespaceMode, isSame: Bool) {
         var heuristics = DiffHeuristics.none
         heuristics.whitespace = mode
@@ -164,7 +155,6 @@ struct LineDiffTests {
         #expect(edits.allSatisfy { if case .equal = $0 { true } else { false } } == isSame)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `similar lines pair across an inserted line and leftovers still zip by position`() {
         let pairs = SimilarityPairing()
@@ -178,7 +168,6 @@ struct LineDiffTests {
         #expect(unrelated == [LinePair(old: 0, new: 0)])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `semantic cleanup folds coincidental common letters into the replacement`() {
         let raw = IntralineDiff.emphasis(old: "foo(bar)", new: "boo(baz)", granularity: .character)
@@ -205,7 +194,6 @@ struct LineDiffTests {
         #expect(reindented?.new == [16 ..< 17])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `blocks that only moved are flagged on both sides`() {
         let old = "one\ntwo\nthree\nalpha\nbeta\ngamma\ndelta\n"

@@ -4,7 +4,6 @@ import Testing
 /// Scanning a line at a time, each line from the state the last one ended in (P1a), gives each line the tokens the
 /// whole-text scan gives it.
 struct LineLexerTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     /// Every line of `text` scanned in order from ``LexState/initial``, each line's tokens from its own start.
     static func lineScan(_ text: String, language: Language) -> [[LineToken]] {
         let bytes = Array(text.utf8)
@@ -13,12 +12,13 @@ struct LineLexerTests {
         return lineRanges(bytes)
             .map { range in
                 var tokens: [LineToken] = []
-                state = lexer.scan(bytes.span.extracting(range), from: state, into: &tokens)
+                state = bytes.withUnsafeBufferPointer { buffer in
+                    lexer.scan(Span(_unsafeElements: buffer).extracting(range), from: state, into: &tokens)
+                }
                 return tokens
             }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     /// The whole-text scan of `text`, cut at its lines: a token across a line break is cut into one piece a line.
     static func wholeScan(_ text: String, language: Language) -> [[LineToken]] {
         let bytes = Array(text.utf8)
@@ -47,7 +47,6 @@ struct LineLexerTests {
             }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     /// Each line's bytes without its `\n`; a text ending in a line break has an empty last line, as an editor shows.
     static func lineRanges(_ bytes: [UInt8]) -> [Range<Int>] {
         var ranges: [Range<Int>] = []
@@ -60,7 +59,6 @@ struct LineLexerTests {
         return ranges
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: Language.allCases.filter { $0 != .plain })
     func `a line scan equals the whole-text scan on each language's corpus`(language: Language) {
         // LF line ends: a line lent without its `\r` would read an escape before a CRLF differently.
@@ -69,7 +67,6 @@ struct LineLexerTests {
         #expect(Self.lineScan(text, language: language) == Self.wholeScan(text, language: language))
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: [
         (Language.swift, ["let ", "x", "1.5", "/*", "*/", "\"", "\"\"\"", "#\"", "\"#", "\\", " ", "// c", "$0", "\n"]),
         (.python, ["def ", "x", "'", "\"", "'''", "\"\"\"", "\\", "# c", " ", "1", "\n"]),
@@ -88,7 +85,6 @@ struct LineLexerTests {
             ]
         )
     ])
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     func `a line scan equals the whole-text scan on generated texts`(language: Language, pieces: [String]) {
         var random: UInt64 = 0x1E
         for _ in 0 ..< 400 {
@@ -107,7 +103,6 @@ struct LineLexerTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a line inside a block comment or a string starts in its state and is coloured as one`() {
         let text = "a /* one\n/* two */ still\nend */ let x\nlet s = \"\"\"\nbody\n\"\"\"\n"
@@ -120,12 +115,13 @@ struct LineLexerTests {
         #expect(lines[4].map(\.role) == [.string])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a plain text has no tokens and keeps the initial state`() {
         var tokens: [LineToken] = []
         let bytes = Array("/* not a comment".utf8)
-        let state = LexicalLineLexer(language: .plain).scan(bytes.span, from: .initial, into: &tokens)
+        let state = bytes.withUnsafeBufferPointer { buffer in
+            LexicalLineLexer(language: .plain).scan(Span(_unsafeElements: buffer), from: .initial, into: &tokens)
+        }
 
         #expect(tokens.isEmpty)
         #expect(state == .initial)

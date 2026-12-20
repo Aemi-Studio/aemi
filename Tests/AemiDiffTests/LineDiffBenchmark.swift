@@ -13,7 +13,6 @@ struct LineDiffBenchmark {
     private static let newerRevision = "e3b0d3e4ac5c3705bc449f1b206e14c13b949b72"
     private static let pairLines = 50_000
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(.enabled(if: ProcessInfo.processInfo.environment["AEMI_DIFF_BENCH"] != nil))
     func `myers on real history, on a rewrite and on disjoint lines`() throws {
         let repository = try Self.atelier()
@@ -66,7 +65,6 @@ struct LineDiffBenchmark {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func samples(_ rounds: Int, _ body: () -> Void) -> (median: Duration, fastest: Duration) {
         let clock = ContinuousClock()
         let durations = (0 ..< max(rounds, 1)).map { _ in clock.measure(body) }.sorted()
@@ -86,7 +84,6 @@ struct LineDiffBenchmark {
     }
 
     /// Every Swift file under `Apps/` and `Packages/` at `revision`, by path, read through one `git cat-file --batch`.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     static func swiftSources(at revision: String, in repository: URL) throws -> [(path: String, text: String)] {
         let listing = try git(["ls-tree", "-r", "--name-only", revision], in: repository)
         let paths = String(decoding: listing, as: UTF8.self).split(separator: "\n").map(String.init)
@@ -109,7 +106,6 @@ struct LineDiffBenchmark {
         return texts
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     static func git(_ arguments: [String], in repository: URL, input: URL? = nil) throws -> Data {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/git")

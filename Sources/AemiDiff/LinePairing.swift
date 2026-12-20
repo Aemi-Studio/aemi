@@ -1,5 +1,4 @@
 /// Which removed line a changed block's added line replaces, so intraline emphasis compares the right two lines.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol LinePairing: Sendable {
     /// Pairs for one block of removed and added lines, in order; a pair has at least one side. Indices are into
     /// the arrays given.
@@ -9,7 +8,6 @@ public protocol LinePairing: Sendable {
     func pairs(removed: [Substring], added: [Substring], limits: DiffLimits) -> [LinePair]
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension LinePairing {
     public func pairs(removed: [Substring], added: [Substring], limits: DiffLimits) -> [LinePair] {
         guard removed.count * added.count <= limits.maximumPairs else {
@@ -19,7 +17,6 @@ extension LinePairing {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct LinePair: Sendable, Equatable {
     public let old: Int?
     public let new: Int?
@@ -31,7 +28,6 @@ public struct LinePair: Sendable, Equatable {
 }
 
 /// The n-th removed line pairs with the n-th added line; leftovers stand alone.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct PositionalPairing: LinePairing {
     public init() {}
 
@@ -49,7 +45,6 @@ public struct PositionalPairing: LinePairing {
 ///
 /// A line longer than intraline emphasis compares is nobody's counterpart by similarity (Core S13): its bigrams would
 /// cost the most of all, for an emphasis it never gets. It still pairs by position between matched lines.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct SimilarityPairing: LinePairing {
     /// Below this share of common character bigrams two lines are not counterparts; git's rename threshold.
     public var threshold = 0.5

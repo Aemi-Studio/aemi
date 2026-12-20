@@ -16,7 +16,6 @@ extension LexerCorpusTests {
     /// A scan allocates its token array and little else, whatever the size of the source: no string, set or array per
     /// token or per keyword candidate.
     struct Allocations {
-        @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
         @Test(
             .enabled(if: allocationCountingAvailable && !isDebugBuild),
             arguments: [Language.swift, .json, .yaml, .toml, .html, .css]

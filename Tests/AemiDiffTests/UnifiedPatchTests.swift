@@ -45,7 +45,6 @@ struct UnifiedPatchTests {
         Binary files a/Image.png and b/Image.png differ
         """
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `git patches parse into per-file hunks with added, deleted, renamed and binary files`() {
         let files: [UnifiedPatch.FileChange] = UnifiedPatch(parsing: Self.gitPatch).files
@@ -59,7 +58,6 @@ struct UnifiedPatchTests {
         #expect(files[3].isRename)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a git patch's first hunk holds its bounds and lines`() {
         let hunk = UnifiedPatch(parsing: Self.gitPatch).files[0].hunks[0]
@@ -70,7 +68,6 @@ struct UnifiedPatchTests {
         #expect(hunk.lines.map(\.text) == ["let a = 1", "let b = 2", "let b = 3", "let c = 4"])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `reconstructed texts place hunks at their line numbers and omit missing sides`() {
         let patch = UnifiedPatch(parsing: Self.gitPatch)
@@ -88,7 +85,6 @@ struct UnifiedPatchTests {
         #expect(renamedLines == 12)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `plain unified diffs without git headers parse too`() {
         let text = """
@@ -125,7 +121,6 @@ struct UnifiedPatchTests {
         #expect(actualKinds == kinds)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `blank lines inside a hunk are context and CRLF endings are stripped`() {
         let patch = UnifiedPatch(
@@ -140,7 +135,6 @@ struct UnifiedPatchTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a hunk header naming an absurd line number is clamped instead of padding a document with it`() {
         let patch = UnifiedPatch(
@@ -159,7 +153,6 @@ struct UnifiedPatchTests {
         #expect((texts.new ?? "").utf8.count <= UnifiedPatch.maximumLineNumber + 2)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a side that gains or loses its final line break is told apart from the other`() {
         let patch = UnifiedPatch(
@@ -186,7 +179,6 @@ struct UnifiedPatchTests {
         Self.expectTexts(of: patch.files[1], old: "b\n", new: "b")
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `paths git quotes with C escapes are decoded`() {
         let patch = UnifiedPatch(
@@ -215,7 +207,6 @@ struct UnifiedPatchTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `modes and object ids come from the extended headers`() {
         let patch = UnifiedPatch(
@@ -257,7 +248,6 @@ struct UnifiedPatchTests {
         #expect(files[0].hunks.isEmpty)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a merge's combined diff reads against its first parent`() {
         let patch = UnifiedPatch(
@@ -291,7 +281,6 @@ struct UnifiedPatchTests {
     }
 
     /// Each file's old and new paths.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func expectPaths(of files: [UnifiedPatch.FileChange], old: [String?], new: [String?]) {
         let actualOld: [String?] = files.map { (file: UnifiedPatch.FileChange) -> String? in file.oldPath }
         let actualNew: [String?] = files.map { (file: UnifiedPatch.FileChange) -> String? in file.newPath }
@@ -300,7 +289,6 @@ struct UnifiedPatchTests {
     }
 
     /// The texts a file's hunks rebuild, each side compared on its own.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func expectTexts(of file: UnifiedPatch.FileChange, old: String?, new: String?) {
         let texts: (old: String?, new: String?) = file.reconstructedTexts
         #expect(texts.old == old)

@@ -10,36 +10,30 @@ import Testing
 /// change in all of them together.
 @Suite
 struct DiffModelLineBreakTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func lines(of text: String) -> [String] {
         DiffModel.lines(of: text).map(String.init)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a lone carriage return inside an unterminated line stays in it`() {
         #expect(Self.lines(of: "a\rb") == ["a\rb"])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a trailing carriage return at the end of the text is dropped`() {
         #expect(Self.lines(of: "a\r") == ["a"])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `only the carriage return directly before the line feed is dropped`() {
         #expect(Self.lines(of: "a\r\r\n") == ["a\r"])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a lone carriage return inside a line stays in it`() {
         #expect(Self.lines(of: "a\rb\nc\n") == ["a\rb", "c"])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a carriage return and line feed together are one break and the carriage return is not in the line`() {
         #expect(Self.lines(of: "a\r\nb\r\n") == ["a", "b"])

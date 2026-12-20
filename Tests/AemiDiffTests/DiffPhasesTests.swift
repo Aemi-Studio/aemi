@@ -34,12 +34,10 @@ struct DiffPhasesTests {
         let renamedAgain = value
         """
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func structure(limits: DiffLimits = DiffLimits()) async throws -> DiffStructure {
         try await LineDiff.structure(old: TextLines(old), new: TextLines(new), limits: limits)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the structure holds the pipeline's script and each run of deletions and insertions`() async throws {
         let structure = try await Self.structure()
@@ -54,7 +52,6 @@ struct DiffPhasesTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a cost limit that cuts the search short leaves a valid script that says it may not be the shortest`()
         async throws
@@ -72,7 +69,6 @@ struct DiffPhasesTests {
         #expect(Self.reconstructs(structure.edits, old: 400, new: 400))
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `without discarding unmatched lines the script is as short`() async throws {
         let kept = try await Self.structure(limits: DiffLimits(discardsUnmatchedLines: false))
@@ -83,13 +79,11 @@ struct DiffPhasesTests {
     }
 
     /// The structure, asked for from a task that is cancelled first.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func cancelledStructure() async throws -> DiffStructure {
         withUnsafeCurrentTask { $0?.cancel() }
         return try await structure()
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a cancelled task gets no structure`() async {
         // A child task, so cancelling the task the diff runs in leaves the test's own alone.
@@ -102,7 +96,6 @@ struct DiffPhasesTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the phases compose to the model the text initializer builds`() async throws {
         let full = DiffModel(
@@ -137,7 +130,6 @@ struct DiffPhasesTests {
         #expect(composed.splitRows.contains { !($0.new?.emphasis ?? []).isEmpty })
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the structure alone lays the rows out as the whole model does, with neither emphasis nor moved lines`() {
         let full = DiffModel(oldText: Self.old, newText: Self.new, granularity: .word, tokenRanges: CodeTokenRanges())
@@ -151,7 +143,6 @@ struct DiffPhasesTests {
         #expect(full.splitRows.contains { $0.isMoved })
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `emphasis for one change leaves the others' rows plain`() async throws {
         let old = TextLines(Self.old)
@@ -181,7 +172,6 @@ struct DiffPhasesTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the syntax granularity asks the token source once per side, for the compared lines only`() async throws {
         let old = TextLines(Self.old)
@@ -229,7 +219,6 @@ struct DiffPhasesTests {
         #expect(unasked.requests.isEmpty)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `moved lines come from the interned identifiers, and a line with too many candidates starts no block`() {
         let structure = LineDiff.makeStructure(
@@ -251,7 +240,6 @@ struct DiffPhasesTests {
         #expect(MovedBlocks.detect(removed: removed, added: added, maximumCandidates: 1_000).old == [300, 301, 302])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `similarity pairing leaves a line longer than the intraline limit to position`() {
         let long = String(repeating: "abcdefgh", count: 300)
@@ -268,7 +256,6 @@ struct DiffPhasesTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the interner numbers lines in first-seen order whatever its seed`() {
         let lines: [Substring] = ["a", "b", "a", "c", "b", "d"]
@@ -282,7 +269,6 @@ struct DiffPhasesTests {
         #expect(interner.intern(SubstringLines(many)).identifiers == (0 ..< 5_000).map { $0 % 1_700 })
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the histogram over any hashable lines gives the script it gives their identifiers`() {
         var random = SeededRNG(seed: 0x4157)
@@ -298,7 +284,6 @@ struct DiffPhasesTests {
     }
 
     /// Whether `edits` visits every old line once and every new line once, in order.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func reconstructs(_ edits: [DiffEdit], old: Int, new: Int) -> Bool {
         var nextOld = 0
         var nextNew = 0
@@ -319,16 +304,13 @@ struct DiffPhasesTests {
         return nextOld == old && nextNew == new
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func editCount(_ edits: [DiffEdit]) -> Int {
         edits.filter { if case .equal = $0 { false } else { true } }.count
     }
 }
 
 /// A token source that records what it is asked for and returns nothing, so the words stand in.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 private final class RecordingTokens: IntralineTokenSource {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     struct Request: Equatable {
         let isOld: Bool
         let lines: [Int]
@@ -336,10 +318,8 @@ private final class RecordingTokens: IntralineTokenSource {
 
     private let recorded = Mutex<[Request]>([])
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     var requests: [Request] { recorded.withLock { $0 } }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     func tokenRanges(onOldSide: Bool, lineIndices: [Int]) -> [Int: [Range<Int>]] {
         recorded.withLock { $0.append(Request(isOld: onOldSide, lines: lineIndices)) }
         return [:]

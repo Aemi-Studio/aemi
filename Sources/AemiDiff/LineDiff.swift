@@ -1,5 +1,6 @@
+internal import AemiKernel
+
 /// One entry of an edit script, in output order.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum DiffEdit: Equatable, Sendable {
     case equal(old: Int, new: Int)
     case delete(old: Int)
@@ -7,7 +8,6 @@ public enum DiffEdit: Equatable, Sendable {
 }
 
 /// Produces an edit script between two interned line sequences.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol LineDiffing: Sendable {
     func diff(_ old: [Int], _ new: [Int]) -> [DiffEdit]
     /// The edit script within `limits`, and whether the search found the script it looks for rather than settling at
@@ -15,7 +15,6 @@ public protocol LineDiffing: Sendable {
     func diff(_ old: [Int], _ new: [Int], limits: DiffLimits) -> LineDiffResult
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension LineDiffing {
     /// A differ that knows no limits: its script, taken as the one it looks for.
     public func diff(_ old: [Int], _ new: [Int], limits: DiffLimits) -> LineDiffResult {
@@ -25,7 +24,6 @@ extension LineDiffing {
 
 /// An edit script, and whether it is the one its search looks for: false when a search settled for a heuristic split
 /// at the cost limit, or stopped for a cancellation, which leaves a valid script that may not be the shortest.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct LineDiffResult: Sendable, Equatable {
     public var edits: [DiffEdit]
     public var isMinimal: Bool
@@ -37,13 +35,11 @@ public struct LineDiffResult: Sendable, Equatable {
 }
 
 /// Adjusts an edit script without changing what it reconstructs, using the line text for its judgement.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol EditScriptRefining: Sendable {
     func refine(_ edits: [DiffEdit], lines: LineDiffContext) -> [DiffEdit]
 }
 
 /// What refiners may look at: the interned ids and the leading indentation of every line on both sides.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct LineDiffContext: Sendable {
     public let old: [Int]
     public let new: [Int]
@@ -63,7 +59,6 @@ public struct LineDiffContext: Sendable {
 /// lines both sides share, with git's cost limit, past which the script stays valid but may not be the shortest.
 /// - Complexity: O((N + M) * D) time and O(N + M) space, where D is the size of the edit script; a search stops
 ///   after about 4√(N + M) rounds.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct MyersLineDiff: LineDiffing {
     public init() {}
 
@@ -79,7 +74,6 @@ public struct MyersLineDiff: LineDiffing {
 /// Git's `histogram` algorithm: the rarest lines common to both sides are matched first and anchor the alignment,
 /// Myers fills the stretches between anchors. Anchoring keeps repetitive lines (braces, blank lines) from being
 /// matched across unrelated regions, which is where a plain shortest edit script reads wrong.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct HistogramLineDiff: LineDiffing {
     public init() {}
 
@@ -92,7 +86,6 @@ public struct HistogramLineDiff: LineDiffing {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum LineDiff {
     /// Lines occurring more often than this on the old side are never anchors; JGit's limit.
     static let maximumAnchorOccurrences = 64
@@ -355,8 +348,7 @@ public enum LineDiff {
 
     /// Leading whitespace width with tabs to the next multiple of eight, or nil for a blank line; git's `get_indent`.
     static func indent(of line: Substring) -> Int? {
-        line.utf8.withContiguousStorageIfAvailable { unsafe indent(of: Span(_unsafeElements: $0)) }
-            ?? indent(of: Array(line.utf8).span)
+        line.withUTF8Span { indent(of: $0) }
     }
 
     static func indent(of line: Span<UInt8>) -> Int? {

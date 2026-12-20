@@ -1,4 +1,3 @@
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension DiffModel {
     /// This model with the emphasis of the changes `emphasis` holds, by change index; the other changes keep theirs.
     /// A row keeps whether it moved.

@@ -1,5 +1,4 @@
 /// Emphasis for a pair of changed lines, at the granularity the viewer asks for.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum IntralineDiff {
     /// Longest line, in UTF-16 units, for which an intraline diff is attempted.
     public static let maximumLineLength = 2000
@@ -111,7 +110,6 @@ public enum IntralineDiff {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension [Range<Int>] {
     fileprivate mutating func extend(with range: Range<Int>) {
         if let last, last.upperBound == range.lowerBound {

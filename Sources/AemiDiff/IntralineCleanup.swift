@@ -1,5 +1,4 @@
 /// Adjusts the token-level edit script of a line pair without changing what it reconstructs.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol IntralineRefining: Sendable {
     /// - Parameters:
     ///   - edits: The token-level edit script to adjust.
@@ -14,7 +13,6 @@ public protocol IntralineRefining: Sendable {
 ///
 /// The runs of the script are ranges of it, and a folded equality is a flag per edit, so a pass allocates nothing per
 /// edit (perf-core D5); the script is rebuilt once at the end.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct SemanticCleanup: IntralineRefining {
     public init() {}
 

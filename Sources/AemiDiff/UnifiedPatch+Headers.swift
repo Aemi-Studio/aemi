@@ -1,5 +1,4 @@
 /// The header lines of a patch: paths as git writes them, hunk headers, `index` lines.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension UnifiedPatch {
     /// Splits `a/x b/y` into both paths; paths with spaces are matched on the `a/` `b/` prefixes, and paths git
     /// quotes, `"a/x" "b/y"`, are unquoted.

@@ -31,7 +31,6 @@ struct LexerUnitParityTests {
         (.toml, "[table]\nkey = \"é ✓\" # c\nn = 1_000\nb = true\narr = [1, 2]\n")
     ]
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     /// Maps a token over one unit type onto scalar indices of `text`, so two unit types compare.
     private static func scalarRanges(_ tokens: [HighlightToken], unitsPerScalar: [Int]) -> [(HighlightRole, Range<Int>)]
     {
@@ -52,7 +51,6 @@ struct LexerUnitParityTests {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: fixtures.map(\.0))
     func `utf8 and utf16 scans agree on every token`(language: Language) throws {
         let text = try #require(Self.fixtures.first { $0.0 == language }?.1)
@@ -70,7 +68,6 @@ struct LexerUnitParityTests {
         )
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the string entry point is the utf16 scan`() {
         let text = "let x = \"é\" // c"

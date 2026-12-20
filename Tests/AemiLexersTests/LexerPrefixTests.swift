@@ -8,7 +8,6 @@ extension LexerCorpusTests {
     /// the end of input and splits multi-byte characters, which the checksums never reach. It runs with the corpus
     /// tests, serialized, because its allocations would reach the allocation tests' process-wide count.
     struct Prefixes {
-        @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
         @Test(arguments: Language.allCases.filter { $0 != .plain })
         func `every prefix scans in bounds`(_ language: Language) {
             let bytes = Array(LexerCorpus.text(language, fragments: 40).utf8)

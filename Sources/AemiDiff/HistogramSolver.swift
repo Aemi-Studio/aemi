@@ -4,7 +4,6 @@
 /// The lines are dense identifiers, so each level's histogram lives in three arrays kept across levels (perf-core D8):
 /// how often each identifier occurs in the old range, where it first occurs, and each position's next occurrence.
 /// A level fills them for its old range and clears what it touched, rather than building a dictionary of arrays.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 struct HistogramSolver {
     private let old: [Int]
     private let new: [Int]

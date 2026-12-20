@@ -4,7 +4,6 @@ import Testing
 
 /// The UTF-16 entry point scans the units' UTF-8 and reports offsets in the units themselves.
 struct UTF16EntryTests {
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `an unpaired surrogate keeps the offsets after it in units`() {
         let units: [UInt16] = [0xDC00, 0x20, 0xD800] + Array(" let x = 1".utf16)
@@ -12,7 +11,6 @@ struct UTF16EntryTests {
         #expect(tokens == [lexical(.keyword, 4 ..< 7), lexical(.number, 12 ..< 13)])
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `a surrogate pair counts two units`() {
         let units = Array("\"🙂\" let x = 1".utf16)

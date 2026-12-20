@@ -1,5 +1,4 @@
 /// Extra spacing that equalizes the height of paired rows once lines wrap independently in each pane.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum RowAlignment {
     /// - Returns: Spacing to append below each row of each side so that row `i` is as tall on both sides.
     ///   A side shorter than the other gets zero-height rows appended, so both results have the same count.

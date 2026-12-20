@@ -2,7 +2,6 @@ public import AemiLexers
 import AemiText
 
 /// A syntax token provider that can return ranges for only the lines paired by a diff.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol SelectedSyntaxTokenRanging: SyntaxTokenRanging {
     /// - Parameters:
     ///   - text: The whole side, lines separated by `\n`.
@@ -13,7 +12,6 @@ public protocol SelectedSyntaxTokenRanging: SyntaxTokenRanging {
     func tokenRangesByLine(text: String, language: Language, lineIndices: [Int]) -> [Int: [Range<Int>]]
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum RowKind: Sendable {
     case context
     case added
@@ -27,7 +25,6 @@ public enum RowKind: Sendable {
 }
 
 /// A line of one side of the diff with the units to emphasize inside it.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffLineRef: Sendable, Equatable {
     public let index: Int
     public let emphasis: [Range<Int>]
@@ -40,7 +37,6 @@ public struct DiffLineRef: Sendable, Equatable {
 
 /// One row of a rendered diff. In the unified layout a row shows either side or both (context);
 /// in the split layout the old side is drawn on the left and the new side on the right.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffRow: Sendable, Equatable {
     public let kind: RowKind
     public let old: DiffLineRef?
@@ -61,7 +57,6 @@ public struct DiffRow: Sendable, Equatable {
 /// It is the composition of the diff's phases (review §7.4, P1b): ``init(structure:pairs:oldText:newText:)`` lays the
 /// rows out from the structure and the pairs, then `applying(_:)` adds the intraline emphasis of some changes, or marks
 /// the moved lines. The text initializer runs them all.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffModel: Sendable {
     public let oldText: String
     public let newText: String

@@ -2,7 +2,6 @@ public import AemiText
 
 /// One change of a diff: the old lines it removes and the new lines it adds, next to each other in the edit script;
 /// either range may be empty.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffChange: Sendable, Hashable {
     public let old: Range<Int>
     public let new: Range<Int>
@@ -15,7 +14,6 @@ public struct DiffChange: Sendable, Hashable {
 
 /// A diff's first phase (review §7.4, P1b): which lines match, and nothing drawn from their text. It is what a text
 /// needs to be laid out; intraline emphasis (``IntralineEmphasis``) and moved blocks (``MovedBlocks``) refine it after.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct DiffStructure: Sendable {
     /// The edit script, refined by the pipeline's refiners.
     public let edits: [DiffEdit]
@@ -65,7 +63,6 @@ public struct DiffStructure: Sendable {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension LineDiff {
     /// A diff's structure: `old` and `new` interned under the pipeline's whitespace mode, the line diff run over the
     /// identifiers within `limits`, then refined by every stage the pipeline wires in.

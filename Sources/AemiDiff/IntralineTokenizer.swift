@@ -1,5 +1,4 @@
 /// How intraline emphasis decides what a "unit of change" is.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum IntralineGranularity: String, CaseIterable, Sendable, Identifiable {
     /// Individual UTF-16 units; the finest emphasis, but a renamed identifier shows as scattered characters.
     case character
@@ -12,7 +11,6 @@ public enum IntralineGranularity: String, CaseIterable, Sendable, Identifiable {
 }
 
 /// Splits a line into the units the word and syntax tiers compare.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum IntralineTokenizer {
     /// Splits UTF-16 units into words: identifier runs, whitespace runs, and single punctuation units.
     /// - Complexity: O(units)

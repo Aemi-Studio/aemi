@@ -45,7 +45,6 @@ extension LexerCorpusTests {
             Pinned(language: .lua, utf8: 16_817_558_350_193_199_188, utf16: 1_630_209_837_564_898_524)
         ]
 
-        @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
         @Test(arguments: pinned)
         func `byte offsets keep the checksum of the array-backed scanners`(_ pinned: Pinned) {
             let text = LexerCorpus.text(pinned.language)
@@ -53,7 +52,6 @@ extension LexerCorpusTests {
             #expect(Self.checksum(tokens) == pinned.utf8)
         }
 
-        @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
         @Test(arguments: pinned)
         func `utf16 offsets keep the checksum of the array-backed scanners`(_ pinned: Pinned) {
             let text = LexerCorpus.text(pinned.language)
@@ -61,7 +59,6 @@ extension LexerCorpusTests {
             #expect(Self.checksum(tokens) == pinned.utf16)
         }
 
-        @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
         @Test(arguments: pinned)
         func `the utf16 array entry keeps the checksum too`(_ pinned: Pinned) {
             let text = LexerCorpus.text(pinned.language)
@@ -69,7 +66,6 @@ extension LexerCorpusTests {
             #expect(Self.checksum(tokens) == pinned.utf16)
         }
 
-        @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
         /// FNV-1a over each token's kind and range.
         private static func checksum(_ tokens: [HighlightToken]) -> UInt64 {
             var hash: UInt64 = 14_695_981_039_346_656_037

@@ -1,6 +1,5 @@
 /// Linear-space Myers ("An O(ND) Difference Algorithm and Its Variations", section 4b) with git's cost limit: a
 /// middle-snake search that passes `costLimit` rounds splits its problem heuristically instead of finding the middle.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 struct MyersSolver<Element: Equatable> {
     private enum Work {
         case solve(old: Range<Int>, new: Range<Int>)
@@ -212,7 +211,6 @@ struct MyersSolver<Element: Equatable> {
 
 /// How the searches of one line diff ended: whether a cancellation stopped one, and whether one settled at the cost
 /// limit, either of which leaves a valid script that may not be the shortest.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 struct SearchOutcome: Equatable {
     var wasCancelled = false
     var reachedCostLimit = false

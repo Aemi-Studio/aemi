@@ -3,7 +3,6 @@ public import AemiText
 
 /// Where the syntax granularity of intraline emphasis reads token boundaries: a side's lines, by index, as UTF-16
 /// ranges from each line's start.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public protocol IntralineTokenSource: Sendable {
     /// The token ranges of the lines of `lineIndices` on the old side, or the new one; a missing line is compared by
     /// words and code tokens.
@@ -12,7 +11,6 @@ public protocol IntralineTokenSource: Sendable {
 
 /// A ``SyntaxTokenRanging`` provider over the two texts of a diff, asked once per side for every line the emphasis
 /// needs. GitDiffViewer's Swift provider reads the syntax facts store, so a side parsed for colour is not parsed again.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct SyntaxTokenSource: IntralineTokenSource {
     public let provider: any SyntaxTokenRanging
     public let language: Language
@@ -42,7 +40,6 @@ public struct SyntaxTokenSource: IntralineTokenSource {
 }
 
 /// The emphasis inside one paired line: UTF-16 ranges of the old line's removed units and the new line's added ones.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct LineEmphasis: Sendable, Equatable {
     public let old: [Range<Int>]
     public let new: [Range<Int>]
@@ -55,7 +52,6 @@ public struct LineEmphasis: Sendable, Equatable {
 
 /// The emphasis of one change: one entry per pair of its pairing, nil where the pair has one side, or its lines are
 /// too long or too different for emphasis to help.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct ChangeEmphasis: Sendable, Equatable {
     public let lines: [LineEmphasis?]
 
@@ -66,7 +62,6 @@ public struct ChangeEmphasis: Sendable, Equatable {
 
 /// A diff's second phase (review §7.4, P1b): which removed line each added line replaces, then the emphasis inside
 /// each pair, for the changes asked for, visible ones first, so a screen's emphasis costs a screen's pairs.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum IntralineEmphasis {
     /// Which removed line of `change` each added line replaces, as indices from the change's first lines: what the split
     /// layout's rows hold. A change past `limits.maximumPairs` pairs by position without reading its lines.
@@ -195,7 +190,6 @@ public enum IntralineEmphasis {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension PositionalPairing {
     /// The positional pairs of `removed` removed and `added` added lines, which read no line.
     static func pairs(removed: Int, added: Int) -> [LinePair] {
@@ -203,7 +197,6 @@ extension PositionalPairing {
     }
 }
 
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension LineSource {
     /// Line `index` decoded as a string, a repair character standing for any invalid UTF-8.
     func string(at index: Int) -> String {

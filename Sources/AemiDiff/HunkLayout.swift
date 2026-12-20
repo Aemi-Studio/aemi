@@ -1,5 +1,4 @@
 /// Rows a user revealed around a gap between two hunks.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct GapExpansion: Sendable, Equatable, Hashable {
     /// Rows revealed after the hunk above the gap.
     public var below: Int
@@ -13,7 +12,6 @@ public struct GapExpansion: Sendable, Equatable, Hashable {
 }
 
 /// Splits a diff into hunks: the changed rows with context around them.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum HunkLayout {
     /// A hunk of the output with the base hunks it grew from, so a gap keeps its identity when expansions merge
     /// hunks around it.

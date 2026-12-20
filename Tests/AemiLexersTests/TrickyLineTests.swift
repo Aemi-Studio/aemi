@@ -156,7 +156,6 @@ struct TrickyLineTests {
         )
     ]
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: cases)
     func `a whole-text scan gives each token`(_ tricky: Case) {
         let bytes = Array(tricky.text.utf8)
@@ -165,7 +164,6 @@ struct TrickyLineTests {
         #expect(tokens.map { "\($0.role)=" + String(decoding: bytes[$0.byteRange], as: UTF8.self) } == tricky.tokens)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test(arguments: cases)
     func `a line scan agrees with the whole-text scan`(_ tricky: Case) {
         #expect(

@@ -23,7 +23,6 @@ struct DiffPhasesBenchmark {
     private static let corpusRevision = "18a0cb6bdd0d2326b0e0be727178e89e2154b6a4"
 
     /// This package's Swift sources at ``corpusRevision``, joined, cut to `count` lines.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func corpus(lines count: Int) throws -> [String] {
         let repository = try LineDiffBenchmark.atelier()
         let sources = try LineDiffBenchmark.swiftSources(at: corpusRevision, in: repository)
@@ -36,7 +35,6 @@ struct DiffPhasesBenchmark {
     }
 
     /// A 50k-line pair of this package's sources: one line in 97 changed, one in 331 dropped, a line added every 499.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func scatteredPair() throws -> (old: String, new: String) {
         let base = try corpus(lines: 50_000)
         var edited: [String] = []
@@ -51,7 +49,6 @@ struct DiffPhasesBenchmark {
     /// The phases through their own APIs (P1b), with the budgets of review §7.4: the structure within half the line
     /// diff's 200 ms deadline, one screen of emphasis within a frame, every change's within the 250 ms an L file has,
     /// and the moved lines within a frame.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the phased APIs on a 50k pair`() async throws {
         let (oldText, newText) = try Self.scatteredPair()
@@ -105,7 +102,6 @@ struct DiffPhasesBenchmark {
         #expect(movedCPU <= 16)
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @Test
     func `the diff's phases`() throws {
         let (oldText, newText) = try Self.scatteredPair()
@@ -169,7 +165,6 @@ struct DiffPhasesBenchmark {
     }
 
     /// ``measure(_:_:)`` for async work.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @discardableResult
     private static func measureAsync(_ name: String, _ work: () async throws -> Int) async throws -> Double {
         var samples: [Double] = []
@@ -185,7 +180,6 @@ struct DiffPhasesBenchmark {
 
     /// Times `work` over the rounds, the first one a warm-up, and prints the median with its checksum.
     /// - Returns: The median, in milliseconds of CPU time.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     @discardableResult
     private static func measure(_ name: String, _ work: () -> Int) -> Double {
         var samples: [Double] = []
@@ -200,7 +194,6 @@ struct DiffPhasesBenchmark {
     }
 
     /// Prints the median of `samples` with p10, p90 and the checksum, and returns the median.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func report(_ name: String, _ samples: [Double], checksum: Int) -> Double {
         let sorted = samples.sorted()
         let pick = { (fraction: Double) in sorted[Int((Double(sorted.count - 1) * fraction).rounded())] }
@@ -218,7 +211,6 @@ struct DiffPhasesBenchmark {
     }
 
     /// The process's CPU time, in milliseconds: the suite runs alone, so it is the benchmark's.
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func cpu() -> Double {
         // POSIX `clock_gettime` rather than Darwin's `clock_gettime_nsec_np`, so the suite also builds on Linux.
         var time = timespec()
@@ -226,7 +218,6 @@ struct DiffPhasesBenchmark {
         return Double(time.tv_sec) * 1e3 + Double(time.tv_nsec) / 1e6
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func checksum(_ edits: [DiffEdit]) -> Int {
         edits.reduce(edits.count) { hash, edit in
             switch edit {
@@ -237,7 +228,6 @@ struct DiffPhasesBenchmark {
         }
     }
 
-    @available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
     private static func checksum(_ model: DiffModel) -> Int {
         var hash = model.unifiedRows.count &* 31 &+ model.splitRows.count
         for row in model.splitRows + model.unifiedRows {

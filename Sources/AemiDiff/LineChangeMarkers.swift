@@ -1,7 +1,6 @@
 public import AemiText
 
 /// What a line of the new side did relative to the old side: the marks an editor gutter shows next to a buffer.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public enum LineChange: Sendable, Hashable {
     case added
     case modified
@@ -25,7 +24,6 @@ public enum LineChange: Sendable, Hashable {
 /// modifications, surplus inserted lines are additions, and surplus removed lines leave one deletion mark on the
 /// line that follows them (the last line when nothing follows). A line that collects more than one mark keeps the
 /// one with the higher ``LineChange/priority``.
-@available(macOS 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 public struct LineChangeMarkers: Sendable, Equatable {
     public static let empty = LineChangeMarkers(byLine: [:])
 

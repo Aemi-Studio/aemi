@@ -285,21 +285,22 @@ struct LanguageSyntax: Sendable {
     static let al = LanguageSyntax(
         keywords: [
             "mod", "use", "pub", "private", "package", "local", "struct", "linear", "enum", "case", "protocol",
-            "extend", "actor", "global", "session", "fun", "init", "subscript", "operator", "precedence", "infix",
-            "prefix", "postfix", "let", "var", "get", "set", "static", "mutating", "consuming", "borrowing", "inout",
-            "consume", "sendable", "const", "type", "typealias", "if", "else", "guard", "for", "while", "in", "limit",
-            "decreases", "switch", "default", "return", "break", "continue", "defer", "do", "try", "catch", "throw",
-            "throws", "with", "async", "await", "isolated", "nonisolated", "concurrent", "observable", "unsafe",
-            "native", "spec", "requires", "ensures", "invariant", "axiom", "effects", "proves", "forall", "exists",
-            "equiv", "old", "ghost", "secret", "untrusted", "packed", "seam", "migrate", "schedule", "repr", "export",
-            "wit", "proven", "safe", "sealed", "draft", "suite", "test", "serialized", "as", "is", "true", "false",
-            "nil", "self", "Self", "result", "newValue", "where", "any", "some", "target", "threadlocal", "on_err",
-            "on_error", "no_alloc", "no_recursion", "constant_time", "total"
+            "associatedtype", "extend", "actor", "global", "session", "fun", "init", "macro", "subscript", "operator",
+            "precedence", "infix", "prefix", "postfix", "let", "var", "get", "set", "static", "mutating", "consuming",
+            "borrowing", "inout", "consume", "sendable", "const", "type", "typealias", "if", "else", "guard", "for",
+            "while", "in", "limit", "decreases", "switch", "default", "return", "break", "continue", "defer", "do",
+            "try", "catch", "throw", "throws", "with", "async", "await", "isolated", "nonisolated", "concurrent",
+            "unsafe", "native", "spec", "requires", "ensures", "invariant", "axiom", "effects", "proves", "forall",
+            "exists", "equiv", "old", "ghost", "secret", "untrusted", "packed", "seam", "migrate", "schedule", "repr",
+            "export", "wit", "proven", "safe", "sealed", "draft", "suite", "test", "serialized", "as", "is", "true",
+            "false", "nil", "self", "Self", "result", "newValue", "where", "any", "some", "target", "threadlocal",
+            "on_err", "on_error", "no_alloc", "no_recursion", "constant_time", "total"
         ],
         types: [
             "u1", "u2", "u4", "u7", "u8", "u16", "u24", "u31", "u32", "u64", "u128",
             "i8", "i16", "i32", "i64", "i128", "f16", "f32", "f64",
-            "usize", "isize", "bool", "char", "void", "never", "Str", "Sendable", "RawAddress", "Span", "Vec", "Atomic"
+            "usize", "isize", "bool", "char", "void", "never", "Str", "String", "Sendable", "RawAddress", "Span",
+            "Array", "Dictionary", "Atomic"
         ],
         nestsBlockComments: true,
         tripleQuotes: [ASCII.quote],

@@ -81,6 +81,7 @@ struct uring_restriction {
 #define URING_UNREGISTER_PBUF_RING 23U
 #define URING_RESTRICTION_REGISTER_OP 0U
 #define URING_RESTRICTION_SQE_OP 1U
+#define URING_RESTRICTION_SQE_FLAGS_ALLOWED 2U
 
 _Static_assert(sizeof(struct aemi_uring_sqe) == 64, "io_uring_sqe is 64 bytes");
 _Static_assert(sizeof(struct aemi_uring_cqe) == 16, "io_uring_cqe is 16 bytes");
@@ -105,18 +106,19 @@ static void unmap_all(aemi_uring *ring) {
 }
 
 static int apply_restrictions_and_enable(int fd) {
-    struct uring_restriction rules[9];
+    struct uring_restriction rules[10];
     memset(rules, 0, sizeof rules);
-    rules[0].opcode = URING_RESTRICTION_SQE_OP;       rules[0].sqe_op = AEMI_URING_OP_NOP;
-    rules[1].opcode = URING_RESTRICTION_SQE_OP;       rules[1].sqe_op = AEMI_URING_OP_POLL_ADD;
-    rules[2].opcode = URING_RESTRICTION_SQE_OP;       rules[2].sqe_op = AEMI_URING_OP_POLL_REMOVE;
-    rules[3].opcode = URING_RESTRICTION_SQE_OP;       rules[3].sqe_op = AEMI_URING_OP_ACCEPT;
-    rules[4].opcode = URING_RESTRICTION_SQE_OP;       rules[4].sqe_op = AEMI_URING_OP_ASYNC_CANCEL;
-    rules[5].opcode = URING_RESTRICTION_SQE_OP;       rules[5].sqe_op = AEMI_URING_OP_SEND;
-    rules[6].opcode = URING_RESTRICTION_SQE_OP;       rules[6].sqe_op = AEMI_URING_OP_RECV;
-    rules[7].opcode = URING_RESTRICTION_REGISTER_OP;  rules[7].register_op = URING_REGISTER_PBUF_RING;
-    rules[8].opcode = URING_RESTRICTION_REGISTER_OP;  rules[8].register_op = URING_UNREGISTER_PBUF_RING;
-    long r = syscall(__NR_io_uring_register, fd, URING_REGISTER_RESTRICTIONS, rules, 9U);
+    rules[0].opcode = URING_RESTRICTION_SQE_OP;            rules[0].sqe_op = AEMI_URING_OP_NOP;
+    rules[1].opcode = URING_RESTRICTION_SQE_OP;            rules[1].sqe_op = AEMI_URING_OP_POLL_ADD;
+    rules[2].opcode = URING_RESTRICTION_SQE_OP;            rules[2].sqe_op = AEMI_URING_OP_POLL_REMOVE;
+    rules[3].opcode = URING_RESTRICTION_SQE_OP;            rules[3].sqe_op = AEMI_URING_OP_ACCEPT;
+    rules[4].opcode = URING_RESTRICTION_SQE_OP;            rules[4].sqe_op = AEMI_URING_OP_ASYNC_CANCEL;
+    rules[5].opcode = URING_RESTRICTION_SQE_OP;            rules[5].sqe_op = AEMI_URING_OP_SEND;
+    rules[6].opcode = URING_RESTRICTION_SQE_OP;            rules[6].sqe_op = AEMI_URING_OP_RECV;
+    rules[7].opcode = URING_RESTRICTION_SQE_FLAGS_ALLOWED; rules[7].sqe_flags = (uint8_t)AEMI_IOSQE_BUFFER_SELECT;
+    rules[8].opcode = URING_RESTRICTION_REGISTER_OP;       rules[8].register_op = URING_REGISTER_PBUF_RING;
+    rules[9].opcode = URING_RESTRICTION_REGISTER_OP;       rules[9].register_op = URING_UNREGISTER_PBUF_RING;
+    long r = syscall(__NR_io_uring_register, fd, URING_REGISTER_RESTRICTIONS, rules, 10U);
     if (r < 0) {
         return -errno;
     }

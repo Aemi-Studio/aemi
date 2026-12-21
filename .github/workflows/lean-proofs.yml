@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   formal:
-    uses: g-cqd/swift-ci/.github/workflows/formal-proofs.yml@140663101ab1df669096138acef7fa56f6162f9f # v0.2.2
+    uses: g-cqd/swift-ci/.github/workflows/formal-proofs.yml@00cc7180bc6375aabd3e7240f549afb580b0db79 # v0.3.1
     with:
       fcheck-version: "0.11.3"
       fcheck-sha256: "e2492aadd8014b8c366f175abf24e75c60599715a5f63ba77a15f7ddbbc762ce"

@@ -33,7 +33,7 @@
 //  CWE-416 in shape (the generation token on ``DeadlineHandle``).
 //
 
-internal import Synchronization
+internal import AemiKernel
 
 /// The armed deadlines of one connection, keyed by elapsed time since the server's epoch.
 ///
@@ -99,7 +99,7 @@ public final class DeadlineWheel: Sendable {
         }
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     public init() {}
 

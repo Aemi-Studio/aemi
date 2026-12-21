@@ -1,6 +1,6 @@
 #if canImport(Glibc) || canImport(Musl)
+    internal import AemiKernel
     internal import CAemiIOURing
-    internal import Synchronization
 
     #if canImport(Glibc)
         internal import Glibc
@@ -121,7 +121,7 @@
         }
 
         private let ringPointer: UnsafeMutablePointer<aemi_uring>
-        private let lock = Mutex<Void>(())
+        private let lock = Lock<Void>(())
 
         /// Whether this kernel lets the process create a ring (probed once with a tiny ring).
         public static let isAvailable: Bool = {

@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Runs an action once calls stop coming: each call starts the wait over, and only the last call's action runs, `delay`
 /// after it, on `clock`.
@@ -22,7 +22,7 @@ public final class Debouncer<C: Clock>: Sendable {
     private let delay: C.Duration
     private let clock: C
     private let taskProvider: any TaskProvider
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     /// A debouncer whose actions run `delay` after the last call, on `clock`.
     public init(delay: C.Duration, clock: C, taskProvider: any TaskProvider = LiveTaskProvider()) {

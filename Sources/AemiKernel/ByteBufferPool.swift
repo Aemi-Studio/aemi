@@ -1,14 +1,12 @@
 // Not in Embedded Swift (ADR 0024): `Synchronization.Mutex` is not there. AemiKernel otherwise builds as Embedded Swift, needing libc only
 // (Scripts/check-embedded.sh).
 #if !hasFeature(Embedded)
-    private import Synchronization
-
     /// A thread-safe pool of reusable `[UInt8]` scratch buffers that cuts allocation churn on encode
     /// hot paths (e.g. a server encoding many values). Relocated and generalized from AemiJSON's
     /// `EncoderBufferPool`, which used a single process-global pool; this is an instantiable pool so
-    /// each subsystem can keep its own. Guarded by `Synchronization.Mutex`.
+    /// each subsystem can keep its own. Guarded by ``Lock``.
     public final class ByteBufferPool: Sendable {
-        private let storage = Mutex<[[UInt8]]>([])
+        private let storage = Lock<[[UInt8]]>([])
         private let maxBufferCapacity: Int
         private let maxPooled: Int
 

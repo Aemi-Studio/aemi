@@ -1,6 +1,6 @@
+import AemiKernel
 import AemiRuntime
 import AemiTestKit
-import Synchronization
 import Testing
 
 @Suite("AemiRuntime — DeadlineWheel")
@@ -8,7 +8,7 @@ struct DeadlineWheelTests {
     @Test("Armed timers fire in earliest-first order and update in place on re-arm")
     func orderAndInPlaceRearm() {
         let wheel = DeadlineWheel()
-        let fired = Mutex<[String]>([])
+        let fired = Lock<[String]>([])
 
         let hA = wheel.register {
             fired.withLock { $0.append("A") }
@@ -44,7 +44,7 @@ struct DeadlineWheelTests {
     @Test("Released handle generation rejects late arm/disarm and does not touch recycled occupant")
     func generationPreventsUseAfterRelease() {
         let wheel = DeadlineWheel()
-        let fired = Mutex<[String]>([])
+        let fired = Lock<[String]>([])
 
         let stale = wheel.register {
             fired.withLock { $0.append("stale") }

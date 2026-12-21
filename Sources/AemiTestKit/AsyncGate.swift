@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 /// The async sibling of `ThreadGate`: a one-permit gate that **suspends a Task**
 /// instead of blocking an OS thread. A holder `await`s `waitUntilOpen()` and the
@@ -21,12 +21,12 @@ public final class AsyncGate: Sendable {
         var countWaiters = ContinuationRegistry<Int, Void>()
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// A closed gate (the usual case): holders suspend until `open()`. `initiallyOpen`
     /// banks one permit, so the first `waitUntilOpen()` returns without suspending.
     public init(initiallyOpen: Bool = false) {
-        state = Mutex(State(permits: initiallyOpen ? 1 : 0))
+        state = Lock(State(permits: initiallyOpen ? 1 : 0))
     }
 
     /// Tasks currently suspended on the gate — the async analogue of

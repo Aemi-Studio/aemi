@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiTestKit
@@ -74,7 +74,7 @@ struct TestClockRendezvousTests {
 
             // THE DISTINCTION: two sleepers are already parked. `atLeast: 2` is satisfied; this
             // must still wait, because it counts only registrations after this point.
-            let released = Mutex(false)
+            let released = Lock(false)
             let waiter = Task {
                 try await clock.waitForAdditionalSleepers(2)
                 released.withLock { $0 = true }

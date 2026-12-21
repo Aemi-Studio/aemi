@@ -1,7 +1,7 @@
 #if os(macOS) || os(Linux)
+    internal import AemiKernel
     public import AemiRuntime
     internal import Subprocess
-    internal import Synchronization
 
     #if canImport(System)
         internal import System
@@ -194,7 +194,7 @@
                 let token = nextLaunchToken(name: spec.name, index: index)
                 let startTime = ContinuousClock.now
                 let since = Self.microsecondsSince1970() - 1_000_000
-                let launchedPID = Mutex<Int32?>(nil)
+                let launchedPID = Lock<Int32?>(nil)
                 let exitNote = await runOneReplica(
                     spec: spec,
                     generation: generation,
@@ -231,7 +231,7 @@
             generation: UInt64,
             index: Int,
             token: String,
-            launchedPID: borrowing Mutex<Int32?>
+            launchedPID: borrowing Lock<Int32?>
         ) async -> String {
             guard spec.executable.hasPrefix("/") else {
                 return "rejected non-absolute executable '\(spec.executable)'"

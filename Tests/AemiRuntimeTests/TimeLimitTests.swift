@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AemiRuntime
-internal import Synchronization
 import Testing
 
 @testable import AemiTestKit
@@ -16,7 +16,7 @@ struct TimeLimitTests {
     @Test func `an operation still running when the limit passes is cancelled, and the limit is what is thrown`() async
     {
         let clock = TestClock()
-        let cancelled = Mutex(false)
+        let cancelled = Lock(false)
         let waiting = Task {
             try await withTimeLimit(.seconds(5), clock: clock) {
                 do {

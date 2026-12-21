@@ -1,5 +1,5 @@
+import AemiKernel
 import AemiTestKit
-import Synchronization
 import Testing
 
 @testable import AemiRuntime
@@ -10,8 +10,8 @@ private struct Slot: Sendable, Equatable {
 
 @Suite struct ForEachConcurrentlyTests {
     @Test func `every result arrives once, with its index, and no more than the limit run at once`() async throws {
-        let running = Mutex(0)
-        let peak = Mutex(0)
+        let running = Lock(0)
+        let peak = Lock(0)
         var seen: [Int: Int] = [:]
         try await forEachConcurrently(Array(0 ..< 40), limit: 3) { item in
             running.withLock { value in
@@ -33,7 +33,7 @@ private struct Slot: Sendable, Equatable {
 
     @Test func `an error from the handler stops the map and is rethrown`() async throws {
         struct Stop: Error {}
-        let started = Mutex(0)
+        let started = Lock(0)
         await #expect(throws: Stop.self) {
             try await forEachConcurrently(Array(0 ..< 100), limit: 2) { item in
                 started.withLock { $0 += 1 }
@@ -81,7 +81,7 @@ private struct Slot: Sendable, Equatable {
     @Test func `acquire waits for a checkin, and waiters are served oldest first`() async throws {
         let pool = ResourcePool(count: 1) { Slot(index: $0) }
         let held = try #require(pool.checkout())
-        let order = Mutex<[Int]>([])
+        let order = Lock<[Int]>([])
         // Explicitly @Sendable: Swift 6.3 cannot prove a closure that captures the noncopyable `order` safe to send.
         let first = Task { @Sendable in
             let slot = try await pool.acquire()

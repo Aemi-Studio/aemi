@@ -1,6 +1,6 @@
+import AemiKernel
 import AemiTestKit
 import AemiText
-import Synchronization
 import Testing
 
 @testable import AemiDiff
@@ -316,7 +316,7 @@ private final class RecordingTokens: IntralineTokenSource {
         let lines: [Int]
     }
 
-    private let recorded = Mutex<[Request]>([])
+    private let recorded = Lock<[Request]>([])
 
     var requests: [Request] { recorded.withLock { $0 } }
 

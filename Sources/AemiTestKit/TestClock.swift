@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 /// A deterministic `Clock` whose time advances only when a test calls `advance(by:)`
 /// — generalizing the AD-family's earlier `ManualClock`. Sleepers suspend until time is manually
@@ -86,10 +86,10 @@ public final class TestClock: Clock, Sendable, CustomStringConvertible {
         }
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     public init(now: Instant = Instant()) {
-        state = Mutex(State(now: now))
+        state = Lock(State(now: now))
     }
 
     public var now: Instant { state.withLock { $0.now } }

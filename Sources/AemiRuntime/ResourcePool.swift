@@ -1,5 +1,4 @@
 private import AemiKernel
-private import Synchronization
 
 /// A resource a `ResourcePool` can construct from a filesystem path. The single failable
 /// factory mirrors the acquisition pattern of a file / database / socket handle: it returns
@@ -44,7 +43,7 @@ public final class ResourcePool<Resource: Sendable>: Sendable {
         var nextWaiter: UInt64 = 0
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
     /// The number of resources the pool was built with (its maximum concurrent checkouts).
     public let count: Int
 
@@ -59,7 +58,7 @@ public final class ResourcePool<Resource: Sendable>: Sendable {
         var resources: [Resource] = []
         resources.reserveCapacity(target)
         for index in 0 ..< target { resources.append(try make(index)) }
-        state = Mutex(State(free: resources))
+        state = Lock(State(free: resources))
         self.count = resources.count
     }
 

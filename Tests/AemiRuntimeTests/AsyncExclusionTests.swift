@@ -12,8 +12,8 @@
 //  here spins on `Task.yield()` or sleeps: each assertion is made at a point the gate has confirmed.
 //
 
+internal import AemiKernel
 internal import AemiRuntime
-internal import Synchronization
 import Testing
 
 @testable import AemiTestKit
@@ -29,7 +29,7 @@ struct AsyncExclusionTests {
         // Unlike the parking tests below, this one FAILS rather than hangs, which is what makes it
         // the one to run a mutation against.
         final class Box: Sendable {
-            let value = Mutex(0)
+            let value = Lock(0)
         }
         let exclusion = AsyncExclusion()
         let counter = Box()

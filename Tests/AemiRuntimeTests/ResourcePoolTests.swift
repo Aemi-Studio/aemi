@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiRuntime
@@ -19,7 +19,7 @@ private struct FakeHandle: PooledResource {
 /// (the `Mutex` makes the count→compare atomic; no `nonisolated(unsafe)` shared latch).
 private struct FailsAtIndexHandle: PooledResource {
     /// `[targetIndex: opensSoFar]` — the running open count per `"failAt:<targetIndex>"` path.
-    private static let opens = Mutex<[Int: Int]>([:])
+    private static let opens = Lock<[Int: Int]>([:])
 
     let path: String
     init?(path: String) {

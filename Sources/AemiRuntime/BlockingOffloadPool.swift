@@ -1,6 +1,5 @@
 private import AemiKernel
 public import Dispatch  // DispatchQoS.QoSClass appears in the public init signature
-private import Synchronization
 
 #if canImport(Darwin)
     private import Darwin
@@ -85,7 +84,7 @@ public final class BlockingOffloadPool: Sendable {
         var nextID: UInt64 = 0
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     /// How many jobs wait for a worker: a test knows a job is queued instead of guessing how long it takes.
     var queuedCount: Int { state.withLock { $0.queue.count } }

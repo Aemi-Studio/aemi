@@ -1,10 +1,10 @@
+import AemiKernel
 import AemiTestKit
-import Synchronization
 import Testing
 
 @Suite("waitUntil") struct WaitUntilTests {
     @Test func `ends at the first look that holds`() async throws {
-        let looks = Mutex(0)
+        let looks = Lock(0)
         try await waitUntil {
             looks.withLock {
                 $0 += 1
@@ -33,7 +33,7 @@ import Testing
     @Test func `on a test clock, looks again only when the clock moves, and the deadline is the clock's`() async throws
     {
         let clock = TestClock()
-        let looks = Mutex(0)
+        let looks = Lock(0)
         let polling = Task {
             try await waitUntil(within: .seconds(1), every: .milliseconds(100), clock: clock) {
                 looks.withLock {

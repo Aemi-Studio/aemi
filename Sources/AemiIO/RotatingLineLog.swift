@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 #if canImport(Darwin)
     import Darwin
@@ -20,7 +20,7 @@ public final class RotatingLineLog: Sendable {
     public let path: String
     public let rotatedPath: String
     public let maximumFileBytes: Int
-    private let lock = Mutex(())
+    private let lock = Lock(())
 
     public init(
         path: String,

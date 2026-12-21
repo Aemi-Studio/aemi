@@ -1,5 +1,5 @@
+import AemiKernel
 import AemiTestKitSeams
-import Synchronization
 import Testing
 
 @testable import AemiTestKit
@@ -287,7 +287,7 @@ struct TaskProviderSpyTests {
 /// `@Sendable` local function cannot cross the provider's `sending` boundary under region isolation.
 private final class Respawner: Sendable {
     private let spy: TaskProviderSpy
-    private let keepSpawning = Mutex(true)
+    private let keepSpawning = Lock(true)
 
     init(spy: TaskProviderSpy) { self.spy = spy }
 

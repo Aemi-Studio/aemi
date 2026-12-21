@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiTestKit
@@ -6,7 +6,7 @@ import Testing
 /// A flag a `Task` sets and the test reads. Swift 6.3 rejects capturing a local `Mutex` (noncopyable) in a `Task`
 /// closure, so the lock lives inside a `Sendable` class that the task captures instead.
 private final class ReleaseFlag: Sendable {
-    private let state = Mutex(false)
+    private let state = Lock(false)
     func set() { state.withLock { $0 = true } }
     var isSet: Bool { state.withLock { $0 } }
 }

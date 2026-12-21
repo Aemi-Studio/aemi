@@ -1,4 +1,4 @@
-public import Synchronization
+public import AemiKernel
 
 /// A pool of reusable scratch values that grows to the number of concurrent users and no further: taking and returning one is a
 /// short lock, and nothing is held while the value is used. For per-call working memory too large to allocate on each call (an
@@ -8,7 +8,7 @@ public import Synchronization
 /// Inlinable, so a caller's module specializes it for its own `Value`: unspecialized, every call looked up the generic metadata of
 /// the pool's internals at run time, which cost AemiRegex about 0.45 µs a search (profiled, aemi ADR 0018).
 public final class ScratchPool<Value>: Sendable {
-    @usableFromInline let free = Mutex<[Box]>([])
+    @usableFromInline let free = Lock<[Box]>([])
     @usableFromInline let make: @Sendable () -> Value
 
     /// - Parameter make: makes a value when none is free.

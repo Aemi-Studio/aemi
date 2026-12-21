@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiTestKit
@@ -206,7 +206,7 @@ struct TestClockTests {
     @Test
     func `waitForSleepers suspends until a sleeper registers`() async throws {
         let clock = TestClock()
-        let resumed = Mutex(false)
+        let resumed = Lock(false)
         let waiter = Task {
             try await clock.waitForSleepers(atLeast: 1)
             resumed.withLock { $0 = true }

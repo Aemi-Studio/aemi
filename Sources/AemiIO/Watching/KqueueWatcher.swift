@@ -2,7 +2,6 @@ internal import AemiKernel
 
 #if canImport(Darwin)
     import Darwin
-    internal import Synchronization
 
     /// Watches files and single directories with one kqueue, on one thread of its own, surfacing every change as one
     /// consumer-driven `AsyncStream`.
@@ -98,7 +97,7 @@ internal import AemiKernel
         private let continuation: AsyncStream<FileWatchEvent>.Continuation
         private let suppression: SuppressionWindow
         private let epoch = ContinuousClock.now
-        private let state = Mutex(KqueueWatchState())
+        private let state = Lock(KqueueWatchState())
         private let stopped: (@Sendable (Bool) -> Void)?
 
         init(

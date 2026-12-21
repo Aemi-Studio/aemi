@@ -1,3 +1,4 @@
+import AemiKernel
 import CAemiTestKitMalloc
 import Synchronization
 // `public import`: the allocation assert exposes Swift Testing's `SourceLocation` publicly.
@@ -42,7 +43,7 @@ private func currentThreadID() -> UInt {
 /// then recursed until the stack overflowed. A window is opened and closed by separate calls, so this is a flag that
 /// `acquire` waits on rather than a scope: it holds the thread that owns the measurement (0 when none).
 private enum Measurements {
-    private static let owner = Mutex<UInt>(0)
+    private static let owner = Lock<UInt>(0)
 
     /// Waits for the running measurement, if any, then takes over. A thread that already owns one traps: it would wait
     /// for itself.

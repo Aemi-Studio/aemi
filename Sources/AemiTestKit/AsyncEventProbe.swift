@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 // `public import`: the timeout error + probe init expose Swift Testing's `SourceLocation` publicly.
 public import Testing
 
@@ -150,7 +150,7 @@ public final class AsyncEventProbe<Event: Sendable>: Sendable {
         case suspended
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     /// The name shown in a timeout message, or the empty string.
     public let label: String

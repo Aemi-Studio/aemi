@@ -1,5 +1,4 @@
 private import AemiKernel
-internal import Synchronization
 
 //
 //  AsyncExclusion.swift
@@ -105,7 +104,7 @@ public final class AsyncExclusion: Sendable {
         case parked
     }
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     /// An unheld exclusion with no waiters.
     public init() {

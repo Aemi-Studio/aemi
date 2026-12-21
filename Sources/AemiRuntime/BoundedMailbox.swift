@@ -11,7 +11,7 @@
 //  (`.dropNewest`), or immediate rejection (`.reject`).
 //
 
-internal import Synchronization
+internal import AemiKernel
 
 /// Policy applied when a producer sends to a full ``BoundedMailbox``.
 public enum MailboxOverflowPolicy: Sendable, Equatable, Hashable {
@@ -120,7 +120,7 @@ public final class BoundedMailbox<Element: Sendable>: Sendable {
     /// Overflow policy applied when full.
     public let overflow: MailboxOverflowPolicy
     private let now: MonotonicNanosecondsProvider
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// Creates a bounded mailbox holding at most `capacity` buffered elements.
     public init(
@@ -132,7 +132,7 @@ public final class BoundedMailbox<Element: Sendable>: Sendable {
         self.capacity = cap
         self.overflow = overflow
         self.now = now
-        self.state = Mutex(State(ring: Array(repeating: nil, count: cap)))
+        self.state = Lock(State(ring: Array(repeating: nil, count: cap)))
     }
 
     deinit {

@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiTestKit
@@ -29,7 +29,7 @@ struct TestClockUntrackedSleepTests {
         let timeout = Task { try await probe.wait(forAtLeast: 1, within: .seconds(60), clock: clock) }
         try await clock.waitForUntrackedSleepers(atLeast: 1)
 
-        let satisfied = Mutex(false)
+        let satisfied = Lock(false)
         let rendezvous = Task {
             try await clock.waitForSleepers(atLeast: 1)
             satisfied.withLock { $0 = true }
@@ -83,7 +83,7 @@ struct TestClockUntrackedSleepTests {
         }
         try await clock.waitForUntrackedSleepers(atLeast: 1)
 
-        let counted = Mutex(false)
+        let counted = Lock(false)
         let afterMark = Task {
             try await clock.waitForSleepers(1, after: mark)
             counted.withLock { $0 = true }

@@ -11,6 +11,7 @@
 //    delay, decrease under standing queue, multiplicative backoff on drop, and min/max clamping.
 //
 
+import AemiKernel
 import AemiRuntime
 import AemiTestKit
 import Synchronization
@@ -149,7 +150,7 @@ struct OTPPrimitivesTests {
 
     @Test("SupervisedTable.modify sweeps expired entries before enforcing shard capacity")
     func supervisedTableModifySweepsExpired() {
-        let clock = Mutex<MonotonicNanoseconds>(1_000_000_000)
+        let clock = Lock<MonotonicNanoseconds>(1_000_000_000)
         let table = SupervisedTable<String, Int>(
             shards: 1,
             maxEntries: 1,

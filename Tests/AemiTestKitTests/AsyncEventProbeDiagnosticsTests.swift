@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiTestKit
@@ -143,7 +143,7 @@ struct AsyncEventProbeDiagnosticsTests {
     @Test
     func `a condition is evaluated on the events so far and again after each record`() async throws {
         let probe = AsyncEventProbe<String>()
-        let seen = Mutex<[Int]>([])
+        let seen = Lock<[Int]>([])
         let waiter = Task {
             try await probe.wait(until: { events in
                 seen.withLock { $0.append(events.count) }

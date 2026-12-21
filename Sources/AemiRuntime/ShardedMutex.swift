@@ -13,7 +13,7 @@
 //  (CWE-407, the HashDoS class).
 //
 
-internal import Synchronization
+internal import AemiKernel
 
 /// 64 bytes of inline padding; placing two around a hot lock/atomic separates adjacent shards by
 /// Apple Silicon's 128-byte L2 cache-line coherence granule (Drepper 2007 §3.3.4).
@@ -39,11 +39,11 @@ public final class ShardedMutex<Value: Sendable>: Sendable {
     /// share a cache line and ping-pong across cores under high contention.
     private final class Shard: Sendable {
         private let padHead = CacheLinePad64()
-        let mutex: Mutex<Value>
+        let mutex: Lock<Value>
         private let padTail = CacheLinePad64()
 
         init(_ value: Value) {
-            mutex = Mutex(value)
+            mutex = Lock(value)
         }
 
         deinit {

@@ -1,10 +1,10 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// Paths a watcher's owner wrote itself, each suppressed for `window` after it was recorded. A `Mutex` guards it, so
 /// event handlers running outside any task consult it without an `await`. It takes explicit times, so its tests need
 /// no clock.
 final class SuppressionWindow: Sendable {
-    private let timestamps = Mutex<[String: Duration]>([:])
+    private let timestamps = Lock<[String: Duration]>([:])
     private let window: Duration
 
     init(window: Duration) {

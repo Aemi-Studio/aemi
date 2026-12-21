@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import AemiRuntime
-internal import Synchronization
 import Testing
 
 @testable import AemiTestKit
@@ -8,7 +8,7 @@ import Testing
 @Suite("Debouncer", .timeLimit(.minutes(1)))
 struct DebouncerTests {
     private final class Runs: Sendable {
-        let labels = Mutex<[String]>([])
+        let labels = Lock<[String]>([])
         func add(_ label: String) { labels.withLock { $0.append(label) } }
         var all: [String] { labels.withLock(\.self) }
     }

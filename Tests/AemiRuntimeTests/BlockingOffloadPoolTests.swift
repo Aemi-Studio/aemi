@@ -1,3 +1,4 @@
+import AemiKernel
 import AemiTestKit
 import Dispatch
 import Foundation  // Thread.sleep
@@ -63,7 +64,7 @@ private func withDeadline<T: Sendable>(
         let width = 4
         let pool = BlockingOffloadPool(width: width)
         defer { pool.shutdown() }
-        let tracker = Mutex<(inFlight: Int, peak: Int)>((0, 0))
+        let tracker = Lock<(inFlight: Int, peak: Int)>((0, 0))
         try await withDeadline(5000) {
             try await withThrowingTaskGroup(of: Void.self) { group in
                 for _ in 0 ..< 40 {
@@ -186,7 +187,7 @@ private func withDeadline<T: Sendable>(
             }
         }
         try await parked.wait()
-        let order = Mutex<[Int]>([])
+        let order = Lock<[Int]>([])
         for index in 0 ..< 200 {
             let refusal = pool.submit(
                 .init(id: UInt64(1_000 + index), work: { order.withLock { $0.append(index) } }, cancel: nil)

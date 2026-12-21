@@ -113,7 +113,7 @@ let package = Package(
     targets: [
         .target(
             name: "AemiKernel",
-            dependencies: ["AemiKernels"],
+            dependencies: ["AemiKernels", "CAemiCPU"],
             swiftSettings: kernelSettings,
             plugins: libraryBuildPlugins
         ),
@@ -156,7 +156,7 @@ let package = Package(
         .target(name: "CAemiIOURing", cSettings: strictCSettings),
         .target(
             name: "AemiIOURing",
-            dependencies: ["CAemiIOURing"],
+            dependencies: ["CAemiIOURing", "AemiKernel"],
             swiftSettings: kernelSettings,
             plugins: libraryBuildPlugins
         ),
@@ -176,6 +176,7 @@ let package = Package(
         .target(
             name: "AemiProcess",
             dependencies: [
+                "AemiKernel",
                 "AemiRuntime",
                 .product(
                     name: "Subprocess",
@@ -331,7 +332,7 @@ let package = Package(
         .testTarget(
             name: "AemiProcessTests",
             dependencies: [
-                "AemiProcess", "AemiRuntime"
+                "AemiKernel", "AemiProcess", "AemiRuntime"
             ],
             swiftSettings: testSettings
         ),
@@ -364,7 +365,7 @@ let package = Package(
         .testTarget(name: "AemiColorTests", dependencies: ["AemiColor"], swiftSettings: testSettings),
         .testTarget(
             name: "AemiDiffTests",
-            dependencies: ["AemiDiff", "AemiText", "AemiTestKit"],
+            dependencies: ["AemiDiff", "AemiKernel", "AemiText", "AemiTestKit"],
             swiftSettings: testSettings
         ),
         .testTarget(
@@ -374,7 +375,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AemiRuntimeTests",
-            dependencies: ["AemiRuntime", "AemiTestKit"],
+            dependencies: ["AemiKernel", "AemiRuntime", "AemiTestKit"],
             swiftSettings: strictSettings
         ),
         .testTarget(
@@ -385,7 +386,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AemiTestKitTests",
-            dependencies: ["AemiTestKit", "AemiTestKitSeams"],
+            dependencies: ["AemiKernel", "AemiTestKit", "AemiTestKitSeams"],
             swiftSettings: strictSettings
         )
     ],

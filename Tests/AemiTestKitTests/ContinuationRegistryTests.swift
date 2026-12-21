@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 @testable import AemiTestKit
@@ -17,7 +17,7 @@ struct ContinuationRegistryTests {
         private struct State {
             var registry = ContinuationRegistry<Int, Int>()
         }
-        private let state = Mutex(State())
+        private let state = Lock(State())
 
         var count: Int { state.withLock { $0.registry.count } }
         var maxKey: Int? { state.withLock { $0.registry.maxKey } }
@@ -87,7 +87,7 @@ struct ContinuationRegistryTests {
     @Test
     func `wakeOne releases in ascending key order, then by park order within a key`() async throws {
         let parking = Parking()
-        let resumeOrder = Mutex<[Int]>([])
+        let resumeOrder = Lock<[Int]>([])
         // Two entries share key 5 so the id tie-break is observable: the one parked FIRST must win.
         let keys = [9, 5, 5, 1]
 

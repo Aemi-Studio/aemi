@@ -7,6 +7,7 @@
 //
 
 #if os(macOS) || os(Linux)
+    import AemiKernel
     import AemiProcess
     import AemiRuntime
     import Synchronization
@@ -15,7 +16,7 @@
     /// Lightweight TaskProvider probe for `AemiProcessTests` (avoids pulling `AemiTestKit`'s
     /// `SystemPackage` symbols into `AemiProcessTests` alongside `Subprocess`'s `System`).
     private final class CountingTaskProvider: TaskProvider, Sendable {
-        private let state = Mutex<(spawned: Int, tasks: [Task<Void, Never>])>((0, []))
+        private let state = Lock<(spawned: Int, tasks: [Task<Void, Never>])>((0, []))
 
         var spawnedCount: Int { state.withLock(\.spawned) }
 
@@ -71,7 +72,7 @@
         @Test("trips OTP RestartIntensity on crash-looping child and routes tasks via TaskProvider")
         func tripsRestartIntensityAndSettlesViaTaskProvider() async throws {
             let spy = CountingTaskProvider()
-            let escalatedName = Mutex<String?>(nil)
+            let escalatedName = Lock<String?>(nil)
             let supervisor = ProcessSupervisor(
                 log: { _ in },
                 taskProvider: spy,

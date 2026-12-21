@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 /// A one-way broadcast latch: `open()` releases **every** waiter at once and stays open, so any
 /// later `wait()` returns without suspending.
@@ -27,12 +27,12 @@ public final class AsyncLatch: Sendable {
         var waiters = ContinuationRegistry<Int, Void>()
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// A closed latch (the usual case). `initiallyOpen` starts it latched, so the first `wait()`
     /// returns without suspending.
     public init(initiallyOpen: Bool = false) {
-        state = Mutex(State(isOpen: initiallyOpen))
+        state = Lock(State(isOpen: initiallyOpen))
     }
 
     /// Whether `open()` has been called (or the latch was created open).

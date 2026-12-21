@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 import Testing
 
 /// Suspends requests until a test supplies each response, in any order.
@@ -47,7 +47,7 @@ public final class ManualCompletion<Value: Sendable>: Sendable {
     /// `requests.wait(forAtLeast:)` before completing a request.
     public let requests = AsyncEventProbe()
 
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     public init() {}
 

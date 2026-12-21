@@ -74,6 +74,34 @@ int aemi_cpu_timing_safe_is_on(void);
 /// Restores what `aemi_cpu_timing_safe_begin` found: DIT stays on if it was on before.
 void aemi_cpu_timing_safe_end(aemi_timing_token_t token);
 
+/// 1 when built on Linux with ThreadSanitizer enabled, 0 otherwise.
+#if defined(__linux__)
+#if defined(__has_feature)
+#if __has_feature(thread_sanitizer)
+#define AEMI_LINUX_TSAN_ENABLED 1
+#endif
+#endif
+#if !defined(AEMI_LINUX_TSAN_ENABLED) && defined(__SANITIZE_THREAD__)
+#define AEMI_LINUX_TSAN_ENABLED 1
+#endif
+#endif
+#ifndef AEMI_LINUX_TSAN_ENABLED
+#define AEMI_LINUX_TSAN_ENABLED 0
+#endif
+
+static inline int aemi_tsan_is_enabled(void) {
+    return AEMI_LINUX_TSAN_ENABLED;
+}
+
+/// Linux ThreadSanitizer mutex annotations for `Synchronization.Mutex` (no-ops outside Linux TSan).
+/// `addr` must be the stable address of the underlying `Synchronization.Mutex` storage.
+void aemi_tsan_mutex_pre_lock(uintptr_t addr);
+void aemi_tsan_mutex_post_lock(uintptr_t addr);
+void aemi_tsan_mutex_pre_try_lock(uintptr_t addr);
+void aemi_tsan_mutex_post_try_lock(uintptr_t addr, int acquired);
+void aemi_tsan_mutex_pre_unlock(uintptr_t addr);
+void aemi_tsan_mutex_post_unlock(uintptr_t addr);
+
 /// 1 when this CPU has every feature in `features`.
 static inline int aemi_cpu_has(uint64_t features) {
     return (aemi_cpu_features() & features) == features;

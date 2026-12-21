@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import Testing
 
 @testable import AemiTestKit
@@ -99,7 +99,7 @@ struct AllocationsTests {
 
     /// A one-way flag that threads wait on by polling, so the sequence of a test is fixed without a timer.
     private final class Flag: Sendable {
-        private let raised = Mutex(false)
+        private let raised = Lock(false)
         func raise() { raised.withLock { $0 = true } }
         func wait() {
             while !raised.withLock({ $0 }) { sched_yield() }
@@ -107,7 +107,7 @@ struct AllocationsTests {
     }
 
     private final class Reading: Sendable {
-        let value = Mutex<Int?>(nil)
+        let value = Lock<Int?>(nil)
     }
 
     /// Opens a window on a second thread over the allocations the calling thread makes, while that second thread also

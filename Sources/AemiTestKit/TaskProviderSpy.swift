@@ -1,9 +1,9 @@
+import AemiKernel
 // `public import`: `TaskProviderSpy` is public and conforms to `TaskProvider`, which this module
 // re-exports from the `AemiRuntime` leaf via `AemiTestKitSeams` (`@_exported import`). Under
 // `InternalImportsByDefault` the re-exported protocol must be imported publicly to appear in this
 // public conformance.
 public import AemiTestKitSeams
-import Synchronization
 public import Testing
 
 /// A `TaskProvider` for tests that spawns *real* tasks (so the work actually runs)
@@ -53,7 +53,7 @@ public final class TaskProviderSpy: TaskProvider, Sendable {
 
         let spawned: AsyncEventProbe<Never>
         let finished: AsyncEventProbe<Never>
-        private let handles = Mutex(Handles())
+        private let handles = Lock(Handles())
 
         init(spawned: AsyncEventProbe<Never>, finished: AsyncEventProbe<Never>) {
             self.spawned = spawned

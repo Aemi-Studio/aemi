@@ -36,6 +36,11 @@ directories, and imports `CAemiKernels` through its shipped module map.
 - ``Swift/FixedWidthInteger/checkedSubtracting(_:)``
 - ``Swift/FixedWidthInteger/checkedMultiplied(by:)``
 
+### Synchronization
+
+- ``Lock``
+- ``Locked``
+
 ### Byte buffers & readers
 
 - ``ByteReader``

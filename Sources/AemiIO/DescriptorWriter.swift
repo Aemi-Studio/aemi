@@ -1,4 +1,4 @@
-import Synchronization
+import AemiKernel
 
 #if canImport(Darwin)
     import Darwin
@@ -21,7 +21,7 @@ import Synchronization
 /// Promoted from the copies in AemiMCP, Ask, swift-search and VMRunner, and the stream writes of fcheck and swift-search.
 public final class DescriptorWriter: Sendable {
     public let fileDescriptor: Int32
-    private let lock = Mutex(())
+    private let lock = Lock(())
 
     /// A writer to `fileDescriptor`.
     public init(fileDescriptor: Int32) {

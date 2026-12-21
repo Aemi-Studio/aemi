@@ -5,6 +5,7 @@
 //  TDD verification for Phase A1 (`AemiRuntime.Supervisor` + `RestartIntensityTracker`).
 //
 
+import AemiKernel
 import AemiRuntime
 import AemiTestKit
 import Synchronization
@@ -127,7 +128,7 @@ struct SupervisorTests {
     @Test("exceeding RestartIntensity stops all siblings, notifies escalation, and emits monitor events")
     func exceedingIntensityEscalatesAndStopsTree() async throws {
         let spy = TaskProviderSpy(label: "sup-escalate")
-        let escalatedTrigger = Mutex<String?>(nil)
+        let escalatedTrigger = Lock<String?>(nil)
         let clock = Atomic<Int64>(1_000_000_000)
 
         let supervisor = Supervisor(
@@ -222,7 +223,7 @@ struct SupervisorTests {
 
     @Test("stop honors per-child shutdownTimeout when a child ignores cancellation")
     func stopHonorsShutdownTimeout() async {
-        let gate = Mutex<CheckedContinuation<Void, Never>?>(nil)
+        let gate = Lock<CheckedContinuation<Void, Never>?>(nil)
         let sup = Supervisor(children: [
             SupervisorChildSpec(id: "stubborn", restart: .temporary, shutdownTimeout: .milliseconds(50)) {
                 await withCheckedContinuation { cont in
@@ -244,8 +245,8 @@ struct SupervisorTests {
     @Test("shutdownTimeout routes through injected sleep and taskProvider seams")
     func shutdownTimeoutUsesInjectedSeams() async throws {
         let spy = TaskProviderSpy(label: "sup-timeout-seam")
-        let sleepRequested = Mutex<Duration?>(nil)
-        let gate = Mutex<CheckedContinuation<Void, Never>?>(nil)
+        let sleepRequested = Lock<Duration?>(nil)
+        let gate = Lock<CheckedContinuation<Void, Never>?>(nil)
         let sup = Supervisor(
             children: [
                 SupervisorChildSpec(id: "stubborn", restart: .temporary, shutdownTimeout: .seconds(42)) {

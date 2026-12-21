@@ -18,7 +18,15 @@
   },
   "checks": {
     "macos-address": [],
-    "macos-thread": []
+    "macos-thread": [],
+    "platforms": [
+      "push",
+      "pull-request",
+      "merge-queue",
+      "tag",
+      "dispatch",
+      "nightly"
+    ]
   },
   "quality": {
     "formatters": [
@@ -69,20 +77,38 @@
         "budget": 3600,
         "workspace": "in-place"
       }
+    }
+  ],
+  "platforms": [
+    {
+      "name": "iOS",
+      "sdk": "iphoneos",
+      "triple": "arm64-apple-ios18.0",
+      "target": "Aemi"
     },
     {
-      "id": "cross-compile",
-      "title": "Compatibility · Apple Platforms",
-      "os": "macOS",
-      "cadence": [
-        "push",
-        "pull-request",
-        "merge-queue",
-        "tag",
-        "dispatch",
-        "nightly"
-      ],
-      "run": "bash .ci/cross-compile.sh"
+      "name": "tvOS",
+      "sdk": "appletvos",
+      "triple": "arm64-apple-tvos18.0",
+      "target": "Aemi"
+    },
+    {
+      "name": "watchOS (arm64_32)",
+      "sdk": "watchos",
+      "triple": "arm64_32-apple-watchos11.0",
+      "target": "Aemi"
+    },
+    {
+      "name": "watchOS (arm64)",
+      "sdk": "watchos",
+      "triple": "arm64-apple-watchos11.0",
+      "target": "Aemi"
+    },
+    {
+      "name": "visionOS",
+      "sdk": "xros",
+      "triple": "arm64-apple-xros2.0",
+      "target": "Aemi"
     }
   ]
 }

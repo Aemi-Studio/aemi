@@ -26,82 +26,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  fcheck-verify:
-    name: Stage-0 fcheck v0.11.3 Zero-Z3 Proof Gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install pinned released fcheck v0.11.3 (zero external Z3)
-        shell: bash
-        run: |
-          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o /tmp/fcheck.tar.gz \
-            https://github.com/g-cqd/fcheck/releases/download/v0.11.3/fcheck-0.11.3-linux-x86_64.tar.gz
-          echo "e2492aadd8014b8c366f175abf24e75c60599715a5f63ba77a15f7ddbbc762ce  /tmp/fcheck.tar.gz" | sha256sum -c -
-          tar -xzf /tmp/fcheck.tar.gz -C /tmp
-          rm -f /tmp/fcheck.tar.gz
-
-      - name: Verify contracts, generated Lean/SMT artifacts, and zero-Z3 proof receipt
-        shell: bash
-        run: |
-          FCHECK=/tmp/fcheck-0.11.3-linux-x86_64/fcheck
-          "$FCHECK" verify Sources --solver aemiformal --emit-smt2 Proofs/smt --emit-lean-project Proofs/AemiSpec --module-name AemiSpec --check-generated
-          "$FCHECK" proofs Sources --verify-smt --strict --receipt /tmp/ci-receipt.json
-          cat /tmp/ci-receipt.json
-
-  lean-check:
-    name: Lean 4 Kernel Check (lake build --wfail + axiom audit)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install Lean (pinned elan)
-        run: |
-          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o elan-init.sh \
-            https://raw.githubusercontent.com/leanprover/elan/227caca133724d5516bee25c2aeb3e609478f2d8/elan-init.sh
-          echo "a620ff1641616222c8d37c54845492004bb84d6877cdbc944dd65c1aa685bf53  elan-init.sh" | sha256sum -c -
-          sh elan-init.sh -y --default-toolchain "$(cat Proofs/AemiSpec/lean-toolchain)" --no-modify-path
-          rm -f elan-init.sh
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-
-      - name: Build with --wfail and audit axioms of all theorems
-        working-directory: Proofs/AemiSpec
-        run: |
-          lake build --wfail
-          cat > /tmp/audit_axioms.lean <<'LEAN'
-          import Lean
-          import AemiSpec
-
-          open Lean in
-          def main : IO Unit := do
-            initSearchPath (← findSysroot)
-            let env ← importModules #[{ module := `AemiSpec }] {}
-            let allowed : List Name := [
-              `propext, `Classical.choice, `Quot.sound, `Lean.ofReduceBool, `Lean.trustCompiler
-            ]
-            let mut checked := 0
-            for (name, info) in env.constants.map₁.toList do
-              if name.toString.startsWith "AemiSpec." && name.toString.endsWith "_spec" then
-                match info with
-                | .thmInfo _ =>
-                  let (_, s) := (CollectAxioms.collect name).run env {}
-                  for ax in s.axioms do
-                    if !allowed.contains ax then
-                      throw <| IO.userError s!"{name} uses disallowed axiom {ax}"
-                  checked := checked + 1
-                  IO.println s!"OK {name} (axioms: {s.axioms.toList})"
-                | _ => pure ()
-            if checked == 0 then
-              throw <| IO.userError "No *_spec theorems found in AemiSpec"
-            IO.println s!"Audited {checked} kernel-checked theorem(s) with 0 sorryAx."
-          LEAN
-          lake env lean --run /tmp/audit_axioms.lean
-          rm -f /tmp/audit_axioms.lean
+  formal:
+    uses: g-cqd/swift-ci/.github/workflows/formal-proofs.yml@65a012cbbe2c991628e7dfa71065c73631b6358f # v0.2.1
+    with:
+      verify-paths: "Sources"
+      emit-smt2: "Proofs/smt"
+      emit-lean-project: "Proofs/AemiSpec"
+      module-name: "AemiSpec"
+      proof-paths: "Sources"
+      proof-config: ""
+      lean-projects: '["Proofs/AemiSpec"]'
+      lean-audit-module: "AemiSpec"

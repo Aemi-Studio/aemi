@@ -49,6 +49,64 @@ public enum SwiftSource {
         return out + "\""
     }
 
+    /// Converts a type expression into a clean Swift identifier prefix.
+    ///
+    /// Strips surrounding whitespace and leading `any`/`some` prefixes; when `stripModuleQualifier` is
+    /// `true`, drops a leading module prefix (e.g. `AuthInterface.AuthClient` → `AuthClient`) outside
+    /// generic angle brackets. Replaces disallowed scalars with `_`, collapses runs, strips trailing `_`,
+    /// and falls back to `"Anonymous"`.
+    public static func sanitizedIdentifier(
+        from typeText: String,
+        stripModuleQualifier: Bool = false
+    ) -> String {
+        var working = Substring(typeText)
+        while let first = working.first, first.isWhitespace {
+            working = working.dropFirst()
+        }
+        for prefix in ["any ", "some "] where working.hasPrefix(prefix) {
+            working = working.dropFirst(prefix.count)
+            while let first = working.first, first.isWhitespace {
+                working = working.dropFirst()
+            }
+        }
+        if stripModuleQualifier {
+            var depth = 0
+            var lastTopLevelDot: Substring.Index?
+            for index in working.indices {
+                switch working[index] {
+                    case "<", "(", "[": depth += 1
+                    case ">", ")", "]": depth = max(0, depth - 1)
+                    case "." where depth == 0: lastTopLevelDot = index
+                    default: break
+                }
+            }
+            if let dot = lastTopLevelDot {
+                let after = working.index(after: dot)
+                if after < working.endIndex {
+                    working = working[after...]
+                }
+            }
+        }
+        var result = ""
+        var lastWasUnderscore = false
+        for scalar in String(working).unicodeScalars {
+            let isAllowed =
+                (scalar >= "A" && scalar <= "Z")
+                || (scalar >= "a" && scalar <= "z")
+                || (scalar >= "0" && scalar <= "9")
+                || scalar == "_"
+            if isAllowed {
+                result.unicodeScalars.append(scalar)
+                lastWasUnderscore = scalar == "_"
+            } else if !lastWasUnderscore && !result.isEmpty {
+                result.append("_")
+                lastWasUnderscore = true
+            }
+        }
+        while result.hasSuffix("_") { result.removeLast() }
+        return result.isEmpty ? "Anonymous" : result
+    }
+
     private static func hexDigit(_ v: UInt32) -> Character {
         // `v` is a nibble (0...15), so the code unit is '0'...'9' / 'a'...'f' — always ASCII, fitting the
         // non-failable `UnicodeScalar(UInt8)` initializer (no force-unwrap).

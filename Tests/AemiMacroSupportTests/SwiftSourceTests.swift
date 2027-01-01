@@ -54,3 +54,30 @@ import Testing
         #expect(SwiftSource.stringLiteral("café—∑") == #""café—∑""#)
     }
 }
+
+@Suite struct SanitizedIdentifierTests {
+    @Test func stripsExistentialOpaqueAndPunctuation() {
+        #expect(SwiftSource.sanitizedIdentifier(from: "APIClient") == "APIClient")
+        #expect(SwiftSource.sanitizedIdentifier(from: "any APIClient") == "APIClient")
+        #expect(SwiftSource.sanitizedIdentifier(from: "some APIClient") == "APIClient")
+        #expect(SwiftSource.sanitizedIdentifier(from: "APIClient?") == "APIClient")
+        #expect(SwiftSource.sanitizedIdentifier(from: "Result<Foo, Error>") == "Result_Foo_Error")
+        #expect(SwiftSource.sanitizedIdentifier(from: "[Item]") == "Item")
+        #expect(SwiftSource.sanitizedIdentifier(from: "???") == "Anonymous")
+    }
+
+    @Test func stripsModuleQualifierOutsideGenerics() {
+        #expect(
+            SwiftSource.sanitizedIdentifier(from: "AuthInterface.AuthClient", stripModuleQualifier: true)
+                == "AuthClient"
+        )
+        #expect(
+            SwiftSource.sanitizedIdentifier(from: "any AuthInterface.AuthClient?", stripModuleQualifier: true)
+                == "AuthClient"
+        )
+        #expect(
+            SwiftSource.sanitizedIdentifier(from: "Result<Mod.Foo, Error>", stripModuleQualifier: true)
+                == "Result_Mod_Foo_Error"
+        )
+    }
+}
